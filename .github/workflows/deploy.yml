@@ -1,9 +1,10 @@
 # CI : vérifie le backend et construit la PWA à chaque push / pull request.
-# CD : sur main, envoie le projet sur le VPS et relance les conteneurs (docker compose).
+# CD : sur main, envoie le projet sur le VPS (~/loomi) et relance les conteneurs (docker-compose).
+#      Le nginx du VPS expose 127.0.0.1:3030 en HTTPS (voir docs/deploiement.md).
 #
 # À configurer dans GitHub → Settings → Secrets and variables → Actions (aucun secret dans le code) :
 #   Secrets   : VPS_HOST, VPS_USER, VPS_SSH_KEY (clé privée de déploiement), VPS_KNOWN_HOSTS (empreinte du VPS)
-#   Variables : DOMAINE (ex. menage.mondomaine.fr)
+#   Variables : DOMAINE (loomi.bertadrien.fr)
 name: CI/CD
 
 on:
@@ -53,7 +54,7 @@ jobs:
     env:
       CIBLE: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
       DOMAINE: ${{ vars.DOMAINE }}
-      DOSSIER: /opt/menage
+      DOSSIER: loomi # dans le dossier personnel de VPS_USER
     steps:
       - uses: actions/checkout@v4
 
@@ -83,8 +84,7 @@ jobs:
       - name: Redémarrage des conteneurs
         run: |
           ssh -i ~/.ssh/deploiement "$CIBLE" "cd $DOSSIER \
-            && echo DOMAINE=$DOMAINE > .env \
-            && docker compose up -d --build --remove-orphans \
+            && docker-compose up -d --build --remove-orphans \
             && docker image prune -f"
 
       - name: Vérification

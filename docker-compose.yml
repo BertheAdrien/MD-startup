@@ -1,5 +1,6 @@
-# Production (VPS). Prérequis : la PWA est déjà construite dans pwa/dist (la CI le fait),
-# et un fichier .env à côté de ce fichier contient DOMAINE=mon.domaine.fr (voir .env.example).
+# Production (VPS). Prérequis : la PWA est déjà construite dans pwa/dist (la CI le fait).
+# Seul le port 127.0.0.1:3030 est ouvert, en local : c'est le nginx du VPS qui l'expose en HTTPS
+# sur loomi.bertadrien.fr (voir deploy/nginx-loomi.conf).
 services:
   backend:
     build: ./backend
@@ -12,18 +13,10 @@ services:
       context: .
       dockerfile: deploy/web.Dockerfile
     restart: unless-stopped
-    environment:
-      DOMAINE: ${DOMAINE:?DOMAINE manquant dans .env}
     ports:
-      - '80:80'
-      - '443:443'
-    volumes:
-      - caddy_data:/data # certificats HTTPS
-      - caddy_config:/config
+      - '127.0.0.1:3030:80'
     depends_on:
       - backend
 
 volumes:
   donnees:
-  caddy_data:
-  caddy_config:

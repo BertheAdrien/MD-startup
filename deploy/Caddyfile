@@ -1,6 +1,10 @@
-# Serveur web de production : PWA (fichiers statiques) + backend derrière /api.
-# DOMAINE vient de .env : un nom de domaine → HTTPS automatique (Let's Encrypt) ; ":80" → HTTP simple (test local).
-{$DOMAINE} {
+# Serveur web interne au conteneur : PWA (fichiers statiques) + backend derrière /api.
+# Le HTTPS est géré en amont par le nginx du VPS (voir deploy/nginx-loomi.conf).
+{
+	auto_https off
+}
+
+:80 {
 	encode gzip
 
 	handle_path /api/* {
