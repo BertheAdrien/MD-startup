@@ -1,0 +1,26 @@
+# Dépendances et builds
+node_modules/
+dist/
+.angular/
+
+# Secrets (jamais versionnés, voir les fichiers *.example)
+.env
+.env.*
+!.env.example
+secrets.*
+!secrets.example.*
+
+# Base SQLite locale
+*.db
+*.db-journal
+
+# Python (objet)
+__pycache__/
+.venv/
+
+# Divers
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
