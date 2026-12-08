@@ -5,7 +5,10 @@ import { environment } from '../environments/environment'
 
 export type Couleur = { r: number; g: number; b: number }
 export type Role = 'gerant' | 'acteur'
-export type Recurrence = 'aucune' | 'quotidienne' | 'hebdomadaire'
+export type Recurrence =
+  | { type: 'aucune' }
+  | { type: 'intervalle'; nbJours: number } // tous les N jours
+  | { type: 'semaine'; jours: number[] } // 1 = lundi … 7 = dimanche
 
 export type Membre = { id: number; nom: string; role: Role }
 export type TachePredefinie = { id: string; nom: string; couleurSuggeree: Couleur }
@@ -18,6 +21,7 @@ export type Tache = {
   statut: 'a_faire' | 'faite'
   faitePar: number | null
   faiteA: string | null
+  prochaineLe: string | null // AAAA-MM-JJ : jour où une tâche répétitive faite redevient à faire
 }
 export type Foyer = { id: number; nom: string; membres: Membre[]; taches: Tache[]; tacheCouranteId: number | null }
 export type EtatObjet = { id: number | null; r: number; g: number; b: number; v: number }
@@ -32,7 +36,7 @@ export class ErreurApi extends Error {
   }
 }
 
-async function appel<T>(methode: 'GET' | 'POST', chemin: string, corps?: unknown): Promise<T> {
+async function appel<T>(methode: 'GET' | 'POST' | 'DELETE', chemin: string, corps?: unknown): Promise<T> {
   let reponse: Response
   try {
     reponse = await fetch(urlBackend + chemin, {
@@ -43,7 +47,7 @@ async function appel<T>(methode: 'GET' | 'POST', chemin: string, corps?: unknown
   } catch {
     throw new ErreurApi(0, `Backend injoignable (${urlBackend})`)
   }
-  const donnees = await reponse.json().catch(() => null)
+  const donnees = reponse.status === 204 ? null : await reponse.json().catch(() => null)
   if (!reponse.ok) throw new ErreurApi(reponse.status, donnees?.erreur ?? `Erreur ${reponse.status}`)
   return donnees as T
 }
@@ -61,6 +65,7 @@ export const api = {
   annonce: () => appel<{ texte: string }>('POST', '/objet/annonce'),
   valider: (tacheId: number, membreId: number) => appel<Tache>('POST', `/taches/${tacheId}/valider`, { membreId }),
   remettre: (tacheId: number, membreId: number) => appel<Tache>('POST', `/taches/${tacheId}/remettre`, { membreId }),
+  supprimer: (tacheId: number, membreId: number) => appel<null>('DELETE', `/taches/${tacheId}`, { membreId }),
   reset: () => appel<Foyer>('POST', '/reset'),
 }
 
@@ -81,10 +86,26 @@ export const depuisHex = (hex: string): Couleur => ({
   b: parseInt(hex.slice(5, 7), 16),
 })
 
-export const LIBELLES_RECURRENCE: Record<Recurrence, string> = {
-  aucune: 'Une fois',
-  quotidienne: 'Tous les jours',
-  hebdomadaire: 'Toutes les semaines',
+export const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']
+
+/** « Une fois », « Tous les jours », « Tous les 3 jours », « Tous les lundis et jeudis »… */
+export function libelleRecurrence(r: Recurrence): string {
+  if (r.type === 'intervalle') return r.nbJours === 1 ? 'Tous les jours' : `Tous les ${r.nbJours} jours`
+  if (r.type === 'semaine') {
+    if (r.jours.length === 7) return 'Tous les jours'
+    const noms = r.jours.map((j) => JOURS[j - 1] + 's')
+    return 'Tous les ' + (noms.length === 1 ? noms[0] : noms.slice(0, -1).join(', ') + ' et ' + noms.at(-1))
+  }
+  return 'Une fois'
+}
+
+/** « demain », « jeudi 10/12 » à partir d'une date AAAA-MM-JJ. */
+export function jourProchain(jour: string): string {
+  const d = new Date(jour + 'T12:00:00')
+  const demain = new Date()
+  demain.setDate(demain.getDate() + 1)
+  if (d.toDateString() === demain.toDateString()) return 'demain'
+  return d.toLocaleDateString('fr-FR', { weekday: 'long', day: '2-digit', month: '2-digit' })
 }
 
 export function nomMembre(foyer: Foyer, id: number | null): string {

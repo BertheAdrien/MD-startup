@@ -2,7 +2,8 @@ import './env'
 import os from 'node:os'
 import express, { type NextFunction, type Request, type Response } from 'express'
 import cors from 'cors'
-import { RECURRENCES, TACHES_PREDEFINIES, type Couleur, type Recurrence } from './donnees'
+import { TACHES_PREDEFINIES, type Couleur } from './donnees'
+import { AUCUNE, validerRecurrence } from './recurrence'
 import {
   ErreurApi,
   ajouterTache,
@@ -12,6 +13,7 @@ import {
   lireFoyer,
   remettreAFaire,
   renouvelerRecurrentes,
+  supprimerTache,
   reset,
   texteAnnonce,
   validerTache,
@@ -58,13 +60,12 @@ app.get('/foyer', (_req, res) => {
 })
 
 app.post('/foyer/taches', (req, res) => {
-  const { predefinieId, couleur, recurrence = 'aucune' } = req.body ?? {}
+  const { predefinieId, couleur } = req.body ?? {}
   if (typeof predefinieId !== 'string') throw new ErreurApi(400, 'predefinieId est obligatoire')
   if (!estCouleur(couleur)) throw new ErreurApi(400, 'Couleur invalide : { r, g, b } entiers entre 0 et 255')
-  if (!RECURRENCES.includes(recurrence)) {
-    throw new ErreurApi(400, 'Récurrence invalide : "aucune", "quotidienne" ou "hebdomadaire"')
-  }
-  res.status(201).json(ajouterTache(predefinieId, couleur, recurrence as Recurrence))
+  const recurrence = req.body.recurrence === undefined ? AUCUNE : validerRecurrence(req.body.recurrence)
+  if (!recurrence) throw new ErreurApi(400, 'Récurrence invalide (voir docs/api.md)')
+  res.status(201).json(ajouterTache(predefinieId, couleur, recurrence))
 })
 
 app.get('/objet/etat', (_req, res) => {
@@ -97,6 +98,15 @@ app.post('/taches/:id/remettre', (req, res) => {
   if (!Number.isInteger(id)) throw new ErreurApi(404, `Tâche inconnue : ${req.params.id}`)
   if (!Number.isInteger(membreId)) throw new ErreurApi(400, 'membreId est obligatoire')
   res.json(remettreAFaire(id, membreId))
+})
+
+app.delete('/taches/:id', (req, res) => {
+  const id = Number(req.params.id)
+  const membreId = req.body?.membreId
+  if (!Number.isInteger(id)) throw new ErreurApi(404, `Tâche inconnue : ${req.params.id}`)
+  if (!Number.isInteger(membreId)) throw new ErreurApi(400, 'membreId est obligatoire')
+  supprimerTache(id, membreId)
+  res.status(204).end()
 })
 
 app.post('/reset', (_req, res) => {

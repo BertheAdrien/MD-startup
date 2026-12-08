@@ -2,8 +2,7 @@
 
 export type Couleur = { r: number; g: number; b: number }
 export type Role = 'gerant' | 'acteur'
-export type Recurrence = 'aucune' | 'quotidienne' | 'hebdomadaire'
-export const RECURRENCES: Recurrence[] = ['aucune', 'quotidienne', 'hebdomadaire']
+import type { Recurrence } from './recurrence'
 
 export type TachePredefinie = { id: string; nom: string; couleurSuggeree: Couleur }
 
@@ -26,10 +25,10 @@ export const FOYER_DEMO = {
     { nom: 'Inès', role: 'acteur' as Role },
   ],
   taches: [
-    { predefinieId: 'vaisselle', recurrence: 'quotidienne' as Recurrence },
-    { predefinieId: 'poubelles', recurrence: 'hebdomadaire' as Recurrence },
-    { predefinieId: 'linge', recurrence: 'aucune' as Recurrence },
-    { predefinieId: 'aspirateur', recurrence: 'hebdomadaire' as Recurrence },
-    { predefinieId: 'lit', recurrence: 'quotidienne' as Recurrence },
+    { predefinieId: 'vaisselle', recurrence: { type: 'intervalle', nbJours: 1 } as Recurrence }, // tous les jours
+    { predefinieId: 'poubelles', recurrence: { type: 'semaine', jours: [1, 4] } as Recurrence }, // lundi et jeudi
+    { predefinieId: 'linge', recurrence: { type: 'aucune' } as Recurrence },
+    { predefinieId: 'aspirateur', recurrence: { type: 'intervalle', nbJours: 3 } as Recurrence }, // tous les 3 jours
+    { predefinieId: 'lit', recurrence: { type: 'intervalle', nbJours: 1 } as Recurrence },
   ],
 }

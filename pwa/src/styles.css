@@ -240,3 +240,17 @@ ul.taches li.faite .pastille {
   font-weight: 700;
   margin: 0 0 16px;
 }
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+input.nombre {
+  width: 80px;
+}
+.jours button {
+  min-width: 52px;
+  text-transform: capitalize;
+}

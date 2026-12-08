@@ -1,6 +1,6 @@
 import { Component, computed, signal } from '@angular/core'
 import { RouterLink } from '@angular/router'
-import { LIBELLES_RECURRENCE, api, heure, messageErreur, nomMembre, rgb, type Foyer } from '../api'
+import { api, heure, jourProchain, libelleRecurrence, messageErreur, nomMembre, rgb, type Foyer } from '../api'
 import { rafraichir } from '../polling'
 import { membreId } from '../session'
 
@@ -26,9 +26,12 @@ import { membreId } from '../session'
                 <small class="ok">
                   ✓ Faite par {{ t.faitePar === moi()?.id ? 'toi' : nomMembre(f, t.faitePar) }} à {{ heure(t.faiteA) }}
                 </small>
+                @if (t.prochaineLe) {
+                  <small>Revient {{ jourProchain(t.prochaineLe) }}</small>
+                }
               } @else {
                 <small>
-                  À faire · {{ libelles[t.recurrence] }}
+                  À faire · {{ libelleRecurrence(t.recurrence) }}
                   @if (t.id === f.tacheCouranteId) { · <b>sur l'objet</b> }
                 </small>
               }
@@ -56,7 +59,8 @@ export class Taches {
   readonly rgb = rgb
   readonly heure = heure
   readonly nomMembre = nomMembre
-  readonly libelles = LIBELLES_RECURRENCE
+  readonly libelleRecurrence = libelleRecurrence
+  readonly jourProchain = jourProchain
 
   foyer = signal<Foyer | null>(null)
   erreur = signal('')

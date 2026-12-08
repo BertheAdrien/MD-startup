@@ -31,11 +31,17 @@ type Tache = {
   predefinieId: string
   nom: string
   couleur: Couleur
-  recurrence: "aucune" | "quotidienne" | "hebdomadaire"
+  recurrence: Recurrence
   statut: "a_faire" | "faite"
   faitePar: number | null            // id du membre qui a validé
   faiteA: string | null              // date ISO 8601
+  prochaineLe: string | null         // "AAAA-MM-JJ" : jour où la tâche faite redevient à faire (null sinon)
 }
+
+type Recurrence =
+  | { type: "aucune" }                          // une seule fois
+  | { type: "intervalle"; nbJours: number }     // tous les N jours (1..365), 1 = tous les jours
+  | { type: "semaine"; jours: number[] }        // jours de la semaine, 1 = lundi … 7 = dimanche
 
 type Foyer = {
   id: number
@@ -50,10 +56,12 @@ type EtatObjet = { id: number | null; r: number; g: number; b: number; v: number
 
 ## Tâches répétitives
 
-- `quotidienne` : une tâche faite redevient `a_faire` dès qu'on change de jour (fuseau du PC qui fait tourner le backend).
-- `hebdomadaire` : une tâche faite redevient `a_faire` 7 jours après sa validation.
-- `aucune` : elle reste faite jusqu'à ce que le gérant la remette à faire.
-- Pas de tâche planifiée : le backend vérifie avant chaque requête.
+Une tâche faite redevient `a_faire` le jour `prochaineLe` (jours calendaires, fuseau du PC qui fait tourner le backend) :
+- `{ "type": "intervalle", "nbJours": 3 }` : 3 jours après le jour de validation. Faite le mardi 8 → revient le vendredi 11.
+- `{ "type": "semaine", "jours": [1, 4] }` : le prochain lundi ou jeudi après le jour de validation. Faite le mardi 8 → revient le jeudi 10.
+- `{ "type": "aucune" }` : elle reste faite jusqu'à ce que le gérant la remette à faire.
+
+Une tâche ajoutée est à faire tout de suite, quel que soit le jour. Pas de tâche planifiée : le backend vérifie avant chaque requête.
 
 ## Règles de l'objet
 
@@ -135,9 +143,11 @@ Foyer courant avec ses membres et ses tâches.
   ],
   "taches": [
     { "id": 1, "predefinieId": "vaisselle", "nom": "Faire la vaisselle", "couleur": { "r": 0, "g": 120, "b": 255 },
-      "recurrence": "quotidienne", "statut": "faite", "faitePar": 2, "faiteA": "2026-12-11T11:02:13.000Z" },
+      "recurrence": { "type": "intervalle", "nbJours": 1 }, "statut": "faite", "faitePar": 2,
+      "faiteA": "2026-12-11T11:02:13.000Z", "prochaineLe": "2026-12-12" },
     { "id": 2, "predefinieId": "poubelles", "nom": "Sortir les poubelles", "couleur": { "r": 255, "g": 140, "b": 0 },
-      "recurrence": "hebdomadaire", "statut": "a_faire", "faitePar": null, "faiteA": null }
+      "recurrence": { "type": "semaine", "jours": [1, 4] }, "statut": "a_faire", "faitePar": null, "faiteA": null,
+  "prochaineLe": null }
   ],
   "tacheCouranteId": 2
 }
@@ -151,14 +161,15 @@ Ajoute une tâche prédéfinie au foyer, avec sa couleur.
 
 **Requête**
 ```json
-{ "predefinieId": "linge", "couleur": { "r": 180, "g": 0, "b": 255 }, "recurrence": "aucune" }
+{ "predefinieId": "aspirateur", "couleur": { "r": 255, "g": 0, "b": 60 }, "recurrence": { "type": "intervalle", "nbJours": 3 } }
 ```
-`recurrence` est optionnel (`"aucune"` par défaut).
+`recurrence` est optionnel (`{ "type": "aucune" }` par défaut).
 
 **201** : la `Tache` créée
 ```json
-{ "id": 3, "predefinieId": "linge", "nom": "Étendre le linge", "couleur": { "r": 180, "g": 0, "b": 255 },
-  "recurrence": "aucune", "statut": "a_faire", "faitePar": null, "faiteA": null }
+{ "id": 3, "predefinieId": "aspirateur", "nom": "Passer l'aspirateur", "couleur": { "r": 255, "g": 0, "b": 60 },
+  "recurrence": { "type": "intervalle", "nbJours": 3 }, "statut": "a_faire", "faitePar": null, "faiteA": null,
+  "prochaineLe": null }
 ```
 
 **400** : `predefinieId` inconnu, couleur ou récurrence invalide.
@@ -215,7 +226,8 @@ La tâche passe à `faite`, sort de la boucle, `v` augmente de 1. Si c'était la
 **200** : la `Tache` mise à jour
 ```json
 { "id": 2, "predefinieId": "poubelles", "nom": "Sortir les poubelles", "couleur": { "r": 255, "g": 140, "b": 0 },
-  "recurrence": "hebdomadaire", "statut": "faite", "faitePar": 2, "faiteA": "2026-12-11T11:05:40.000Z" }
+  "recurrence": { "type": "semaine", "jours": [1, 4] }, "statut": "faite", "faitePar": 2,
+  "faiteA": "2026-12-11T11:05:40.000Z", "prochaineLe": "2026-12-14" }
 ```
 
 **400** : `membreId` inconnu.
@@ -234,7 +246,8 @@ Le gérant remet une tâche faite à « à faire » : elle revient dans la boucl
 **200** : la `Tache` mise à jour
 ```json
 { "id": 2, "predefinieId": "poubelles", "nom": "Sortir les poubelles", "couleur": { "r": 255, "g": 140, "b": 0 },
-  "recurrence": "hebdomadaire", "statut": "a_faire", "faitePar": null, "faiteA": null }
+  "recurrence": { "type": "semaine", "jours": [1, 4] }, "statut": "a_faire", "faitePar": null, "faiteA": null,
+  "prochaineLe": null }
 ```
 
 **400** : `membreId` inconnu.
@@ -242,8 +255,22 @@ Le gérant remet une tâche faite à « à faire » : elle revient dans la boucl
 **404** : tâche inconnue.
 **409** : tâche déjà à faire.
 
+## `DELETE /taches/{id}`
+
+Le gérant retire une tâche du foyer. Si l'objet l'affichait, il passe à la tâche disponible suivante.
+
+**Requête** (`membreId` = le gérant qui fait l'action)
+```json
+{ "membreId": 1 }
+```
+
+**204** : pas de corps.
+**400** : `membreId` inconnu.
+**403** : le membre n'est pas gérant.
+**404** : tâche inconnue.
+
 ## `POST /reset`
 
-Remet les données de démo : foyer « Famille Martin », 3 membres (Claire gérante, Léo et Inès acteurs), 5 tâches à faire avec leurs couleurs suggérées : vaisselle (quotidienne), poubelles (hebdomadaire), linge (aucune), aspirateur (hebdomadaire), lit (quotidienne). La tâche courante est la vaisselle, `v = 0`.
+Remet les données de démo : foyer « Famille Martin », 3 membres (Claire gérante, Léo et Inès acteurs), 5 tâches à faire avec leurs couleurs suggérées : vaisselle (tous les jours), poubelles (lundi et jeudi), linge (une fois), aspirateur (tous les 3 jours), lit (tous les jours). La tâche courante est la vaisselle, `v = 0`.
 
 Pas de corps. **200** : le `Foyer` (même format que `GET /foyer`).

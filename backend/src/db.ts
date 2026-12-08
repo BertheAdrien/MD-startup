@@ -1,7 +1,8 @@
 // Stockage SQLite (node:sqlite, intégré à Node 22+) et logique métier.
 // Un seul foyer à la fois : POST /foyer et /reset vident tout et recommencent.
 import { DatabaseSync } from 'node:sqlite'
-import { FOYER_DEMO, TACHES_PREDEFINIES, type Couleur, type Recurrence, type Role } from './donnees'
+import { FOYER_DEMO, TACHES_PREDEFINIES, type Couleur, type Role } from './donnees'
+import { AUCUNE, jourLocal, lireRecurrence, prochainJour, type Recurrence } from './recurrence'
 
 export class ErreurApi extends Error {
   constructor(public status: number, message: string) {
@@ -19,6 +20,7 @@ export type Tache = {
   statut: 'a_faire' | 'faite'
   faitePar: number | null
   faiteA: string | null
+  prochaineLe: string | null // AAAA-MM-JJ : jour où une tâche répétitive faite redevient à faire
 }
 export type Foyer = { id: number; nom: string; membres: Membre[]; taches: Tache[]; tacheCouranteId: number | null }
 export type EtatObjet = { id: number | null; r: number; g: number; b: number; v: number }
@@ -31,7 +33,7 @@ type TacheLigne = {
   r: number
   g: number
   b: number
-  recurrence: Recurrence
+  recurrence: string // JSON
   statut: 'a_faire' | 'faite'
   faite_par: number | null
   faite_a: string | null
@@ -58,7 +60,7 @@ db.exec(`
     r INTEGER NOT NULL,
     g INTEGER NOT NULL,
     b INTEGER NOT NULL,
-    recurrence TEXT NOT NULL DEFAULT 'aucune',
+    recurrence TEXT NOT NULL DEFAULT '{"type":"aucune"}',
     statut TEXT NOT NULL DEFAULT 'a_faire',
     faite_par INTEGER,
     faite_a TEXT
@@ -84,15 +86,17 @@ function foyerObligatoire(): FoyerLigne {
 }
 
 function versTache(l: TacheLigne): Tache {
+  const recurrence = lireRecurrence(l.recurrence)
   return {
     id: l.id,
     predefinieId: l.predefinie_id,
     nom: l.nom,
     couleur: { r: l.r, g: l.g, b: l.b },
-    recurrence: l.recurrence,
+    recurrence,
     statut: l.statut,
     faitePar: l.faite_par,
     faiteA: l.faite_a,
+    prochaineLe: l.statut === 'faite' && l.faite_a ? prochainJour(recurrence, l.faite_a) : null,
   }
 }
 
@@ -134,7 +138,7 @@ export function creerFoyer(nom: string, membres: { nom: string; role: Role }[]):
   return lireFoyer()
 }
 
-export function ajouterTache(predefinieId: string, couleur: Couleur, recurrence: Recurrence = 'aucune'): Tache {
+export function ajouterTache(predefinieId: string, couleur: Couleur, recurrence: Recurrence = AUCUNE): Tache {
   const f = foyerObligatoire()
   const predefinie = TACHES_PREDEFINIES.find((t) => t.id === predefinieId)
   if (!predefinie) throw new ErreurApi(400, `Tâche prédéfinie inconnue : ${predefinieId}`)
@@ -144,7 +148,7 @@ export function ajouterTache(predefinieId: string, couleur: Couleur, recurrence:
 
   const res = db
     .prepare('INSERT INTO tache (predefinie_id, nom, r, g, b, recurrence) VALUES (?, ?, ?, ?, ?, ?)')
-    .run(predefinieId, predefinie.nom, couleur.r, couleur.g, couleur.b, recurrence)
+    .run(predefinieId, predefinie.nom, couleur.r, couleur.g, couleur.b, JSON.stringify(recurrence))
   const id = Number(res.lastInsertRowid)
 
   // L'objet était éteint (rien à faire) : il affiche la première tâche disponible.
@@ -199,13 +203,30 @@ export function validerTache(id: number, membreId: number): Tache {
   )
   db.prepare('UPDATE foyer SET v = v + 1').run()
 
-  // La tâche sort de la boucle : si l'objet l'affichait, il passe à la suivante disponible.
-  if (f.tache_courante_id === id) {
-    const ids = idsBoucle()
-    changerCourante(ids.find((x) => x > id) ?? ids[0] ?? null)
-  }
-
+  if (f.tache_courante_id === id) passerApres(id)
   return versTache(tacheParId(id)!)
+}
+
+/** La tâche `id` vient de sortir de la boucle alors que l'objet l'affichait : il passe à la suivante disponible. */
+function passerApres(id: number) {
+  const ids = idsBoucle()
+  changerCourante(ids.find((x) => x > id) ?? ids[0] ?? null)
+}
+
+/** Vérifie que `membreId` existe et qu'il est gérant. */
+function verifierGerant(membreId: number, action: string) {
+  const membre = db.prepare('SELECT role FROM membre WHERE id = ?').get(membreId) as { role: Role } | undefined
+  if (!membre) throw new ErreurApi(400, `Membre inconnu : ${membreId}`)
+  if (membre.role !== 'gerant') throw new ErreurApi(403, `Seul un gérant peut ${action}`)
+}
+
+/** Le gérant retire une tâche du foyer. */
+export function supprimerTache(id: number, membreId: number) {
+  const f = foyerObligatoire()
+  if (!tacheParId(id)) throw new ErreurApi(404, `Tâche inconnue : ${id}`)
+  verifierGerant(membreId, 'retirer une tâche')
+  db.prepare('DELETE FROM tache WHERE id = ?').run(id)
+  if (f.tache_courante_id === id) passerApres(id)
 }
 
 // ---------- remise à faire ----------
@@ -223,33 +244,22 @@ export function remettreAFaire(id: number, membreId: number): Tache {
   foyerObligatoire()
   const t = tacheParId(id)
   if (!t) throw new ErreurApi(404, `Tâche inconnue : ${id}`)
-  const membre = db.prepare('SELECT role FROM membre WHERE id = ?').get(membreId) as { role: Role } | undefined
-  if (!membre) throw new ErreurApi(400, `Membre inconnu : ${membreId}`)
-  if (membre.role !== 'gerant') throw new ErreurApi(403, 'Seul un gérant peut remettre une tâche à faire')
+  verifierGerant(membreId, 'remettre une tâche à faire')
   if (t.statut === 'a_faire') throw new ErreurApi(409, 'Tâche déjà à faire')
   remettre(id)
   return versTache(tacheParId(id)!)
 }
 
-const UN_JOUR = 24 * 60 * 60 * 1000
-const jourLocal = (d: Date) => d.toLocaleDateString('fr-CA') // AAAA-MM-JJ, fuseau du PC
-
 /**
  * Tâches répétitives : appelé avant chaque requête (pas de tâche planifiée).
- * quotidienne → à refaire dès qu'on change de jour ; hebdomadaire → 7 jours après la validation.
+ * Une tâche faite redevient « à faire » quand on atteint son prochain jour (voir recurrence.ts).
  */
 export function renouvelerRecurrentes() {
-  const faites = db
-    .prepare("SELECT * FROM tache WHERE statut = 'faite' AND recurrence != 'aucune'")
-    .all() as TacheLigne[]
-  const maintenant = new Date()
+  const aujourdhui = jourLocal(new Date())
+  const faites = db.prepare("SELECT * FROM tache WHERE statut = 'faite'").all() as TacheLigne[]
   for (const t of faites) {
-    const faiteA = new Date(t.faite_a!)
-    const aRefaire =
-      t.recurrence === 'quotidienne'
-        ? jourLocal(faiteA) !== jourLocal(maintenant)
-        : maintenant.getTime() - faiteA.getTime() >= 7 * UN_JOUR
-    if (aRefaire) remettre(t.id)
+    const prochain = prochainJour(lireRecurrence(t.recurrence), t.faite_a!)
+    if (prochain !== null && prochain <= aujourdhui) remettre(t.id)
   }
 }
 

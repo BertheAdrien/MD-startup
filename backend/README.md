@@ -13,7 +13,7 @@ npm run dev               # redémarre à chaque modification
 Au démarrage, le backend affiche son adresse sur le réseau local (à mettre dans la PWA et l'objet).
 Le message `ExperimentalWarning: SQLite is an experimental feature` est normal.
 
-Les tâches répétitives (`quotidienne`, `hebdomadaire`) redeviennent « à faire » toutes seules : le backend vérifie avant chaque requête.
+Les tâches répétitives (tous les N jours, certains jours de la semaine) redeviennent « à faire » toutes seules : le backend vérifie avant chaque requête.
 
 La base `menage.db` est créée au premier lancement avec les données de démo. Pour repartir de zéro : `POST /reset`, ou supprimer `menage.db`.
 

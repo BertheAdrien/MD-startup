@@ -2,16 +2,19 @@ import { Component, computed, signal } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { RouterLink } from '@angular/router'
 import {
-  LIBELLES_RECURRENCE,
+  JOURS,
   api,
   depuisHex,
   heure,
+  jourProchain,
+  libelleRecurrence,
   messageErreur,
   nomMembre,
   rgb,
   versHex,
   type Foyer,
   type Recurrence,
+  type Tache,
   type TachePredefinie,
 } from '../api'
 import { rafraichir } from '../polling'
@@ -37,16 +40,22 @@ import { membreId } from '../session'
               <div class="infos">
                 <strong>{{ t.nom }}</strong>
                 <small>
-                  {{ libelles[t.recurrence] }}
+                  {{ libelleRecurrence(t.recurrence) }}
                   @if (t.id === f.tacheCouranteId) { · <b>affichée sur l'objet</b> }
                 </small>
                 @if (t.statut === 'faite') {
                   <small class="ok">✓ Faite par {{ nomMembre(f, t.faitePar) }} à {{ heure(t.faiteA) }}</small>
+                  @if (t.prochaineLe) {
+                    <small>Revient {{ jourProchain(t.prochaineLe) }}</small>
+                  }
                 }
               </div>
-              @if (t.statut === 'faite') {
-                <button class="secondaire petit" (click)="remettre(t.id)">Remettre à faire</button>
-              }
+              <div class="actions">
+                @if (t.statut === 'faite') {
+                  <button class="secondaire petit" (click)="remettre(t.id)">Remettre à faire</button>
+                }
+                <button class="lien petit" (click)="supprimer(t)" aria-label="Retirer la tâche">Retirer</button>
+              </div>
             </li>
           } @empty {
             <li class="discret">Aucune tâche : ajoute-en une ci-dessous.</li>
@@ -57,30 +66,53 @@ import { membreId } from '../session'
         @if (disponibles().length === 0) {
           <p class="discret">Toutes les tâches prédéfinies sont déjà dans le foyer.</p>
         } @else {
-          <label>
-            Tâche
-            <select [ngModel]="choix()" (ngModelChange)="choisirTache($event)">
-              <option value="">Choisir…</option>
-              @for (p of disponibles(); track p.id) {
-                <option [value]="p.id">{{ p.nom }}</option>
-              }
-            </select>
-          </label>
           <div class="ligne">
+            <label class="large">
+              Tâche
+              <select [ngModel]="choix()" (ngModelChange)="choisirTache($event)">
+                <option value="">Choisir…</option>
+                @for (p of disponibles(); track p.id) {
+                  <option [value]="p.id">{{ p.nom }}</option>
+                }
+              </select>
+            </label>
             <label>
               Couleur
               <input type="color" [(ngModel)]="couleur" />
             </label>
-            <label class="large">
-              Répétition
-              <select [(ngModel)]="recurrence">
-                @for (r of recurrences; track r) {
-                  <option [value]="r">{{ libelles[r] }}</option>
-                }
-              </select>
-            </label>
           </div>
-          <button (click)="ajouter()" [disabled]="!choix()">Ajouter</button>
+
+          <label>
+            Répétition
+            <select [(ngModel)]="typeRecurrence">
+              <option value="aucune">Une fois</option>
+              <option value="intervalle">Tous les N jours</option>
+              <option value="semaine">Certains jours de la semaine</option>
+            </select>
+          </label>
+
+          @if (typeRecurrence === 'intervalle') {
+            <div class="ligne">
+              Tous les
+              <input type="number" min="1" max="365" class="nombre" [(ngModel)]="nbJours" />
+              jour(s)
+            </div>
+          }
+          @if (typeRecurrence === 'semaine') {
+            <div class="ligne jours">
+              @for (j of jours; track $index) {
+                <button
+                  class="petit"
+                  [class.secondaire]="!joursChoisis.has($index + 1)"
+                  (click)="basculerJour($index + 1)"
+                >
+                  {{ j.slice(0, 3) }}
+                </button>
+              }
+            </div>
+          }
+
+          <button (click)="ajouter()" [disabled]="!choix() || !recurrenceValide()">Ajouter</button>
         }
 
         <h2>Membres</h2>
@@ -108,8 +140,9 @@ export class Gerant {
   readonly rgb = rgb
   readonly heure = heure
   readonly nomMembre = nomMembre
-  readonly libelles = LIBELLES_RECURRENCE
-  readonly recurrences: Recurrence[] = ['aucune', 'quotidienne', 'hebdomadaire']
+  readonly libelleRecurrence = libelleRecurrence
+  readonly jourProchain = jourProchain
+  readonly jours = JOURS
 
   foyer = signal<Foyer | null>(null)
   predefinies = signal<TachePredefinie[]>([])
@@ -125,7 +158,9 @@ export class Gerant {
   // Formulaire d'ajout
   choix = signal('')
   couleur = '#ff0000'
-  recurrence: Recurrence = 'aucune'
+  typeRecurrence: Recurrence['type'] = 'aucune'
+  nbJours = 1
+  joursChoisis = new Set<number>()
 
   constructor() {
     api.tachesPredefinies().then((p) => this.predefinies.set(p)).catch(() => {})
@@ -148,26 +183,53 @@ export class Gerant {
     if (p) this.couleur = versHex(p.couleurSuggeree)
   }
 
+  basculerJour(j: number) {
+    if (this.joursChoisis.has(j)) this.joursChoisis.delete(j)
+    else this.joursChoisis.add(j)
+  }
+
+  recurrence(): Recurrence {
+    if (this.typeRecurrence === 'intervalle') return { type: 'intervalle', nbJours: Number(this.nbJours) }
+    if (this.typeRecurrence === 'semaine') return { type: 'semaine', jours: [...this.joursChoisis].sort() }
+    return { type: 'aucune' }
+  }
+
+  recurrenceValide(): boolean {
+    if (this.typeRecurrence === 'intervalle') return Number.isInteger(Number(this.nbJours)) && this.nbJours >= 1
+    if (this.typeRecurrence === 'semaine') return this.joursChoisis.size > 0
+    return true
+  }
+
   async ajouter() {
-    await this.action(() => api.ajouterTache(this.choix(), depuisHex(this.couleur), this.recurrence))
-    this.choix.set('')
-    this.recurrence = 'aucune'
+    const ok = await this.action(() => api.ajouterTache(this.choix(), depuisHex(this.couleur), this.recurrence()))
+    if (ok) {
+      this.choix.set('')
+      this.typeRecurrence = 'aucune'
+      this.nbJours = 1
+      this.joursChoisis.clear()
+    }
   }
 
   remettre(tacheId: number) {
     this.action(() => api.remettre(tacheId, membreId()!))
   }
 
+  supprimer(t: Tache) {
+    if (confirm(`Retirer « ${t.nom} » du foyer ?`)) this.action(() => api.supprimer(t.id, membreId()!))
+  }
+
   reset() {
     if (confirm('Remettre le foyer de démo ? Les modifications seront perdues.')) this.action(() => api.reset())
   }
 
-  private async action(fn: () => Promise<unknown>) {
+  private async action(fn: () => Promise<unknown>): Promise<boolean> {
     try {
       await fn()
       await this.charger()
+      return true
     } catch (e) {
       this.erreur.set(messageErreur(e))
+      return false
     }
   }
 }
