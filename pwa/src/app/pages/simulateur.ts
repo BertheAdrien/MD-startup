@@ -19,7 +19,7 @@ import { rafraichir } from '../polling'
     <p class="nom-tache">{{ flash() ? 'Validée !' : (tache()?.nom ?? 'Tout est fait') }}</p>
     @if (!sans3d()) {
       <p class="discret centre-texte">
-        Fais tourner l'objet au doigt. Touche ses boutons, sa grille pour l'annonce, ou une carte pour la poser sur le lecteur NFC.
+        Fais tourner l'objet au doigt. Touche ses boutons ◀ 🔊 ▶, ou une carte pour la poser sur le lecteur NFC.
       </p>
     }
 

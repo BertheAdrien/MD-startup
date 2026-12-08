@@ -1,6 +1,6 @@
 // Rendu 3D de l'objet (Three.js), d'après le croquis : un bloc en haut, la bande lumineuse au milieu, un socle.
 // Objet en chêne clair, posé sur un buffet en noyer contre un mur, avec un peu de déco autour.
-// Dessus : boutons ◀ 🔊 ▶ et lecteur NFC. Façade : grille de l'enceinte. Sur la table : une carte NFC par membre.
+// Dessus : boutons ◀ 🔊 ▶ et lecteur NFC. Sur la table : une carte NFC par membre.
 // Aucune logique métier ici : la scène affiche une couleur et remonte les clics via `actions`.
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
@@ -56,7 +56,6 @@ export class SceneObjet {
 
   // Éléments cliquables
   private boutons: { mesh: THREE.Mesh; action: () => void }[] = []
-  private grille!: THREE.Mesh
   private cartes: { groupe: THREE.Group; membreId: number; repos: THREE.Vector3 }[] = []
   private cleCartes = ''
   private scanEnCours = false
@@ -320,14 +319,6 @@ export class SceneObjet {
     lumiere.position.set(0, Y_BANDE + BANDE.h / 2, 0)
     this.scene.add(lumiere)
 
-    // Grille de l'enceinte en façade (cliquable = annoncer)
-    this.grille = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.7, 0.95),
-      new THREE.MeshStandardMaterial({ map: textureGrille(), transparent: true, roughness: 0.8 }),
-    )
-    this.grille.position.set(0, Y_HAUT + HAUT.h * 0.5, HAUT.l / 2 + 0.002)
-    this.scene.add(this.grille)
-
     // Boutons sur le dessus, côté façade
     const boutons: [number, 'precedent' | 'annoncer' | 'suivant'][] = [
       [-0.75, 'precedent'],
@@ -434,10 +425,6 @@ export class SceneObjet {
       bouton.action()
       return
     }
-    if (cible === this.grille) {
-      this.actions.annoncer()
-      return
-    }
     const membreId = cible.userData['membreId']
     if (typeof membreId === 'number') this.scannerCarte(membreId)
   }
@@ -453,7 +440,6 @@ export class SceneObjet {
     this.raycaster.setFromCamera(this.pointeur, this.camera)
     const cliquables: THREE.Object3D[] = [
       ...this.boutons.map((b) => b.mesh),
-      this.grille,
       ...this.cartes.map((c) => c.groupe.children[0]),
     ]
     return this.raycaster.intersectObjects(cliquables, false)[0]?.object ?? null
@@ -527,19 +513,6 @@ function texture(c: HTMLCanvasElement) {
   t.colorSpace = THREE.SRGBColorSpace
   t.anisotropy = 4
   return t
-}
-
-function textureGrille() {
-  const [c, ctx] = canvas(512, 286)
-  ctx.fillStyle = '#3b2617'
-  for (let y = 18; y < c.height - 10; y += 22) {
-    for (let x = 18 + ((y / 22) % 2) * 11; x < c.width - 10; x += 22) {
-      ctx.beginPath()
-      ctx.arc(x, y, 6, 0, Math.PI * 2)
-      ctx.fill()
-    }
-  }
-  return texture(c)
 }
 
 function textureBouton(action: 'precedent' | 'annoncer' | 'suivant') {
