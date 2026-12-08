@@ -1,0 +1,29 @@
+# Production (VPS). Prérequis : la PWA est déjà construite dans pwa/dist (la CI le fait),
+# et un fichier .env à côté de ce fichier contient DOMAINE=mon.domaine.fr (voir .env.example).
+services:
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    volumes:
+      - donnees:/data # base SQLite, conservée entre les déploiements
+
+  web:
+    build:
+      context: .
+      dockerfile: deploy/web.Dockerfile
+    restart: unless-stopped
+    environment:
+      DOMAINE: ${DOMAINE:?DOMAINE manquant dans .env}
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - caddy_data:/data # certificats HTTPS
+      - caddy_config:/config
+    depends_on:
+      - backend
+
+volumes:
+  donnees:
+  caddy_data:
+  caddy_config:

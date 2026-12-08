@@ -47,6 +47,10 @@ cd pwa && npm install && npm start
 curl -X POST http://localhost:3000/reset
 ```
 
+## Déploiement
+
+CI/CD GitHub Actions → VPS (Docker Compose : backend + Caddy en HTTPS, PWA servie avec le backend derrière `/api`). Détails et configuration : `docs/deploiement.md`.
+
 ## Contraintes
 
 - **Aucun secret dans le code** (règle de l'entreprise). Identifiants WiFi, URL du backend, etc. vont dans des fichiers ignorés par git (`.env`, `secrets.*`), avec un fichier `*.example` versionné.

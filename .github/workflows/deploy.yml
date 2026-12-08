@@ -1,0 +1,96 @@
+# CI : vérifie le backend et construit la PWA à chaque push / pull request.
+# CD : sur main, envoie le projet sur le VPS et relance les conteneurs (docker compose).
+#
+# À configurer dans GitHub → Settings → Secrets and variables → Actions (aucun secret dans le code) :
+#   Secrets   : VPS_HOST, VPS_USER, VPS_SSH_KEY (clé privée de déploiement), VPS_KNOWN_HOSTS (empreinte du VPS)
+#   Variables : DOMAINE (ex. menage.mondomaine.fr)
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: deploiement
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            pwa/package-lock.json
+
+      - name: Backend - vérification des types
+        working-directory: backend
+        run: npm ci && npm run typecheck
+
+      - name: PWA - build de production
+        working-directory: pwa
+        run: npm ci && npx ng build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pwa
+          path: pwa/dist/pwa/browser
+          retention-days: 7
+
+  deploy:
+    needs: build
+    # Ne déploie que sur main, et seulement une fois le VPS configuré (variable DOMAINE renseignée)
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DOMAINE != ''
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      CIBLE: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
+      DOMAINE: ${{ vars.DOMAINE }}
+      DOSSIER: /opt/menage
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: pwa
+          path: pwa/dist/pwa/browser
+
+      - name: Clé SSH de déploiement
+        env:
+          CLE: ${{ secrets.VPS_SSH_KEY }}
+          EMPREINTE: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$CLE" > ~/.ssh/deploiement
+          chmod 600 ~/.ssh/deploiement
+          printf '%s\n' "$EMPREINTE" > ~/.ssh/known_hosts
+
+      - name: Envoi des fichiers sur le VPS
+        run: |
+          tar czf - docker-compose.yml deploy pwa/dist/pwa/browser \
+            backend/Dockerfile backend/.dockerignore backend/package.json backend/package-lock.json \
+            backend/tsconfig.json backend/src \
+          | ssh -i ~/.ssh/deploiement "$CIBLE" \
+            "mkdir -p $DOSSIER && rm -rf $DOSSIER/pwa/dist $DOSSIER/backend/src && tar xzf - -C $DOSSIER"
+
+      - name: Redémarrage des conteneurs
+        run: |
+          ssh -i ~/.ssh/deploiement "$CIBLE" "cd $DOSSIER \
+            && echo DOMAINE=$DOMAINE > .env \
+            && docker compose up -d --build --remove-orphans \
+            && docker image prune -f"
+
+      - name: Vérification
+        run: |
+          for i in $(seq 1 20); do
+            if curl -fsS "https://$DOMAINE/api/objet/etat"; then echo; echo "Déployé sur https://$DOMAINE"; exit 0; fi
+            sleep 6
+          done
+          echo "Le site ne répond pas sur https://$DOMAINE" && exit 1

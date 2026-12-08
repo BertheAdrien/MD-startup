@@ -1,0 +1,15 @@
+# Serveur web de production : PWA (fichiers statiques) + backend derrière /api.
+# DOMAINE vient de .env : un nom de domaine → HTTPS automatique (Let's Encrypt) ; ":80" → HTTP simple (test local).
+{$DOMAINE} {
+	encode gzip
+
+	handle_path /api/* {
+		reverse_proxy backend:3000
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
