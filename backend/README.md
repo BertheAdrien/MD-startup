@@ -40,9 +40,18 @@ curl -X POST $B/objet/annonce      # {"texte":"Tâche à faire : Faire son lit"}
 curl -X POST $B/taches/1/valider -H "Content-Type: application/json" -d '{"membreId":2}'
 curl $B/objet/etat                 # v passe à 1, la vaisselle sort de la boucle
 
-# Gérant : ajouter une tâche
+# Gérant (Claire, id 1) : remettre la vaisselle à faire
+curl -X POST $B/taches/1/remettre -H "Content-Type: application/json" -d '{"membreId":1}'
+curl -X POST $B/taches/1/remettre -H "Content-Type: application/json" -d '{"membreId":2}'   # 403 : Léo n'est pas gérant
+
+# Gérant : ajouter une tâche (recurrence optionnelle, voir docs/api.md)
 curl -X POST $B/foyer/taches -H "Content-Type: application/json" \
-  -d '{"predefinieId":"chat","couleur":{"r":255,"g":100,"b":180}}'
+  -d '{"predefinieId":"chat","couleur":{"r":255,"g":100,"b":180},"recurrence":{"type":"intervalle","nbJours":2}}'
+curl -X POST $B/foyer/taches -H "Content-Type: application/json" \
+  -d '{"predefinieId":"table","couleur":{"r":0,"g":220,"b":200},"recurrence":{"type":"semaine","jours":[3,6]}}'
+
+# Gérant : retirer une tâche
+curl -X DELETE $B/taches/6 -H "Content-Type: application/json" -d '{"membreId":1}'
 
 # Créer un nouveau foyer (remplace l'actuel, sans tâches)
 curl -X POST $B/foyer -H "Content-Type: application/json" \
