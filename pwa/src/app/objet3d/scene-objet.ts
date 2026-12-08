@@ -86,7 +86,7 @@ export class SceneObjet {
 
     this.composer = new EffectComposer(this.renderer)
     this.composer.addPass(new RenderPass(this.scene, this.camera))
-    this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.8, 0.5, 1.0))
+    this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.45, 0.4, 1.0))
     this.composer.addPass(new OutputPass())
 
     this.construireDecor()
@@ -205,7 +205,7 @@ export class SceneObjet {
     mur.castShadow = false
 
     // Buffet en noyer : plateau, caisson, tiroirs et poignées laiton
-    const noyer = new THREE.MeshStandardMaterial({ map: textureBois('#6a4530', '#3e2618', 3), roughness: 0.45 })
+    const noyer = new THREE.MeshStandardMaterial({ map: textureBois('#6a4530', '#3e2618', 3), roughness: 0.75 })
     const noyerFonce = new THREE.MeshStandardMaterial({ map: textureBois('#553624', '#33200f', 2), roughness: 0.55 })
     const laiton = new THREE.MeshStandardMaterial({ color: '#c9a45c', metalness: 0.9, roughness: 0.3 })
     ajouter(new RoundedBoxGeometry(14, 0.36, 6, 3, 0.08), noyer, 0, -0.18, -0.15)
@@ -308,13 +308,13 @@ export class SceneObjet {
       BANDE.l,
       BANDE.h,
       Y_BANDE,
-      new THREE.MeshStandardMaterial({ color: '#b3aea6', roughness: 0.3, emissive: 0x000000, emissiveIntensity: 2.4 }),
+      new THREE.MeshStandardMaterial({ color: '#5e5a55', roughness: 0.6, emissive: 0x000000, emissiveIntensity: 2.0 }),
       'bande',
     )
     bande.castShadow = false
 
     // Lumière ponctuelle au cœur de la bande : éclaire la table et le dessous du bloc
-    const lumiere = new THREE.PointLight(0x000000, 0, 9, 1.6)
+    const lumiere = new THREE.PointLight(0x000000, 0, 5, 2)
     lumiere.name = 'lumiere-led'
     lumiere.position.set(0, Y_BANDE + BANDE.h / 2, 0)
     this.scene.add(lumiere)
@@ -348,7 +348,7 @@ export class SceneObjet {
 
   private creerCarte(m: CarteMembre, couleur: string): THREE.Group {
     const groupe = new THREE.Group()
-    const face = new THREE.MeshStandardMaterial({ map: textureCarte(m, couleur), roughness: 0.45 })
+    const face = new THREE.MeshStandardMaterial({ map: textureCarte(m, couleur), roughness: 0.85 })
     const tranche = new THREE.MeshStandardMaterial({ color: '#e9e6e0', roughness: 0.5 })
     // Format carte bancaire, posée à plat (face visible = +y)
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.03, 1.36), [
@@ -387,7 +387,7 @@ export class SceneObjet {
     this.matBande.emissive.copy(this.couleurActuelle)
     this.lumiere.color.copy(this.couleurActuelle)
     const intensite = this.couleurActuelle.r + this.couleurActuelle.g + this.couleurActuelle.b
-    this.lumiere.intensity = Math.min(intensite, 1) * 14
+    this.lumiere.intensity = Math.min(intensite, 1) * 5
 
     this.controls.update()
     this.composer.render()
