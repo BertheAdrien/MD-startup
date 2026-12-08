@@ -1,40 +1,48 @@
-import { Component, computed, signal } from '@angular/core'
+import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, signal, viewChild } from '@angular/core'
 import { api, messageErreur, rgb, type EtatObjet, type Foyer } from '../api'
+import { SceneObjet } from '../objet3d/scene-objet'
 import { rafraichir } from '../polling'
 
 /**
- * Simulateur de l'objet : LED (comme l'objet, on interroge /objet/etat chaque seconde),
- * boutons avancer / reculer, enceinte (speechSynthesis) et lecteur NFC simulé.
+ * Simulateur de l'objet : rendu 3D (comme l'objet, on interroge /objet/etat chaque seconde),
+ * boutons avancer / reculer / annoncer, cartes NFC des membres à poser sur le lecteur.
+ * Les commandes classiques restent disponibles en dessous, en secours.
  */
 @Component({
   selector: 'app-simulateur',
   template: `
-    <h1>Objet</h1>
-
-    <div class="led" [class.eteinte]="etat()?.id === null" [style.background]="couleurLed()" [style.--halo]="couleurLed()"></div>
-    <p class="nom-tache">{{ flash() ? 'Validée !' : (tache()?.nom ?? 'Tout est fait') }}</p>
-
-    <div class="ligne centre">
-      <button class="gros" (click)="bouton('precedent')" aria-label="Tâche précédente">◀</button>
-      <button class="gros" (click)="annoncer()">🔊 Annoncer</button>
-      <button class="gros" (click)="bouton('suivant')" aria-label="Tâche suivante">▶</button>
-    </div>
-
-    <h2>Lecteur NFC</h2>
-    @if (tache()) {
-      <p class="discret">Qui pose son badge pour valider « {{ tache()!.nom }} » ?</p>
-      <div class="ligne centre">
-        @for (m of foyer()?.membres ?? []; track m.id) {
-          <button class="secondaire" (click)="scanNfc(m.id)">📶 {{ m.nom }}</button>
-        }
-      </div>
+    @if (sans3d()) {
+      <div class="led" [class.eteinte]="etat()?.id === null" [style.background]="couleurLed()" [style.--halo]="couleurLed()"></div>
     } @else {
-      <p class="discret">Aucune tâche à valider.</p>
+      <div class="scene3d" #scene></div>
+    }
+    <p class="nom-tache">{{ flash() ? 'Validée !' : (tache()?.nom ?? 'Tout est fait') }}</p>
+    @if (!sans3d()) {
+      <p class="discret centre-texte">
+        Fais tourner l'objet au doigt. Touche ses boutons, sa grille pour l'annonce, ou une carte pour la poser sur le lecteur NFC.
+      </p>
     }
 
     @if (erreur()) {
       <p class="erreur">{{ erreur() }}</p>
     }
+
+    <details class="secours" [open]="sans3d()">
+      <summary>Commandes sans 3D</summary>
+      <div class="ligne centre">
+        <button class="gros" (click)="bouton('precedent')" aria-label="Tâche précédente">◀</button>
+        <button class="gros" (click)="annoncer()">🔊 Annoncer</button>
+        <button class="gros" (click)="bouton('suivant')" aria-label="Tâche suivante">▶</button>
+      </div>
+      @if (tache()) {
+        <p class="discret">Badge NFC pour valider « {{ tache()!.nom }} » :</p>
+        <div class="ligne centre">
+          @for (m of foyer()?.membres ?? []; track m.id) {
+            <button class="secondaire" (click)="scanNfc(m.id)">📶 {{ m.nom }}</button>
+          }
+        </div>
+      }
+    </details>
   `,
 })
 export class Simulateur {
@@ -42,6 +50,7 @@ export class Simulateur {
   foyer = signal<Foyer | null>(null)
   flash = signal(false)
   erreur = signal('')
+  sans3d = signal(false)
 
   tache = computed(() => this.foyer()?.taches.find((t) => t.id === this.etat()?.id))
   couleurLed = computed(() => {
@@ -50,17 +59,36 @@ export class Simulateur {
     return e && e.id !== null ? rgb(e) : 'rgb(40, 40, 40)'
   })
 
+  private conteneur = viewChild<ElementRef<HTMLDivElement>>('scene')
+  private scene3d: SceneObjet | null = null
   private dernierV: number | null = null
 
   constructor() {
+    afterNextRender(() => {
+      const el = this.conteneur()?.nativeElement
+      if (!el) return
+      try {
+        this.scene3d = new SceneObjet(el, {
+          precedent: () => this.bouton('precedent'),
+          suivant: () => this.bouton('suivant'),
+          annoncer: () => this.annoncer(),
+          scanner: (membreId) => this.scanNfc(membreId),
+        })
+        this.majScene()
+      } catch (e) {
+        console.error('3D indisponible', e)
+        this.sans3d.set(true)
+      }
+    })
+    inject(DestroyRef).onDestroy(() => this.scene3d?.detruire())
     rafraichir(() => this.charger(), 1000)
   }
 
   async charger() {
     try {
       const [etat, foyer] = await Promise.all([api.etatObjet(), api.foyer()])
-      this.majEtat(etat)
       this.foyer.set(foyer)
+      this.majEtat(etat)
       this.erreur.set('')
     } catch (e) {
       this.erreur.set(messageErreur(e))
@@ -71,10 +99,19 @@ export class Simulateur {
   private majEtat(etat: EtatObjet) {
     if (this.dernierV !== null && etat.v > this.dernierV) {
       this.flash.set(true)
+      this.scene3d?.flash()
       setTimeout(() => this.flash.set(false), 1200)
     }
     this.dernierV = etat.v
     this.etat.set(etat)
+    this.majScene()
+  }
+
+  private majScene() {
+    const e = this.etat()
+    this.scene3d?.couleur(e && e.id !== null ? e : null)
+    const f = this.foyer()
+    if (f) this.scene3d?.membres(f.membres)
   }
 
   async bouton(sens: 'suivant' | 'precedent') {
@@ -103,7 +140,10 @@ export class Simulateur {
 
   async scanNfc(membreId: number) {
     const t = this.tache()
-    if (!t) return
+    if (!t) {
+      this.erreur.set('Aucune tâche à valider')
+      return
+    }
     try {
       await api.valider(t.id, membreId)
       await this.charger()

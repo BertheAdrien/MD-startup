@@ -54,6 +54,7 @@ curl -X POST http://localhost:3000/reset
 - La PWA doit marcher dans le navigateur du téléphone, en HTTP sur le réseau local, sans installation (le service worker ne s'enregistre pas en HTTP sur une IP : c'est normal).
 - L'URL du backend est configurable dans la PWA (`pwa/src/environments/environment.ts`). Vide par défaut = même machine que la PWA, port 3000.
 - PWA : composants standalone avec signals (Angular 21 est zoneless : tout état modifié après un `await` doit être un signal). Appels backend dans `pwa/src/app/api.ts` (fetch, pas de mocks), pages dans `pwa/src/app/pages/`, styles globaux dans `pwa/src/styles.css`.
+- Simulateur 3D : `pwa/src/app/objet3d/scene-objet.ts` (Three.js, modèle dessiné en code d'après le croquis `image.png`), page `/objet` chargée à la demande. Commandes classiques en secours sous la vue 3D.
 - Plan B si l'objet n'a pas de WiFi : le simulateur envoie la couleur en USB via Web Serial (Chrome, uniquement sur `localhost` ou en HTTPS). Optionnel, plus tard.
 - Code lisible, peu d'abstractions : c'est un proto.
 
