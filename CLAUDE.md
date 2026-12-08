@@ -1,6 +1,6 @@
 # MDS-startup : objet connecté pour les tâches ménagères
 
-Prototype pour une démo le **vendredi 11 décembre 2026 à 12 h**. 2 devs. On vise un parcours qui marche de bout en bout, pas un produit : tout ce qui n'est pas montré en démo peut être mocké ou en dur.
+Prototype pour une démo le **vendredi 11 décembre 2026 à 12 h**. 2 devs. **Plan en cours et priorités : `TODO.md`.** On vise un parcours qui marche de bout en bout, pas un produit : tout ce qui n'est pas montré en démo peut être mocké ou en dur.
 
 ## Produit
 
@@ -71,7 +71,7 @@ CI/CD GitHub Actions → VPS (Docker Compose : backend + Caddy en HTTPS, PWA ser
 5. PWA : vue acteurs
 6. PWA : simulateur de l'objet
 7. PWA branchée sur le vrai backend
-8. Objet : afficher une couleur, puis polling de `/objet/etat` (fondu entre couleurs, flash vert à la validation en bonus)
+8. ~~Objet physique~~ : abandonné faute de matériel (8 déc.), l'objet est le simulateur 3D
 9. `docs/demo.md` : lancement le jour J et scénario minute par minute
 
 On s'arrête à la fin de chaque étape pour tester.
