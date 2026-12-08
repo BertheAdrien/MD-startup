@@ -2,6 +2,8 @@
 
 export type Couleur = { r: number; g: number; b: number }
 export type Role = 'gerant' | 'acteur'
+export type Recurrence = 'aucune' | 'quotidienne' | 'hebdomadaire'
+export const RECURRENCES: Recurrence[] = ['aucune', 'quotidienne', 'hebdomadaire']
 
 export type TachePredefinie = { id: string; nom: string; couleurSuggeree: Couleur }
 
@@ -23,5 +25,11 @@ export const FOYER_DEMO = {
     { nom: 'Léo', role: 'acteur' as Role },
     { nom: 'Inès', role: 'acteur' as Role },
   ],
-  taches: ['vaisselle', 'poubelles', 'linge', 'aspirateur', 'lit'],
+  taches: [
+    { predefinieId: 'vaisselle', recurrence: 'quotidienne' as Recurrence },
+    { predefinieId: 'poubelles', recurrence: 'hebdomadaire' as Recurrence },
+    { predefinieId: 'linge', recurrence: 'aucune' as Recurrence },
+    { predefinieId: 'aspirateur', recurrence: 'hebdomadaire' as Recurrence },
+    { predefinieId: 'lit', recurrence: 'quotidienne' as Recurrence },
+  ],
 }

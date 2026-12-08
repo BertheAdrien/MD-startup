@@ -1,7 +1,7 @@
 // Stockage SQLite (node:sqlite, intégré à Node 22+) et logique métier.
 // Un seul foyer à la fois : POST /foyer et /reset vident tout et recommencent.
 import { DatabaseSync } from 'node:sqlite'
-import { FOYER_DEMO, TACHES_PREDEFINIES, type Couleur, type Role } from './donnees'
+import { FOYER_DEMO, TACHES_PREDEFINIES, type Couleur, type Recurrence, type Role } from './donnees'
 
 export class ErreurApi extends Error {
   constructor(public status: number, message: string) {
@@ -15,6 +15,7 @@ export type Tache = {
   predefinieId: string
   nom: string
   couleur: Couleur
+  recurrence: Recurrence
   statut: 'a_faire' | 'faite'
   faitePar: number | null
   faiteA: string | null
@@ -30,6 +31,7 @@ type TacheLigne = {
   r: number
   g: number
   b: number
+  recurrence: Recurrence
   statut: 'a_faire' | 'faite'
   faite_par: number | null
   faite_a: string | null
@@ -56,11 +58,18 @@ db.exec(`
     r INTEGER NOT NULL,
     g INTEGER NOT NULL,
     b INTEGER NOT NULL,
+    recurrence TEXT NOT NULL DEFAULT 'aucune',
     statut TEXT NOT NULL DEFAULT 'a_faire',
     faite_par INTEGER,
     faite_a TEXT
   );
 `)
+
+// Base créée avant l'ajout des tâches répétitives : on ajoute la colonne manquante.
+const colonnes = db.prepare('PRAGMA table_info(tache)').all() as { name: string }[]
+if (!colonnes.some((c) => c.name === 'recurrence')) {
+  db.exec("ALTER TABLE tache ADD COLUMN recurrence TEXT NOT NULL DEFAULT 'aucune'")
+}
 
 // ---------- lectures ----------
 
@@ -80,6 +89,7 @@ function versTache(l: TacheLigne): Tache {
     predefinieId: l.predefinie_id,
     nom: l.nom,
     couleur: { r: l.r, g: l.g, b: l.b },
+    recurrence: l.recurrence,
     statut: l.statut,
     faitePar: l.faite_par,
     faiteA: l.faite_a,
@@ -124,7 +134,7 @@ export function creerFoyer(nom: string, membres: { nom: string; role: Role }[]):
   return lireFoyer()
 }
 
-export function ajouterTache(predefinieId: string, couleur: Couleur): Tache {
+export function ajouterTache(predefinieId: string, couleur: Couleur, recurrence: Recurrence = 'aucune'): Tache {
   const f = foyerObligatoire()
   const predefinie = TACHES_PREDEFINIES.find((t) => t.id === predefinieId)
   if (!predefinie) throw new ErreurApi(400, `Tâche prédéfinie inconnue : ${predefinieId}`)
@@ -133,8 +143,8 @@ export function ajouterTache(predefinieId: string, couleur: Couleur): Tache {
   }
 
   const res = db
-    .prepare('INSERT INTO tache (predefinie_id, nom, r, g, b) VALUES (?, ?, ?, ?, ?)')
-    .run(predefinieId, predefinie.nom, couleur.r, couleur.g, couleur.b)
+    .prepare('INSERT INTO tache (predefinie_id, nom, r, g, b, recurrence) VALUES (?, ?, ?, ?, ?, ?)')
+    .run(predefinieId, predefinie.nom, couleur.r, couleur.g, couleur.b, recurrence)
   const id = Number(res.lastInsertRowid)
 
   // L'objet était éteint (rien à faire) : il affiche la première tâche disponible.
@@ -198,13 +208,58 @@ export function validerTache(id: number, membreId: number): Tache {
   return versTache(tacheParId(id)!)
 }
 
+// ---------- remise à faire ----------
+
+/** Remet une tâche faite à « à faire » : elle revient dans la boucle de l'objet. */
+function remettre(id: number) {
+  db.prepare("UPDATE tache SET statut = 'a_faire', faite_par = NULL, faite_a = NULL WHERE id = ?").run(id)
+  // L'objet était éteint (tout était fait) : il affiche la première tâche disponible.
+  const f = foyerLigne()
+  if (f && f.tache_courante_id === null) changerCourante(idsBoucle()[0] ?? null)
+}
+
+/** Action manuelle du gérant. */
+export function remettreAFaire(id: number, membreId: number): Tache {
+  foyerObligatoire()
+  const t = tacheParId(id)
+  if (!t) throw new ErreurApi(404, `Tâche inconnue : ${id}`)
+  const membre = db.prepare('SELECT role FROM membre WHERE id = ?').get(membreId) as { role: Role } | undefined
+  if (!membre) throw new ErreurApi(400, `Membre inconnu : ${membreId}`)
+  if (membre.role !== 'gerant') throw new ErreurApi(403, 'Seul un gérant peut remettre une tâche à faire')
+  if (t.statut === 'a_faire') throw new ErreurApi(409, 'Tâche déjà à faire')
+  remettre(id)
+  return versTache(tacheParId(id)!)
+}
+
+const UN_JOUR = 24 * 60 * 60 * 1000
+const jourLocal = (d: Date) => d.toLocaleDateString('fr-CA') // AAAA-MM-JJ, fuseau du PC
+
+/**
+ * Tâches répétitives : appelé avant chaque requête (pas de tâche planifiée).
+ * quotidienne → à refaire dès qu'on change de jour ; hebdomadaire → 7 jours après la validation.
+ */
+export function renouvelerRecurrentes() {
+  const faites = db
+    .prepare("SELECT * FROM tache WHERE statut = 'faite' AND recurrence != 'aucune'")
+    .all() as TacheLigne[]
+  const maintenant = new Date()
+  for (const t of faites) {
+    const faiteA = new Date(t.faite_a!)
+    const aRefaire =
+      t.recurrence === 'quotidienne'
+        ? jourLocal(faiteA) !== jourLocal(maintenant)
+        : maintenant.getTime() - faiteA.getTime() >= 7 * UN_JOUR
+    if (aRefaire) remettre(t.id)
+  }
+}
+
 // ---------- démo ----------
 
 export function reset(): Foyer {
   creerFoyer(FOYER_DEMO.nom, FOYER_DEMO.membres)
-  for (const predefinieId of FOYER_DEMO.taches) {
+  for (const { predefinieId, recurrence } of FOYER_DEMO.taches) {
     const p = TACHES_PREDEFINIES.find((t) => t.id === predefinieId)!
-    ajouterTache(p.id, p.couleurSuggeree)
+    ajouterTache(p.id, p.couleurSuggeree, recurrence)
   }
   return lireFoyer()
 }

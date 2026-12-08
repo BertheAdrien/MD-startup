@@ -2,7 +2,7 @@ import './env'
 import os from 'node:os'
 import express, { type NextFunction, type Request, type Response } from 'express'
 import cors from 'cors'
-import { TACHES_PREDEFINIES, type Couleur } from './donnees'
+import { RECURRENCES, TACHES_PREDEFINIES, type Couleur, type Recurrence } from './donnees'
 import {
   ErreurApi,
   ajouterTache,
@@ -10,6 +10,8 @@ import {
   deplacer,
   etatObjet,
   lireFoyer,
+  remettreAFaire,
+  renouvelerRecurrentes,
   reset,
   texteAnnonce,
   validerTache,
@@ -18,6 +20,12 @@ import {
 const app = express()
 app.use(cors()) // ouvert : proto en réseau local
 app.use(express.json())
+
+// Avant chaque requête : les tâches répétitives dont la période est passée redeviennent « à faire ».
+app.use((_req, _res, next) => {
+  renouvelerRecurrentes()
+  next()
+})
 
 // ---------- validation des corps de requête ----------
 
@@ -50,10 +58,13 @@ app.get('/foyer', (_req, res) => {
 })
 
 app.post('/foyer/taches', (req, res) => {
-  const { predefinieId, couleur } = req.body ?? {}
+  const { predefinieId, couleur, recurrence = 'aucune' } = req.body ?? {}
   if (typeof predefinieId !== 'string') throw new ErreurApi(400, 'predefinieId est obligatoire')
   if (!estCouleur(couleur)) throw new ErreurApi(400, 'Couleur invalide : { r, g, b } entiers entre 0 et 255')
-  res.status(201).json(ajouterTache(predefinieId, couleur))
+  if (!RECURRENCES.includes(recurrence)) {
+    throw new ErreurApi(400, 'Récurrence invalide : "aucune", "quotidienne" ou "hebdomadaire"')
+  }
+  res.status(201).json(ajouterTache(predefinieId, couleur, recurrence as Recurrence))
 })
 
 app.get('/objet/etat', (_req, res) => {
@@ -78,6 +89,14 @@ app.post('/taches/:id/valider', (req, res) => {
   if (!Number.isInteger(id)) throw new ErreurApi(404, `Tâche inconnue : ${req.params.id}`)
   if (!Number.isInteger(membreId)) throw new ErreurApi(400, 'membreId est obligatoire')
   res.json(validerTache(id, membreId))
+})
+
+app.post('/taches/:id/remettre', (req, res) => {
+  const id = Number(req.params.id)
+  const membreId = req.body?.membreId
+  if (!Number.isInteger(id)) throw new ErreurApi(404, `Tâche inconnue : ${req.params.id}`)
+  if (!Number.isInteger(membreId)) throw new ErreurApi(400, 'membreId est obligatoire')
+  res.json(remettreAFaire(id, membreId))
 })
 
 app.post('/reset', (_req, res) => {
