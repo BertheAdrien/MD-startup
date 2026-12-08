@@ -1,8 +1,10 @@
 // Rendu 3D de l'objet (Three.js), d'après le croquis : un bloc en haut, la bande lumineuse au milieu, un socle.
+// Objet en chêne clair, posé sur un buffet en noyer contre un mur, avec un peu de déco autour.
 // Dessus : boutons ◀ 🔊 ▶ et lecteur NFC. Façade : grille de l'enceinte. Sur la table : une carte NFC par membre.
 // Aucune logique métier ici : la scène affiche une couleur et remonte les clics via `actions`.
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
@@ -58,6 +60,7 @@ export class SceneObjet {
   private cartes: { groupe: THREE.Group; membreId: number; repos: THREE.Vector3 }[] = []
   private cleCartes = ''
   private scanEnCours = false
+  private envMap: THREE.Texture | null = null
 
   constructor(
     private conteneur: HTMLElement,
@@ -70,20 +73,21 @@ export class SceneObjet {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap
     conteneur.appendChild(this.renderer.domElement)
 
-    this.scene.background = new THREE.Color('#1c1e24')
-    this.camera.position.set(0, 5.6, 9.8)
+    this.camera.position.set(0, 5.4, 11.5)
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement)
-    this.controls.target.set(0, 1.3, 1.1)
+    this.controls.target.set(0, 1.7, 0.6)
     this.controls.enableDamping = true
     this.controls.enablePan = false
     this.controls.minDistance = 5
     this.controls.maxDistance = 16
-    this.controls.maxPolarAngle = Math.PI * 0.48 // pas sous la table
+    this.controls.maxPolarAngle = Math.PI * 0.47 // pas sous le plateau
+    this.controls.minAzimuthAngle = -1.0 // pas derrière le mur
+    this.controls.maxAzimuthAngle = 1.0
 
     this.composer = new EffectComposer(this.renderer)
     this.composer.addPass(new RenderPass(this.scene, this.camera))
-    this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.9, 0.5, 0.85))
+    this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.8, 0.5, 1.0))
     this.composer.addPass(new OutputPass())
 
     this.construireDecor()
@@ -152,6 +156,7 @@ export class SceneObjet {
         }
       }
     })
+    this.envMap?.dispose()
     this.composer.dispose()
     this.renderer.dispose()
     this.renderer.domElement.remove()
@@ -160,30 +165,131 @@ export class SceneObjet {
   // ---------- construction ----------
 
   private construireDecor() {
-    this.scene.add(new THREE.HemisphereLight('#c9d4ff', '#2a2420', 0.5))
+    // Ambiance intérieure en fin de journée : reflets doux + lumière chaude venant d'une fenêtre à gauche
+    const pmrem = new THREE.PMREMGenerator(this.renderer)
+    this.envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+    pmrem.dispose()
+    this.scene.environment = this.envMap
+    this.scene.environmentIntensity = 0.3
+    this.scene.background = new THREE.Color('#2a2420')
+    this.scene.add(new THREE.HemisphereLight('#ffe9cf', '#3a2a1f', 0.35))
 
-    const soleil = new THREE.DirectionalLight('#ffffff', 1.6)
-    soleil.position.set(4, 9, 6)
-    soleil.castShadow = true
-    soleil.shadow.mapSize.set(1024, 1024)
-    soleil.shadow.camera.left = -6
-    soleil.shadow.camera.right = 6
-    soleil.shadow.camera.top = 6
-    soleil.shadow.camera.bottom = -6
-    soleil.shadow.radius = 4
-    this.scene.add(soleil)
+    const fenetre = new THREE.DirectionalLight('#ffd6a0', 2.2)
+    fenetre.position.set(-7, 10, 7)
+    fenetre.castShadow = true
+    fenetre.shadow.mapSize.set(2048, 2048)
+    fenetre.shadow.camera.left = -9
+    fenetre.shadow.camera.right = 9
+    fenetre.shadow.camera.top = 9
+    fenetre.shadow.camera.bottom = -9
+    fenetre.shadow.bias = -0.0005
+    fenetre.shadow.radius = 5
+    this.scene.add(fenetre)
 
-    const table = new THREE.Mesh(
-      new THREE.CircleGeometry(9, 64),
-      new THREE.MeshStandardMaterial({ color: '#3b3a3f', roughness: 0.85 }),
+    const ajouter = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number) => {
+      const m = new THREE.Mesh(geo, mat)
+      m.position.set(x, y, z)
+      m.castShadow = true
+      m.receiveShadow = true
+      this.scene.add(m)
+      return m
+    }
+
+    // Mur peint
+    const mur = ajouter(
+      new THREE.PlaneGeometry(40, 20),
+      new THREE.MeshStandardMaterial({ map: textureMur(), roughness: 0.95 }),
+      0,
+      4,
+      -3.2,
     )
-    table.rotation.x = -Math.PI / 2
-    table.receiveShadow = true
-    this.scene.add(table)
+    mur.castShadow = false
+
+    // Buffet en noyer : plateau, caisson, tiroirs et poignées laiton
+    const noyer = new THREE.MeshStandardMaterial({ map: textureBois('#6a4530', '#3e2618', 3), roughness: 0.45 })
+    const noyerFonce = new THREE.MeshStandardMaterial({ map: textureBois('#553624', '#33200f', 2), roughness: 0.55 })
+    const laiton = new THREE.MeshStandardMaterial({ color: '#c9a45c', metalness: 0.9, roughness: 0.3 })
+    ajouter(new RoundedBoxGeometry(14, 0.36, 6, 3, 0.08), noyer, 0, -0.18, -0.15)
+    ajouter(new THREE.BoxGeometry(13.4, 6, 5.4), noyerFonce, 0, -3.36, -0.3)
+    for (const x of [-4.45, 0, 4.45]) {
+      ajouter(new RoundedBoxGeometry(4.3, 1.7, 0.12, 2, 0.04), noyer, x, -1.35, 2.42)
+      const poignee = ajouter(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 12), laiton, x, -0.85, 2.56)
+      poignee.rotation.z = Math.PI / 2
+    }
+
+    // Plante dans un pot en terre cuite (à gauche)
+    const terreCuite = new THREE.MeshStandardMaterial({ color: '#b5653f', roughness: 0.85 })
+    ajouter(new THREE.CylinderGeometry(0.62, 0.46, 1.05, 32), terreCuite, -4.6, 0.525, -1.1)
+    const terre = ajouter(
+      new THREE.CircleGeometry(0.58, 32),
+      new THREE.MeshStandardMaterial({ color: '#3a2a1e', roughness: 1 }),
+      -4.6,
+      1.0,
+      -1.1,
+    )
+    terre.rotation.x = -Math.PI / 2
+    const feuillage = new THREE.MeshStandardMaterial({ color: '#4c7a46', roughness: 0.6, side: THREE.DoubleSide })
+    for (let i = 0; i < 11; i++) {
+      const pivot = new THREE.Group()
+      pivot.position.set(-4.6, 1.0, -1.1)
+      pivot.rotation.set(0, (i / 11) * Math.PI * 2 + i * 0.4, 0.25 + (i % 3) * 0.22)
+      const feuille = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), feuillage)
+      feuille.scale.set(0.24, 0.95 + (i % 4) * 0.15, 0.05)
+      feuille.position.y = feuille.scale.y * 0.95
+      feuille.castShadow = true
+      pivot.add(feuille)
+      this.scene.add(pivot)
+    }
+
+    // Pile de livres et petit vase (à droite)
+    const livres: [number, number, number, string, number][] = [
+      [1.9, 0.3, 1.4, '#2f4858', 0.12],
+      [1.7, 0.26, 1.3, '#c8a96a', -0.08],
+      [1.8, 0.28, 1.3, '#8c3b2e', 0.2],
+    ]
+    let y = 0
+    for (const [l, h, p, couleur, rot] of livres) {
+      const livre = ajouter(
+        new RoundedBoxGeometry(l, h, p, 2, 0.03),
+        new THREE.MeshStandardMaterial({ color: couleur, roughness: 0.7 }),
+        4.4,
+        y + h / 2,
+        -1.0,
+      )
+      livre.rotation.y = rot
+      y += h
+    }
+    ajouter(
+      new THREE.SphereGeometry(0.42, 32, 20),
+      new THREE.MeshStandardMaterial({ color: '#ece6dc', roughness: 0.75 }),
+      4.4,
+      y + 0.38,
+      -1.0,
+    )
+    const tige = ajouter(
+      new THREE.CylinderGeometry(0.015, 0.015, 1.4, 6),
+      new THREE.MeshStandardMaterial({ color: '#a88b5e', roughness: 0.8 }),
+      4.48,
+      y + 1.25,
+      -1.0,
+    )
+    tige.rotation.z = -0.15
+
+    // Cadre au mur
+    const chene = new THREE.MeshStandardMaterial({ map: textureBois('#d4b48a', '#a9824f', 1), roughness: 0.5 })
+    ajouter(new THREE.BoxGeometry(2.9, 2.05, 0.1), chene, 3.4, 3.9, -3.14)
+    const affiche = ajouter(
+      new THREE.PlaneGeometry(2.55, 1.7),
+      new THREE.MeshStandardMaterial({ map: textureTableau(), roughness: 0.9 }),
+      3.4,
+      3.9,
+      -3.085,
+    )
+    affiche.castShadow = false
   }
 
   private construireObjet() {
-    const blanc = new THREE.MeshStandardMaterial({ color: '#f1eee8', roughness: 0.55 })
+    const blanc = new THREE.MeshStandardMaterial({ map: textureBois('#d8b98d', '#b08757', 1), roughness: 0.42 })
 
     const bloc = (l: number, h: number, y: number, mat: THREE.Material, nom?: string) => {
       const m = new THREE.Mesh(new RoundedBoxGeometry(l, h, l, 4, 0.12), mat)
@@ -203,7 +309,7 @@ export class SceneObjet {
       BANDE.l,
       BANDE.h,
       Y_BANDE,
-      new THREE.MeshStandardMaterial({ color: '#a9a6a0', roughness: 0.35, emissive: 0x000000, emissiveIntensity: 2.2 }),
+      new THREE.MeshStandardMaterial({ color: '#b3aea6', roughness: 0.3, emissive: 0x000000, emissiveIntensity: 2.4 }),
       'bande',
     )
     bande.castShadow = false
@@ -230,7 +336,7 @@ export class SceneObjet {
     ]
     for (const [x, action] of boutons) {
       const dessus = new THREE.MeshStandardMaterial({ map: textureBouton(action), roughness: 0.4 })
-      const cote = new THREE.MeshStandardMaterial({ color: '#2b2d33', roughness: 0.4 })
+      const cote = new THREE.MeshStandardMaterial({ color: '#2a2622', roughness: 0.4 })
       const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.1, 40), [cote, dessus, cote])
       mesh.position.set(x, Y_DESSUS + 0.04, 0.72)
       mesh.rotation.y = Math.PI / 2 // oriente le dessin du dessus face à l'utilisateur
@@ -304,7 +410,7 @@ export class SceneObjet {
     this.composer.setSize(l, h)
     this.camera.aspect = l / h
     // Écran étroit (téléphone en portrait) : on recule pour tout voir
-    this.camera.fov = l / h < 0.9 ? 43 : 34
+    this.camera.fov = l / h < 0.9 ? 40 : 32
     this.camera.updateProjectionMatrix()
   }
 
@@ -425,7 +531,7 @@ function texture(c: HTMLCanvasElement) {
 
 function textureGrille() {
   const [c, ctx] = canvas(512, 286)
-  ctx.fillStyle = '#3a3c42'
+  ctx.fillStyle = '#3b2617'
   for (let y = 18; y < c.height - 10; y += 22) {
     for (let x = 18 + ((y / 22) % 2) * 11; x < c.width - 10; x += 22) {
       ctx.beginPath()
@@ -438,7 +544,7 @@ function textureGrille() {
 
 function textureBouton(action: 'precedent' | 'annoncer' | 'suivant') {
   const [c, ctx] = canvas(256, 256)
-  ctx.fillStyle = '#2b2d33'
+  ctx.fillStyle = '#2a2622'
   ctx.fillRect(0, 0, 256, 256)
   ctx.fillStyle = '#f1eee8'
   ctx.strokeStyle = '#f1eee8'
@@ -474,7 +580,7 @@ function textureBouton(action: 'precedent' | 'annoncer' | 'suivant') {
 
 function textureNfc() {
   const [c, ctx] = canvas(256, 256)
-  ctx.strokeStyle = 'rgba(60, 62, 70, 0.55)'
+  ctx.strokeStyle = 'rgba(70, 42, 22, 0.6)'
   ctx.lineWidth = 6
   ctx.beginPath()
   ctx.arc(128, 128, 120, 0, Math.PI * 2)
@@ -487,7 +593,7 @@ function textureNfc() {
     ctx.arc(96, 128, r, -Math.PI / 3.2, Math.PI / 3.2)
     ctx.stroke()
   }
-  ctx.fillStyle = 'rgba(60, 62, 70, 0.55)'
+  ctx.fillStyle = 'rgba(70, 42, 22, 0.6)'
   ctx.font = 'bold 34px system-ui, sans-serif'
   ctx.textAlign = 'center'
   ctx.fillText('NFC', 128, 222)
@@ -526,5 +632,72 @@ function textureCarte(m: CarteMembre, couleur: string) {
     ctx.arc(c.width / 2 - 30, 460, r, -Math.PI / 3.2, Math.PI / 3.2)
     ctx.stroke()
   }
+  return texture(c)
+}
+
+/** Bois procédural : fond + veines ondulées. `rep` = répétitions de la texture. */
+function textureBois(clair: string, fonce: string, rep: number) {
+  const [c, ctx] = canvas(512, 512)
+  ctx.fillStyle = clair
+  ctx.fillRect(0, 0, 512, 512)
+  let graine = 7
+  const alea = () => (graine = (graine * 16807) % 2147483647) / 2147483647
+  ctx.strokeStyle = fonce
+  for (let i = 0; i < 90; i++) {
+    const y0 = alea() * 512
+    const amp = 2 + alea() * 6
+    const freq = 0.004 + alea() * 0.012
+    const phase = alea() * 10
+    ctx.globalAlpha = 0.08 + alea() * 0.3
+    ctx.lineWidth = 0.6 + alea() * 2.4
+    ctx.beginPath()
+    for (let x = 0; x <= 512; x += 8) {
+      const y = y0 + Math.sin(x * freq + phase) * amp + Math.sin(x * 0.05 + i) * 0.8
+      if (x === 0) ctx.moveTo(x, y)
+      else ctx.lineTo(x, y)
+    }
+    ctx.stroke()
+  }
+  ctx.globalAlpha = 1
+  const t = texture(c)
+  t.wrapS = t.wrapT = THREE.RepeatWrapping
+  t.repeat.set(rep, rep)
+  return t
+}
+
+/** Peinture mate vert sauge, légèrement irrégulière. */
+function textureMur() {
+  const [c, ctx] = canvas(256, 256)
+  ctx.fillStyle = '#4e6658'
+  ctx.fillRect(0, 0, 256, 256)
+  for (let i = 0; i < 2500; i++) {
+    ctx.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.035)'
+    ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2)
+  }
+  const t = texture(c)
+  t.wrapS = t.wrapT = THREE.RepeatWrapping
+  t.repeat.set(8, 4)
+  return t
+}
+
+/** Petite affiche abstraite pour le cadre. */
+function textureTableau() {
+  const [c, ctx] = canvas(480, 320)
+  ctx.fillStyle = '#efe6d8'
+  ctx.fillRect(0, 0, 480, 320)
+  ctx.fillStyle = '#d9822b'
+  ctx.beginPath()
+  ctx.arc(190, 170, 92, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = '#2f4858'
+  ctx.beginPath()
+  ctx.arc(300, 210, 70, Math.PI, 0)
+  ctx.fill()
+  ctx.strokeStyle = '#8c3b2e'
+  ctx.lineWidth = 6
+  ctx.beginPath()
+  ctx.moveTo(70, 262)
+  ctx.lineTo(410, 262)
+  ctx.stroke()
   return texture(c)
 }

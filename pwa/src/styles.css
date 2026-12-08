@@ -256,8 +256,10 @@ input.nombre {
 }
 
 .scene3d {
-  height: min(62vh, 520px);
-  margin: 8px -16px 12px;
+  /* Plus large que le contenu sur ordinateur, pleine largeur sur téléphone */
+  width: min(100vw, 1100px);
+  height: min(64vh, 620px);
+  margin: 8px 0 12px calc(50% - min(50vw, 550px));
   overflow: hidden;
   touch-action: none;
   background: #1c1e24;
