@@ -35,14 +35,13 @@ Branches (à créer quand on en aura besoin) : `main` (socle commun), `pwa`, `ba
 
 ## Lancer chaque partie
 
-> Commandes à compléter au fur et à mesure des étapes.
-
 ```bash
-# Backend (port 3000)
+# Backend (port 3000), Node 22.5+ (node:sqlite)
 cd backend && cp .env.example .env && npm install && npm run dev
 
-# PWA (port 4200, accessible depuis le téléphone sur le réseau local)
-cd pwa && npm install && npx ng serve --host 0.0.0.0
+# PWA Angular 21 (port 4200, accessible depuis le téléphone sur le réseau local)
+cd pwa && npm install && npm start
+# puis ouvrir http://<IP-du-PC>:4200 sur le téléphone
 
 # Remettre les données de démo
 curl -X POST http://localhost:3000/reset
@@ -53,8 +52,8 @@ curl -X POST http://localhost:3000/reset
 - **Aucun secret dans le code** (règle de l'entreprise). Identifiants WiFi, URL du backend, etc. vont dans des fichiers ignorés par git (`.env`, `secrets.*`), avec un fichier `*.example` versionné.
 - CORS ouvert sur le backend (proto en réseau local).
 - La PWA doit marcher dans le navigateur du téléphone, en HTTP sur le réseau local, sans installation (le service worker ne s'enregistre pas en HTTP sur une IP : c'est normal).
-- L'URL du backend est configurable dans la PWA (`src/environments`), car le backend tourne sur un PC du réseau de démo.
-- La PWA peut tourner sur des mocks qui respectent le contrat (`useMock` dans l'environnement).
+- L'URL du backend est configurable dans la PWA (`pwa/src/environments/environment.ts`). Vide par défaut = même machine que la PWA, port 3000.
+- PWA : composants standalone avec signals (Angular 21 est zoneless : tout état modifié après un `await` doit être un signal). Appels backend dans `pwa/src/app/api.ts` (fetch, pas de mocks), pages dans `pwa/src/app/pages/`, styles globaux dans `pwa/src/styles.css`.
 - Plan B si l'objet n'a pas de WiFi : le simulateur envoie la couleur en USB via Web Serial (Chrome, uniquement sur `localhost` ou en HTTPS). Optionnel, plus tard.
 - Code lisible, peu d'abstractions : c'est un proto.
 
