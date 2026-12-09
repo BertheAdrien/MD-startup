@@ -40,7 +40,7 @@
   --couleur-membre-8: #7d8590;
 
   /* Simulateur de l'objet */
-  --couleur-scene: #2a2420; /* fond de la scène 3D (lu aussi par Three.js : pas de light-dark ici) */
+  --couleur-scene: #1f1d1c; /* fond de la scène 3D (lu aussi par Three.js : pas de light-dark ici) */
   --couleur-led-eteinte: #282828;
 
   /* ---------- Typographie ---------- */
