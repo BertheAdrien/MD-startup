@@ -124,7 +124,7 @@ Chaque foyer a son objet (aujourd'hui le simulateur 3D, ouvert depuis le télép
 - **Boucle** = les tâches `a_faire` du foyer, triées par `id`. Les tâches faites sortent de la boucle.
 - Au départ, et chaque fois que la tâche courante sort de la boucle, la tâche courante devient **la première tâche disponible** après elle (en bouclant).
 - `suivant` / `precedent` se déplacent dans la boucle et bouclent aux extrémités.
-- Plus de tâche à faire : `tacheCouranteId = null`, objet **éteint** (`r=g=b=0`).
+- Plus de tâche à faire : `tacheCouranteId = null`, objet en **lumière blanche** (`r=g=b=255`).
 - `v` augmente de 1 à chaque validation (flash vert).
 
 ---
@@ -238,7 +238,7 @@ Remet la tâche à faire et annule sa dernière validation (points retirés). **
 ### `GET /objet/etat`
 
 Lu par l'objet du foyer toutes les secondes. **200** : `{ "id": 2, "r": 255, "g": 140, "b": 0, "v": 1 }`
-(éteint : `{ "id": null, "r": 0, "g": 0, "b": 0, "v": 5 }`).
+(tout est fait, lumière blanche : `{ "id": null, "r": 255, "g": 255, "b": 255, "v": 5 }`).
 
 ### `POST /objet/suivant`, `POST /objet/precedent`
 

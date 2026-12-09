@@ -421,7 +421,7 @@ export function renouvelerRecurrentes() {
 export function etatObjet(moi: Identite): EtatObjet {
   const f = foyerLigne(moi.foyerId)
   const t = f.tache_courante_id === null ? undefined : (db.prepare('SELECT * FROM tache WHERE id = ?').get(f.tache_courante_id) as TacheLigne | undefined)
-  if (!t) return { id: null, r: 0, g: 0, b: 0, v: f.v }
+  if (!t) return { id: null, r: 255, g: 255, b: 255, v: f.v } // tout est fait : lumière blanche
   return { id: t.id, r: t.r, g: t.g, b: t.b, v: f.v }
 }
 

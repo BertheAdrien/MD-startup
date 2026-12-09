@@ -113,7 +113,7 @@ export class SceneObjet {
 
   // ---------- API utilisée par le composant ----------
 
-  /** Couleur de la tâche courante, ou null = objet éteint (tout est fait). */
+  /** Couleur à afficher (blanc quand tout est fait), ou null = éteint (pas encore d'état). */
   couleur(c: { r: number; g: number; b: number } | null) {
     if (c) this.couleurCible.setRGB(c.r / 255, c.g / 255, c.b / 255, THREE.SRGBColorSpace)
     else this.couleurCible.copy(COULEUR_ETEINTE)

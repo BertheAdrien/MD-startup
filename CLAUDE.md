@@ -9,7 +9,7 @@ Un objet connecté (Raspberry Pi + bande LED, matériel pas encore choisi) affic
 - **Acteurs** (membres) : voir les tâches du jour avec leur couleur et leur statut (à faire / faite, par qui).
 - **Simulateur de l'objet** : boutons « Précédent » / « Suivant » (la LED change de couleur), « Annoncer » (lecture via `speechSynthesis`), « Scan NFC » simulé (on choisit un membre, la tâche courante est validée par lui).
 
-Règles de l'objet : lumière statique sur la tâche courante ; au départ, c'est la première tâche disponible. Les tâches faites sortent de la boucle et ne s'affichent plus. Tout est fait = LED éteinte. Détails dans `docs/api.md`.
+Règles de l'objet : lumière statique sur la tâche courante ; au départ, c'est la première tâche disponible. Les tâches faites sortent de la boucle et ne s'affichent plus. Tout est fait = lumière blanche. Détails dans `docs/api.md`.
 
 Plusieurs foyers, **pas de compte** : le gérant crée son foyer, choisit les tâches dans la liste de base (couleur, répétition, temps gagné facultatif, points), puis ajoute les membres. Chaque membre reçoit un **QR code personnel** (jeton) : en le scannant, son téléphone rejoint le foyer. L'objet est relié au foyer. Points et classement par membre. Pas de backoffice.
 

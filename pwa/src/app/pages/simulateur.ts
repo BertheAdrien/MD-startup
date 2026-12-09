@@ -20,7 +20,7 @@ import { Router, RouterLink } from '@angular/router'
       <p class="discret centre-texte">Objet du foyer <strong>{{ f.nom }}</strong> · <a routerLink="/app">retour</a></p>
     }
     @if (sans3d()) {
-      <div class="led" [class.eteinte]="etat()?.id === null" [style.background]="couleurLed()" [style.--halo]="couleurLed()"></div>
+      <div class="led" [class.eteinte]="!etat()" [style.background]="couleurLed()" [style.--halo]="couleurLed()"></div>
     } @else {
       <div class="scene3d" #scene></div>
     }
@@ -64,7 +64,7 @@ export class Simulateur {
   couleurLed = computed(() => {
     if (this.flash()) return 'rgb(0, 255, 0)'
     const e = this.etat()
-    return e && e.id !== null ? rgb(e) : 'var(--couleur-led-eteinte)'
+    return e ? rgb(e) : 'var(--couleur-led-eteinte)' // tout est fait : le backend renvoie du blanc
   })
 
   private conteneur = viewChild<ElementRef<HTMLDivElement>>('scene')
@@ -128,7 +128,7 @@ export class Simulateur {
 
   private majScene() {
     const e = this.etat()
-    this.scene3d?.couleur(e && e.id !== null ? e : null)
+    this.scene3d?.couleur(e) // tout est fait : blanc (envoyé par le backend)
     const f = this.foyer()
     if (f) this.scene3d?.membres(f.membres)
   }
