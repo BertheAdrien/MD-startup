@@ -576,16 +576,25 @@ ul.conseils li {
   flex-basis: 100%;
   text-align: center;
 }
-.demo .titre-demo h1 {
-  margin: 0 0 var(--espace-1);
-}
 .demo .titre-demo p {
   margin: 0;
 }
-.telephone {
+.place-telephone {
+  /* place occupée par le téléphone une fois réduit (transform ne change pas la mise en page) */
   flex: none;
-  height: var(--hauteur-telephone);
-  aspect-ratio: var(--ratio-telephone);
+  width: calc(var(--largeur-cadre-telephone) * var(--echelle));
+  height: calc(var(--hauteur-cadre-telephone) * var(--echelle));
+}
+.demo {
+  --largeur-cadre-telephone: calc(var(--largeur-ecran-telephone) + 2 * var(--bord-telephone));
+  --hauteur-cadre-telephone: calc(var(--hauteur-ecran-telephone) + var(--espace-6) + var(--bord-telephone));
+}
+.telephone {
+  box-sizing: border-box;
+  width: var(--largeur-cadre-telephone);
+  height: var(--hauteur-cadre-telephone);
+  transform: scale(var(--echelle));
+  transform-origin: 0 0;
   border: var(--bord-telephone) solid var(--couleur-telephone);
   border-top-width: var(--espace-6); /* haut-parleur */
   border-radius: var(--arrondi-telephone);
@@ -622,7 +631,8 @@ ul.conseils li {
 }
 .demo .cote-objet .scene3d {
   width: 100%;
-  height: calc(var(--hauteur-telephone) - var(--espace-8) - var(--espace-6));
+  /* même hauteur que le téléphone, moins le nom de la tâche et l'aide en dessous */
+  height: calc(var(--hauteur-cadre-telephone) * var(--echelle) - var(--espace-8) - var(--espace-6));
   margin: 0 0 var(--espace-3);
   border-radius: var(--arrondi-l);
 }

@@ -86,8 +86,10 @@
   --largeur-contenu: 560px; /* pages de l'application */
   --largeur-large: 1100px; /* landing, scène 3D */
   --largeur-demo: 1400px; /* page démo : téléphone + objet côte à côte */
-  --hauteur-telephone: min(800px, calc(100vh - 190px)); /* cadre du téléphone de la page démo */
-  --ratio-telephone: 9 / 17;
+  /* Téléphone de la page démo : l'appli y est affichée à la taille d'un vrai écran (iPhone 15),
+     puis tout le cadre est réduit pour tenir dans la fenêtre (--echelle, calculée par la page). */
+  --largeur-ecran-telephone: 393px;
+  --hauteur-ecran-telephone: 852px;
   --largeur-objet-demo: 820px;
   --bord-telephone: 12px;
   --arrondi-telephone: 48px;
