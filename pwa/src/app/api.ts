@@ -28,6 +28,7 @@ export type TachePredefinie = {
   minutesSuggerees: number
   pointsSuggeres: number
   difficulteSuggeree: Difficulte
+  conseilsSuggeres: string[]
 }
 /** Réglages d'une tâche choisis par le gérant. */
 export type ReglagesTache = {
@@ -36,6 +37,7 @@ export type ReglagesTache = {
   minutes: number | null
   points: number
   difficulte: Difficulte
+  conseils: string[]
 }
 export type Tache = {
   id: number
@@ -47,16 +49,13 @@ export type Tache = {
   points: number // points de base
   difficulte: Difficulte
   pointsGagnes: number // points de base × coefficient de la difficulté
+  conseils: string[] // conseils pratiques : page de la tâche, QR code à coller sur l'appareil
   statut: 'a_faire' | 'faite'
   faitePar: number | null
   faiteA: string | null
   prochaineLe: string | null // AAAA-MM-JJ : jour où une tâche répétitive faite redevient à faire
 }
 export type Foyer = { id: number; nom: string; membres: Membre[]; taches: Tache[]; tacheCouranteId: number | null }
-/** Fiche d'info du foyer (conseils), consultable dans l'appli ou via son QR code imprimé. */
-/** predefinieId : tâche de base à laquelle la fiche se rattache (lien « Conseils » sur cette tâche). */
-export type Fiche = { id: number; titre: string; predefinieId: string | null; conseils: string[] }
-export type ContenuFiche = { titre: string; predefinieId: string | null; conseils: string[] }
 export type EtatObjet = { id: number | null; r: number; g: number; b: number; v: number }
 
 // ---------- appels ----------
@@ -107,11 +106,6 @@ export const api = {
   /** Avec membreId : badge sur l'objet, ou le gérant qui valide pour quelqu'un. Sans : le gérant l'a faite lui-même. */
   valider: (tacheId: number, membreId?: number) => appel<Tache>('POST', `/taches/${tacheId}/valider`, { membreId }),
   remettre: (tacheId: number) => appel<Tache>('POST', `/taches/${tacheId}/remettre`),
-  fiches: () => appel<Fiche[]>('GET', '/foyer/fiches'),
-  fiche: (id: number) => appel<Fiche>('GET', `/fiches/${id}`),
-  ajouterFiche: (c: ContenuFiche) => appel<Fiche>('POST', '/foyer/fiches', c),
-  modifierFiche: (id: number, c: Partial<ContenuFiche>) => appel<Fiche>('PATCH', `/fiches/${id}`, c),
-  supprimerFiche: (id: number) => appel<null>('DELETE', `/fiches/${id}`),
   etatObjet: () => appel<EtatObjet>('GET', '/objet/etat'),
   suivant: () => appel<EtatObjet>('POST', '/objet/suivant'),
   precedent: () => appel<EtatObjet>('POST', '/objet/precedent'),
@@ -121,8 +115,8 @@ export const api = {
 /** Lien contenu dans le QR code d'un membre. Le jeton est après le # : il n'est pas envoyé au serveur web. */
 export const lienInvitation = (j: string) => `${location.origin}/app/rejoindre#${j}`
 
-/** Lien contenu dans le QR code d'une fiche (sticker à coller sur l'appareil). */
-export const lienFiche = (id: number) => `${location.origin}/app/fiches/${id}`
+/** Lien contenu dans le QR code des conseils d'une tâche (sticker à coller sur l'appareil). */
+export const lienConseils = (tacheId: number) => `${location.origin}/app/taches/${tacheId}`
 
 /** « 1 h 15 », « 25 min » */
 export function duree(minutes: number): string {

@@ -17,10 +17,11 @@ export type TachePredefinie = {
   minutesSuggerees: number // temps gagné par le gérant quand quelqu'un d'autre la fait
   pointsSuggeres: number
   difficulteSuggeree: Difficulte
+  conseilsSuggeres: string[] // conseils proposés (le gérant les modifie dans les réglages de la tâche)
 }
 
 // Couleurs suggérées : toutes différentes, prises dans la palette adaptée au daltonisme de la PWA (pwa/src/app/couleurs.ts).
-export const TACHES_PREDEFINIES: TachePredefinie[] = [
+const LISTE_DE_BASE: Omit<TachePredefinie, 'conseilsSuggeres'>[] = [
   { id: 'vaisselle', nom: 'Faire la vaisselle', couleurSuggeree: { r: 0, g: 114, b: 178 }, minutesSuggerees: 15, pointsSuggeres: 10, difficulteSuggeree: 'moyen' },
   { id: 'poubelles', nom: 'Sortir les poubelles', couleurSuggeree: { r: 230, g: 159, b: 0 }, minutesSuggerees: 5, pointsSuggeres: 5, difficulteSuggeree: 'facile' },
   { id: 'linge', nom: 'Étendre le linge', couleurSuggeree: { r: 204, g: 121, b: 167 }, minutesSuggerees: 10, pointsSuggeres: 10, difficulteSuggeree: 'moyen' },
@@ -33,15 +34,14 @@ export const TACHES_PREDEFINIES: TachePredefinie[] = [
   { id: 'sdb', nom: 'Nettoyer la salle de bain', couleurSuggeree: { r: 86, g: 180, b: 233 }, minutesSuggerees: 30, pointsSuggeres: 25, difficulteSuggeree: 'difficile' },
 ]
 
-/** Fiche d'info d'un foyer : des conseils, consultables dans l'appli ou en scannant son QR code (sticker). */
-/** predefinieId : tâche de la liste de base à laquelle la fiche se rattache (lien « Conseils » sur la tâche). */
-export type FicheBase = { titre: string; predefinieId: string | null; conseils: string[] }
-
-// Fiches ajoutées à chaque nouveau foyer (le gérant peut ensuite les modifier, les retirer ou en créer).
-export const FICHES_DE_BASE: FicheBase[] = [
+/**
+ * Conseils proposés pour certaines tâches de base (consultables sur la page de la tâche, ou en scannant son QR code
+ * collé sur l'appareil). `titre` = nom de l'ancienne fiche d'info, utilisé seulement pour reprendre les anciennes bases.
+ */
+export const CONSEILS_DE_BASE: { predefinieId: string; titre: string; conseils: string[] }[] = [
   {
-    titre: 'Machine à laver',
     predefinieId: 'linge',
+    titre: 'Machine à laver',
     conseils: [
       'Blanc (coton) : 40 °C suffit le plus souvent, 60 °C pour le linge de maison, les torchons et les draps.',
       'Couleurs : 30 °C, linge retourné, pour que les couleurs durent.',
@@ -53,8 +53,8 @@ export const FICHES_DE_BASE: FicheBase[] = [
     ],
   },
   {
-    titre: 'Lave-vaisselle',
     predefinieId: 'vaisselle',
+    titre: 'Lave-vaisselle',
     conseils: [
       "Inutile de rincer : racler les restes dans la poubelle suffit.",
       "Programme éco : plus long, mais il consomme moins d'eau et d'électricité.",
@@ -63,8 +63,8 @@ export const FICHES_DE_BASE: FicheBase[] = [
     ],
   },
   {
-    titre: 'Tri des déchets',
     predefinieId: 'poubelles',
+    titre: 'Tri des déchets',
     conseils: [
       'Bac jaune : tous les emballages (plastique, métal, carton), sans les imbriquer.',
       'Verre : à la borne, sans bouchon ni couvercle.',
@@ -73,6 +73,11 @@ export const FICHES_DE_BASE: FicheBase[] = [
     ],
   },
 ]
+
+export const TACHES_PREDEFINIES: TachePredefinie[] = LISTE_DE_BASE.map((t) => ({
+  ...t,
+  conseilsSuggeres: CONSEILS_DE_BASE.find((c) => c.predefinieId === t.id)?.conseils ?? [],
+}))
 
 export const FOYER_DEMO = {
   nom: 'Famille Martin',

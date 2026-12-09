@@ -1,6 +1,6 @@
-import { Component, computed, signal } from '@angular/core'
+import { Component, computed } from '@angular/core'
 import { RouterLink } from '@angular/router'
-import { api, duree, messageErreur, type Fiche } from '../api'
+import { api, duree, messageErreur } from '../api'
 import { suivreFoyer } from '../foyer-courant'
 import { Deconnexion } from '../ui/deconnexion'
 import { LigneTache } from '../ui/ligne-tache'
@@ -29,17 +29,14 @@ import { Repartition } from '../ui/repartition'
       <ul class="taches">
         @for (t of f.taches; track t.id) {
           <li ui-ligne-tache [tache]="t" [foyer]="f" [moiId]="moi()?.id ?? null">
-            @if (t.statut === 'a_faire' || conseils(t.predefinieId)) {
+            @if (t.statut === 'a_faire') {
               <div class="actions">
                 <!-- Seul le gérant valide depuis son téléphone ; les autres passent leur carte sur l'objet -->
-                @if (t.statut === 'a_faire' && moi()?.role === 'gerant') {
+                @if (moi()?.role === 'gerant') {
                   <button class="secondaire petit" (click)="faite(t.id)">C'est fait !</button>
                 }
-                @if (t.statut === 'a_faire' && t.pointsGagnes > 0) {
+                @if (t.pointsGagnes > 0) {
                   <small class="discret">+{{ t.pointsGagnes }} pts</small>
-                }
-                @if (conseils(t.predefinieId); as fiche) {
-                  <a class="lien-conseils" [routerLink]="['/app/fiches', fiche.id]">💡 Conseils</a>
                 }
               </div>
             }
@@ -60,7 +57,6 @@ import { Repartition } from '../ui/repartition'
 
       <div class="pile espace">
         <a class="bouton secondaire" routerLink="/app/objet">Voir l'objet</a>
-        <a class="bouton secondaire" routerLink="/app/fiches">💡 Conseils du foyer ({{ fiches().length }})</a>
         @if (moi()?.role === 'gerant') {
           <a class="bouton secondaire" routerLink="/app/gerant">Espace gérant</a>
         }
@@ -83,16 +79,6 @@ export class Taches {
   moi = this.suivi.moi
   erreur = this.suivi.erreur
   restantes = computed(() => this.foyer()?.taches.filter((t) => t.statut === 'a_faire').length ?? 0)
-  fiches = signal<Fiche[]>([])
-
-  constructor() {
-    api.fiches().then((f) => this.fiches.set(f)).catch(() => {})
-  }
-
-  /** Fiche de conseils rattachée à ce type de tâche (machine à laver pour le linge…), s'il y en a une. */
-  conseils(predefinieId: string): Fiche | undefined {
-    return this.fiches().find((f) => f.predefinieId === predefinieId)
-  }
 
   /** Le gérant valide une tâche qu'il a faite, depuis son téléphone (sans passer par l'objet). */
   async faite(tacheId: number) {

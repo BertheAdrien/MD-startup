@@ -4,6 +4,7 @@ import { SceneObjet } from '../objet3d/scene-objet'
 import { rafraichir } from '../polling'
 import { ErreurApi } from '../api'
 import { enregistrerJeton, jeton } from '../session'
+import { debloquerSon, sonValidation } from '../son'
 import { Router, RouterLink } from '@angular/router'
 
 /**
@@ -88,6 +89,7 @@ export class Simulateur {
       }
     })
     inject(DestroyRef).onDestroy(() => this.scene3d?.detruire())
+    debloquerSon()
     rafraichir(() => this.charger(), 1000)
   }
 
@@ -111,11 +113,12 @@ export class Simulateur {
     }
   }
 
-  /** Comme le vrai objet : si le compteur de validations `v` augmente, flash vert. */
+  /** Comme le vrai objet : si le compteur de validations `v` augmente, flash vert et carillon. */
   private majEtat(etat: EtatObjet) {
     if (this.dernierV !== null && etat.v > this.dernierV) {
       this.flash.set(true)
       this.scene3d?.flash()
+      sonValidation()
       setTimeout(() => this.flash.set(false), 1200)
     }
     this.dernierV = etat.v
