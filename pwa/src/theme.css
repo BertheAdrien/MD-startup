@@ -5,23 +5,42 @@
  * police, taille, espacement ou arrondi en dur ailleurs. Valeurs actuelles = provisoires, neutres.
  * Le logo est dans public/logo.svg, le nom du produit dans src/app/marque.ts.
  * Aperçu de tous les tokens et composants : page /design de l'application.
+ *
+ * MODE SOMBRE : chaque couleur s'écrit light-dark(<clair>, <sombre>). Le thème suit le réglage du téléphone,
+ * ou le choix de l'utilisateur (bouton ☀/☾ de la barre, voir src/app/theme.ts → <html data-theme="…">).
+ * Exception : --couleur-scene est lu par Three.js, il doit rester une couleur simple.
  */
 :root {
   /* ---------- Couleurs ---------- */
-  --couleur-fond: #f6f5f2; /* fond de page */
-  --couleur-surface: #ffffff; /* cartes, barre, champs */
-  --couleur-surface-alt: #efede8; /* étiquettes, zones secondaires */
-  --couleur-texte: #1d1d1f;
-  --couleur-texte-discret: #6b6b70;
-  --couleur-bord: #e2e0db;
+  --couleur-fond: light-dark(#f6f5f2, #141417); /* fond de page */
+  --couleur-surface: light-dark(#ffffff, #1e1e23); /* cartes, barre, champs */
+  --couleur-surface-alt: light-dark(#efede8, #2a2a31); /* étiquettes, zones secondaires */
+  --couleur-texte: light-dark(#1d1d1f, #ececf1);
+  --couleur-texte-discret: light-dark(#6b6b70, #a3a3ad);
+  --couleur-bord: light-dark(#e2e0db, #34343c);
 
-  --couleur-primaire: #2f6fed; /* boutons, liens, tâche en cours */
-  --couleur-sur-primaire: #ffffff; /* texte posé sur la couleur primaire */
-  --couleur-succes: #1f8a4c;
-  --couleur-erreur: #c62828;
+  --couleur-primaire: light-dark(#2f6fed, #6b98f7); /* boutons, liens, tâche en cours */
+  --couleur-sur-primaire: light-dark(#ffffff, #0b1226); /* texte posé sur la couleur primaire */
+  --couleur-succes: light-dark(#1f8a4c, #4cc27d);
+  --couleur-erreur: light-dark(#c62828, #ff6b6b);
+
+  /* Difficulté des tâches (étiquettes) */
+  --couleur-facile: light-dark(#d9f2e3, #1d3a2a);
+  --couleur-moyen: light-dark(#fdeccc, #3d3220);
+  --couleur-difficile: light-dark(#fbd9d9, #44222a);
+
+  /* Membres du foyer : camembert de répartition (le 9e membre reprend la 1re couleur) */
+  --couleur-membre-1: #3d7bf2;
+  --couleur-membre-2: #f08a3c;
+  --couleur-membre-3: #1fae83;
+  --couleur-membre-4: #9a64d6;
+  --couleur-membre-5: #e8507f;
+  --couleur-membre-6: #17a2b8;
+  --couleur-membre-7: #c9a400;
+  --couleur-membre-8: #7d8590;
 
   /* Simulateur de l'objet */
-  --couleur-scene: #2a2420; /* fond de la scène 3D (lu aussi par Three.js) */
+  --couleur-scene: #2a2420; /* fond de la scène 3D (lu aussi par Three.js : pas de light-dark ici) */
   --couleur-led-eteinte: #282828;
 
   /* ---------- Typographie ---------- */
@@ -71,5 +90,11 @@
   --duree-rapide: 0.15s;
   --duree-normale: 0.4s;
 
+  color-scheme: light dark; /* suit le réglage du téléphone */
+}
+:root[data-theme='clair'] {
   color-scheme: light;
+}
+:root[data-theme='sombre'] {
+  color-scheme: dark;
 }

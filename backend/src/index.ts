@@ -2,26 +2,33 @@ import './env'
 import os from 'node:os'
 import express, { type NextFunction, type Request, type Response } from 'express'
 import cors from 'cors'
-import { TACHES_PREDEFINIES, type Couleur, type Role } from './donnees'
+import { DIFFICULTES, TACHES_PREDEFINIES, type Couleur, type Difficulte, type Role } from './donnees'
 import { AUCUNE, validerRecurrence } from './recurrence'
 import {
   ErreurApi,
+  ajouterFiche,
   ajouterMembre,
   ajouterTache,
+  changerRole,
   creerFoyer,
   creerFoyerDemo,
   deplacer,
   etatObjet,
+  lireFiche,
+  lireFiches,
   lireFoyer,
   membreParJeton,
+  modifierFiche,
   modifierTache,
   regenererJeton,
   remettreAFaire,
   renouvelerRecurrentes,
+  supprimerFiche,
   supprimerMembre,
   supprimerTache,
   texteAnnonce,
   validerTache,
+  type ContenuFiche,
   type Identite,
   type ReglagesTache,
 } from './db'
@@ -82,7 +89,27 @@ function reglages(corps: Record<string, unknown>, partiel: boolean): Partial<Reg
     if (!entier(corps.points, 0, 1000)) throw new ErreurApi(400, 'points : entier entre 0 et 1000')
     r.points = corps.points as number
   } else if (!partiel) r.points = 0
+  if (corps.difficulte !== undefined) {
+    if (!DIFFICULTES.includes(corps.difficulte as Difficulte)) throw new ErreurApi(400, 'difficulte : "facile", "moyen" ou "difficile"')
+    r.difficulte = corps.difficulte as Difficulte
+  } else if (!partiel) r.difficulte = 'moyen'
   return r
+}
+
+/** Lit le contenu d'une fiche ; `partiel` = seulement les champs présents (modification). */
+function contenuFiche(corps: Record<string, unknown>, partiel: boolean): Partial<ContenuFiche> {
+  const c: Partial<ContenuFiche> = {}
+  if (corps.titre !== undefined || !partiel) c.titre = texte(corps.titre, 'Le titre de la fiche est obligatoire')
+  if (corps.conseils !== undefined || !partiel) {
+    if (!Array.isArray(corps.conseils) || !corps.conseils.every((x) => typeof x === 'string')) {
+      throw new ErreurApi(400, 'conseils : liste de textes')
+    }
+    c.conseils = (corps.conseils as string[])
+      .map((x) => x.trim().slice(0, 300))
+      .filter((x) => x !== '')
+      .slice(0, 30)
+  }
+  return c
 }
 
 const idRoute = (req: Request) => {
@@ -127,6 +154,12 @@ app.post('/foyer/membres', (req, res) => {
   res.status(201).json(ajouterMembre(moi(req), nom, role))
 })
 
+app.patch('/foyer/membres/:id', (req, res) => {
+  const role = req.body?.role
+  if (role !== 'gerant' && role !== 'acteur') throw new ErreurApi(400, 'Rôle invalide : "gerant" ou "acteur"')
+  res.json(changerRole(moi(req), idRoute(req), role))
+})
+
 app.post('/foyer/membres/:id/regenerer', (req, res) => {
   res.json(regenererJeton(moi(req), idRoute(req)))
 })
@@ -160,6 +193,27 @@ app.post('/taches/:id/valider', (req, res) => {
 
 app.post('/taches/:id/remettre', (req, res) => {
   res.json(remettreAFaire(moi(req), idRoute(req)))
+})
+
+app.get('/foyer/fiches', (req, res) => {
+  res.json(lireFiches(moi(req)))
+})
+
+app.post('/foyer/fiches', (req, res) => {
+  res.status(201).json(ajouterFiche(moi(req), contenuFiche(req.body ?? {}, false) as ContenuFiche))
+})
+
+app.get('/fiches/:id', (req, res) => {
+  res.json(lireFiche(moi(req), idRoute(req)))
+})
+
+app.patch('/fiches/:id', (req, res) => {
+  res.json(modifierFiche(moi(req), idRoute(req), contenuFiche(req.body ?? {}, true)))
+})
+
+app.delete('/fiches/:id', (req, res) => {
+  supprimerFiche(moi(req), idRoute(req))
+  res.status(204).end()
 })
 
 app.get('/objet/etat', (req, res) => {

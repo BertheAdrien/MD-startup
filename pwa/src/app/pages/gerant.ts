@@ -1,12 +1,11 @@
 import { Component, computed, signal } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { RouterLink } from '@angular/router'
-import { api, duree, messageErreur, type Membre, type Tache, type TachePredefinie } from '../api'
+import { api, duree, messageErreur, versHex, type Membre, type Role, type Tache, type TachePredefinie } from '../api'
 import { suivreFoyer } from '../foyer-courant'
 import { Deconnexion } from '../ui/deconnexion'
 import { Invitation } from '../ui/invitation'
 import { LigneTache } from '../ui/ligne-tache'
-import { Classement } from '../ui/classement'
 import {
   ReglagesTacheForm,
   formDepuisPredefinie,
@@ -18,7 +17,7 @@ import {
 
 @Component({
   selector: 'app-gerant',
-  imports: [FormsModule, RouterLink, LigneTache, ReglagesTacheForm, Invitation, Classement, Deconnexion],
+  imports: [FormsModule, RouterLink, LigneTache, ReglagesTacheForm, Invitation, Deconnexion],
   template: `
     @if (foyer(); as f) {
       @if (moi()?.role !== 'gerant') {
@@ -33,7 +32,7 @@ import {
 
         <div class="ligne">
           <a class="bouton secondaire large" routerLink="/app/objet">Voir l'objet</a>
-          <a class="bouton secondaire large" routerLink="/app/taches">Vue membre</a>
+          <a class="bouton secondaire large" routerLink="/app/taches">Ma page</a>
         </div>
 
         <h2>Tâches ({{ restantes() }} à faire)</h2>
@@ -49,9 +48,9 @@ import {
             </li>
             @if (edition()?.id === t.id) {
               <li class="edition">
-                <ui-reglages-tache [form]="edition()!.form" />
+                <ui-reglages-tache [form]="edition()!.form" [prises]="prisesSauf(t.id)" />
                 <div class="ligne">
-                  <button (click)="enregistrer()" [disabled]="!formValide(edition()!.form)">Enregistrer</button>
+                  <button (click)="enregistrer()" [disabled]="!formValide(edition()!.form, prisesSauf(t.id))">Enregistrer</button>
                   <button class="secondaire" (click)="edition.set(null)">Annuler</button>
                   <button class="lien" (click)="supprimer(t)">Retirer la tâche</button>
                 </div>
@@ -76,8 +75,8 @@ import {
             </select>
           </label>
           @if (choix(); as c) {
-            <ui-reglages-tache [form]="c.form" />
-            <button (click)="ajouter()" [disabled]="!formValide(c.form)">Ajouter</button>
+            <ui-reglages-tache [form]="c.form" [prises]="prisesSauf(null)" />
+            <button (click)="ajouter()" [disabled]="!formValide(c.form, prisesSauf(null))">Ajouter</button>
           }
         }
 
@@ -90,11 +89,11 @@ import {
                   {{ m.nom }}
                   <span class="etiquette">{{ m.role === 'gerant' ? 'Gérant' : 'Acteur' }}</span>
                 </strong>
-                <small>{{ m.points }} pts · {{ m.nbTaches }} tâche(s)</small>
+                <small>{{ m.nbTaches }} tâche(s) faite(s)</small>
               </div>
               <div class="actions">
                 <button class="secondaire petit" (click)="basculerQr(m.id)">
-                  {{ qrOuvert() === m.id ? 'Fermer' : 'QR code' }}
+                  {{ qrOuvert() === m.id ? 'Fermer' : 'Gérer' }}
                 </button>
                 @if (m.id !== moi()!.id) {
                   <button class="lien petit" (click)="retirerMembre(m)">Retirer</button>
@@ -103,6 +102,15 @@ import {
             </li>
             @if (qrOuvert() === m.id) {
               <li class="edition">
+                <div class="ligne centre">
+                  @if (m.role === 'acteur') {
+                    <button class="secondaire petit" (click)="changerRole(m, 'gerant')">Nommer gérant</button>
+                  } @else if (nbGerants() > 1) {
+                    <button class="secondaire petit" (click)="changerRole(m, 'acteur')">
+                      {{ m.id === moi()!.id ? 'Ne plus être gérant' : 'Retirer le rôle de gérant' }}
+                    </button>
+                  }
+                </div>
                 @if (m.id === moi()!.id) {
                   <p class="discret">Ton QR code : il te permet de retrouver ton foyer sur un autre appareil.</p>
                 }
@@ -118,9 +126,6 @@ import {
           <input [(ngModel)]="prenom" placeholder="Prénom du nouveau membre" (keyup.enter)="ajouterMembre()" />
           <button (click)="ajouterMembre()" [disabled]="!prenom.trim()">Ajouter</button>
         </div>
-
-        <h2>Classement</h2>
-        <ui-classement [membres]="f.membres" [moiId]="moi()!.id" />
 
         <ui-deconnexion [gerant]="true" />
       }
@@ -162,9 +167,14 @@ export class Gerant {
     api.tachesPredefinies().then((p) => this.predefinies.set(p)).catch(() => {})
   }
 
+  /** Couleurs déjà utilisées par les tâches du foyer (sauf la tâche `id`, en cours de modification). */
+  prisesSauf(id: number | null): string[] {
+    return (this.foyer()?.taches ?? []).filter((t) => t.id !== id).map((t) => versHex(t.couleur))
+  }
+
   choisir(id: string) {
     const p = this.predefinies().find((x) => x.id === id)
-    this.choix.set(p ? { id: p.id, form: formDepuisPredefinie(p) } : null)
+    this.choix.set(p ? { id: p.id, form: formDepuisPredefinie(p, this.prisesSauf(null)) } : null)
   }
 
   async ajouter() {
@@ -200,6 +210,18 @@ export class Gerant {
       this.prenom = ''
       this.qrOuvert.set(nouveau.id) // on affiche tout de suite son QR code
     }
+  }
+
+  nbGerants = computed(() => this.foyer()?.membres.filter((m) => m.role === 'gerant').length ?? 0)
+
+  changerRole(m: Membre, role: Role) {
+    const message =
+      role === 'gerant'
+        ? `Nommer ${m.nom} gérant ? Il pourra gérer les tâches et les membres du foyer.`
+        : m.id === this.moi()?.id
+          ? "Ne plus être gérant ? Tu n'auras plus accès à cet écran."
+          : `Retirer le rôle de gérant à ${m.nom} ?`
+    if (confirm(message)) this.action(() => api.changerRole(m.id, role))
   }
 
   regenerer(m: Membre) {

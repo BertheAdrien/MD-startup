@@ -1,6 +1,8 @@
 import { Component, input } from '@angular/core'
 import { FormsModule } from '@angular/forms'
-import { JOURS, depuisHex, versHex, type ReglagesTache, type Tache, type TachePredefinie } from '../api'
+import { HEX_PALETTE, PALETTE, couleurLibre } from '../couleurs'
+import { JOURS, depuisHex, versHex, type Difficulte, type ReglagesTache, type Tache, type TachePredefinie } from '../api'
+import { DIFFICULTES, pointsPonderes, texteCoef } from '../difficultes'
 
 /** État du formulaire d'une tâche (modifié directement par les champs). */
 export type FormTache = {
@@ -10,10 +12,12 @@ export type FormTache = {
   jours: number[] // 1 = lundi … 7 = dimanche
   minutes: number | null
   points: number
+  difficulte: Difficulte
 }
 
-export function formDepuisPredefinie(p: TachePredefinie): FormTache {
-  return { couleur: versHex(p.couleurSuggeree), type: 'aucune', nbJours: 1, jours: [], minutes: p.minutesSuggerees, points: p.pointsSuggeres }
+/** `prises` = couleurs (#rrggbb) déjà utilisées par d'autres tâches du foyer. */
+export function formDepuisPredefinie(p: TachePredefinie, prises: string[]): FormTache {
+  return { couleur: couleurLibre(versHex(p.couleurSuggeree), prises), type: 'aucune', nbJours: 1, jours: [], minutes: p.minutesSuggerees, points: p.pointsSuggeres, difficulte: p.difficulteSuggeree }
 }
 
 export function formDepuisTache(t: Tache): FormTache {
@@ -25,10 +29,12 @@ export function formDepuisTache(t: Tache): FormTache {
     jours: r.type === 'semaine' ? [...r.jours] : [],
     minutes: t.minutes,
     points: t.points,
+    difficulte: t.difficulte,
   }
 }
 
-export function formValide(f: FormTache): boolean {
+export function formValide(f: FormTache, prises: string[] = []): boolean {
+  if (!HEX_PALETTE.includes(f.couleur) || prises.includes(f.couleur)) return false
   if (f.type === 'intervalle' && !(Number.isInteger(Number(f.nbJours)) && f.nbJours >= 1)) return false
   if (f.type === 'semaine' && f.jours.length === 0) return false
   if (f.minutes != null && !(Number(f.minutes) >= 1)) return false // champ vidé = null
@@ -47,19 +53,35 @@ export function versReglages(f: FormTache): ReglagesTache {
           : { type: 'aucune' },
     minutes,
     points: Math.round(Number(f.points)),
+    difficulte: f.difficulte,
   }
 }
 
-/** Champs de réglage d'une tâche : couleur, répétition, temps gagné (facultatif), points. */
+/** Champs de réglage d'une tâche : couleur, répétition, difficulté, temps gagné (facultatif), points. */
 @Component({
   selector: 'ui-reglages-tache',
   imports: [FormsModule],
   template: `
+    <div class="label">Couleur
+      @if (!hexPalette.includes(form().couleur) || prises().includes(form().couleur)) { <span class="erreur"> · à choisir</span> }
+    </div>
+    <div class="palette" role="radiogroup" aria-label="Couleur">
+      @for (c of palette; track c.nom) {
+        <button
+          type="button"
+          role="radio"
+          class="teinte"
+          [class.choisie]="hex(c.couleur) === form().couleur"
+          [attr.aria-checked]="hex(c.couleur) === form().couleur"
+          [disabled]="prises().includes(hex(c.couleur))"
+          [style.background]="hex(c.couleur)"
+          [title]="prises().includes(hex(c.couleur)) ? c.nom + ' (déjà utilisée)' : c.nom"
+          [attr.aria-label]="c.nom"
+          (click)="form().couleur = hex(c.couleur)"
+        ></button>
+      }
+    </div>
     <div class="ligne">
-      <label>
-        Couleur
-        <input type="color" [(ngModel)]="form().couleur" />
-      </label>
       <label class="large">
         Répétition
         <select [(ngModel)]="form().type">
@@ -87,21 +109,51 @@ export function versReglages(f: FormTache): ReglagesTache {
       </div>
     }
 
+    <div class="label">Difficulté</div>
+    <div class="choix-segment" role="radiogroup" aria-label="Difficulté">
+      @for (d of difficultes; track d.id) {
+        <button
+          type="button"
+          role="radio"
+          class="petit"
+          [class.secondaire]="form().difficulte !== d.id"
+          [attr.aria-checked]="form().difficulte === d.id"
+          (click)="form().difficulte = d.id"
+        >
+          {{ d.libelle }} {{ texteCoef(d.id) }}
+        </button>
+      }
+    </div>
+
     <div class="ligne">
       <label class="large">
         Temps gagné (min, facultatif)
         <input type="number" min="1" max="600" [(ngModel)]="form().minutes" placeholder="—" />
       </label>
       <label class="large">
-        Points gagnés
+        Points de base
         <input type="number" min="0" max="1000" [(ngModel)]="form().points" />
       </label>
     </div>
+    @if (texteCoef(form().difficulte)) {
+      <p class="discret">
+        {{ form().points || 0 }} pts {{ texteCoef(form().difficulte) }} =
+        <strong>{{ pointsPonderes(+form().points || 0, form().difficulte) }} pts</strong> gagnés
+      </p>
+    }
   `,
 })
 export class ReglagesTacheForm {
   form = input.required<FormTache>()
+  /** Couleurs déjà utilisées par d'autres tâches : grisées, non sélectionnables. */
+  prises = input<string[]>([])
   readonly jours = JOURS
+  readonly palette = PALETTE
+  readonly hexPalette = HEX_PALETTE
+  readonly hex = versHex
+  readonly difficultes = DIFFICULTES
+  readonly texteCoef = texteCoef
+  readonly pointsPonderes = pointsPonderes
 
   basculer(j: number) {
     const f = this.form()

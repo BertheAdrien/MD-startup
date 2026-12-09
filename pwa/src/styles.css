@@ -407,3 +407,171 @@ ol.classement .rang {
 ol.classement .large {
   flex: 1;
 }
+
+/* ---------- palette de couleurs des tâches ---------- */
+
+.label {
+  margin: var(--espace-2) 0 var(--espace-1);
+  font-weight: var(--graisse-forte);
+  font-size: var(--texte-s);
+}
+.palette {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: var(--espace-1);
+  margin-bottom: var(--espace-2);
+}
+button.teinte {
+  aspect-ratio: 1;
+  padding: 0;
+  border: var(--epaisseur-bord) solid rgb(0 0 0 / 0.15);
+  border-radius: var(--arrondi-rond);
+}
+button.teinte.choisie {
+  outline: 3px solid var(--couleur-texte);
+  outline-offset: 2px;
+}
+
+/* ---------- page du membre ---------- */
+
+.score {
+  display: flex;
+  justify-content: space-around;
+  text-align: center;
+}
+.score div {
+  display: flex;
+  flex-direction: column;
+}
+.score strong {
+  font-size: var(--texte-xl);
+  color: var(--couleur-primaire);
+}
+.score small {
+  color: var(--couleur-texte-discret);
+}
+.ligne-nav {
+  display: flex;
+  gap: var(--espace-4);
+}
+button.teinte:disabled {
+  opacity: 0.25;
+  background-image: linear-gradient(135deg, transparent 45%, var(--couleur-texte) 45% 55%, transparent 55%);
+}
+
+/* ---------- difficulté des tâches ---------- */
+
+.etiquette[data-difficulte='facile'] {
+  background: var(--couleur-facile);
+  color: var(--couleur-texte);
+}
+.etiquette[data-difficulte='moyen'] {
+  background: var(--couleur-moyen);
+  color: var(--couleur-texte);
+}
+.etiquette[data-difficulte='difficile'] {
+  background: var(--couleur-difficile);
+  color: var(--couleur-texte);
+}
+.choix-segment {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--espace-1);
+  margin-bottom: var(--espace-2);
+}
+
+/* ---------- répartition (camembert) ---------- */
+
+.repartition {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-5);
+  flex-wrap: wrap;
+}
+.repartition svg {
+  flex: none;
+  width: 160px;
+  height: 160px;
+}
+.repartition circle {
+  fill: none;
+  stroke-width: 7;
+}
+.repartition circle.fond {
+  stroke: var(--couleur-surface-alt);
+}
+.repartition .legende {
+  flex: 1;
+  min-width: 160px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.repartition .legende li {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-2);
+  padding: var(--espace-1) var(--espace-2);
+}
+.repartition .legende li.moi {
+  background: var(--couleur-surface-alt);
+  border-radius: var(--arrondi-s);
+}
+.repartition .large {
+  flex: 1;
+}
+
+/* ---------- fiches d'info ---------- */
+
+textarea {
+  padding: var(--espace-3);
+  border: var(--epaisseur-bord) solid var(--couleur-bord);
+  border-radius: var(--arrondi-s);
+  font: inherit;
+  background: var(--couleur-surface);
+  color: var(--couleur-texte);
+  resize: vertical;
+}
+ul.conseils {
+  margin: var(--espace-3) 0;
+  padding-left: var(--espace-5);
+}
+ul.conseils li {
+  margin-bottom: var(--espace-2);
+}
+.sticker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espace-1);
+  max-width: 280px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+/* Impression : seul le sticker (QR code de la fiche) sort sur la feuille */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .sticker,
+  .sticker * {
+    visibility: visible;
+  }
+  .sticker {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border: var(--epaisseur-bord) dashed var(--couleur-texte-discret);
+  }
+}
+
+/* ---------- barre : bouton clair / sombre ---------- */
+
+.ligne-nav {
+  align-items: center;
+}
+.bouton-theme {
+  font-size: var(--texte-l);
+  text-decoration: none;
+}

@@ -6,8 +6,12 @@ Référence commune entre la PWA (Dev A), le backend et l'objet (Dev B).
 > **v2 (9 décembre) : multi-foyer avec QR codes.** Plusieurs foyers coexistent. Chaque membre a un **jeton**
 > (dans son QR code) qui l'identifie : envoyé dans l'en-tête `X-Membre`. Plus de `membreId` dans les corps
 > (sauf pour valider à la place de quelqu'un). `POST /foyer` et `POST /reset` sont supprimés ;
-> nouvelles routes `/foyers`, `/foyers/demo`, `/moi`, `/foyer/membres…`, `PATCH /taches/{id}`.
+> nouvelles routes `/foyers`, `/foyers/demo`, `/moi`, `/foyer/membres…` (dont `PATCH` pour nommer d'autres gérants), `PATCH /taches/{id}`.
 > Les tâches ont un temps gagné (`minutes`, facultatif) et des `points` ; les membres, leurs totaux.
+>
+> **v2.1 (9 décembre, après-midi)** : les tâches ont une `difficulte` (`facile` ×1 / `moyen` ×1,25 / `difficile` ×1,5,
+> défaut `moyen`) qui multiplie leurs `points` de base → `pointsGagnes`. Les tâches de base ont une `difficulteSuggeree`. Nouvelles **fiches d'info** du foyer (conseils + QR code à coller) :
+> routes `/foyer/fiches` et `/fiches/{id}`. 3 fiches de base sont créées avec chaque foyer.
 
 - Base URL : `http://<IP-du-PC>:3000` en local, `https://loomi.bertadrien.fr/api` en production.
 - Format : JSON, UTF-8. CORS ouvert.
@@ -46,6 +50,7 @@ type TachePredefinie = {
   couleurSuggeree: Couleur
   minutesSuggerees: number
   pointsSuggeres: number
+  difficulteSuggeree: Difficulte
 }
 
 type Tache = {
@@ -55,7 +60,9 @@ type Tache = {
   couleur: Couleur
   recurrence: Recurrence
   minutes: number | null             // temps gagné quand quelqu'un la fait (facultatif)
-  points: number                     // points gagnés par celui qui la fait
+  points: number                     // points de base
+  difficulte: Difficulte             // pénibilité : facile ×1, moyen ×1,25, difficile ×1,5
+  pointsGagnes: number               // round(points × coefficient) : ce que gagne celui qui la fait
   statut: "a_faire" | "faite"
   faitePar: number | null            // id du membre qui a validé
   faiteA: string | null              // date ISO 8601
@@ -75,14 +82,25 @@ type Foyer = {
   tacheCouranteId: number | null     // tâche affichée par l'objet, null si tout est fait
 }
 
+type Difficulte = "facile" | "moyen" | "difficile"
+
+type Fiche = { id: number; titre: string; conseils: string[] }   // fiche d'info du foyer
+
 type Session = { jeton: string; foyer: Foyer }   // réponse de création de foyer
 
 type EtatObjet = { id: number | null; r: number; g: number; b: number; v: number }
 ```
 
+## Couleurs
+
+- **Une couleur = une tâche** dans un foyer : le backend refuse un doublon (409).
+- La PWA ne propose que 24 couleurs adaptées au daltonisme (16 + 8 de réserve) (Okabe-Ito + Paul Tol, `pwa/src/app/couleurs.ts`).
+  Les couleurs suggérées des tâches de base en font partie et sont toutes différentes.
+
 ## Points et temps gagné
 
-- À chaque validation, le membre qui a fait la tâche gagne ses `points` et ses `minutes` (historique en base).
+- À chaque validation, le membre qui a fait la tâche gagne ses `pointsGagnes` (points de base × coefficient de difficulté,
+  arrondi) et ses `minutes` (historique en base). Coefficients : `backend/src/donnees.ts` (`COEF_DIFFICULTE`).
 - Le gérant qui remet une tâche à faire **à la main** annule cette validation (points retirés).
 - Une tâche répétitive qui revient toute seule garde les points déjà gagnés.
 - Côté PWA, « temps gagné par le gérant » = somme des `minutes` des autres membres.
@@ -117,8 +135,8 @@ Liste de base dans laquelle le gérant choisit les tâches du foyer.
 **200**
 ```json
 [
-  { "id": "vaisselle", "nom": "Faire la vaisselle", "couleurSuggeree": { "r": 0, "g": 120, "b": 255 },
-    "minutesSuggerees": 15, "pointsSuggeres": 10 },
+  { "id": "vaisselle", "nom": "Faire la vaisselle", "couleurSuggeree": { "r": 0, "g": 114, "b": 178 },
+    "minutesSuggerees": 15, "pointsSuggeres": 10, "difficulteSuggeree": "moyen" },
   …
 ]
 ```
@@ -163,6 +181,12 @@ Pas de corps. **201** : `Session`.
 **Requête** : `{ "nom": "Tim" }` (`"role": "gerant"` possible, `"acteur"` par défaut).
 **201** : le `Membre` créé, avec son `jeton` (pour le QR code).
 
+### `PATCH /foyer/membres/{id}` (gérant)
+
+Change le rôle d'un membre : `{ "role": "gerant" }` pour le nommer gérant, `{ "role": "acteur" }` pour le lui retirer
+(y compris à soi-même). Un foyer peut avoir plusieurs gérants. **200** : le `Membre`.
+**409** : ce serait le dernier gérant du foyer.
+
 ### `POST /foyer/membres/{id}/regenerer` (gérant)
 
 Nouveau jeton : l'ancien QR code ne fonctionne plus (401). **200** : le `Membre` avec son nouveau `jeton`.
@@ -178,16 +202,17 @@ Ajoute une tâche de la liste de base au foyer.
 **Requête**
 ```json
 { "predefinieId": "aspirateur", "couleur": { "r": 255, "g": 0, "b": 60 },
-  "recurrence": { "type": "intervalle", "nbJours": 3 }, "minutes": 25, "points": 20 }
+  "recurrence": { "type": "intervalle", "nbJours": 3 }, "minutes": 25, "points": 20, "difficulte": "difficile" }
 ```
-`recurrence` (défaut `aucune`), `minutes` (défaut `null`, sinon 1..600) et `points` (défaut 0, 0..1000) sont facultatifs.
+`recurrence` (défaut `aucune`), `minutes` (défaut `null`, sinon 1..600), `points` (défaut 0, 0..1000)
+et `difficulte` (défaut `moyen`) sont facultatifs.
 
-**201** : la `Tache`. **400** : données invalides. **409** : tâche déjà dans le foyer.
+**201** : la `Tache`. **400** : données invalides. **409** : tâche déjà dans le foyer, ou **couleur déjà utilisée** par une autre tâche du foyer.
 
 ### `PATCH /taches/{id}` (gérant)
 
-Modifie les réglages d'une tâche. Corps : n'importe lesquels de `couleur`, `recurrence`, `minutes` (`null` pour l'effacer), `points`.
-**200** : la `Tache`.
+Modifie les réglages d'une tâche. Corps : n'importe lesquels de `couleur`, `recurrence`, `minutes` (`null` pour l'effacer), `points`, `difficulte`.
+**200** : la `Tache`. **409** : couleur déjà utilisée par une autre tâche du foyer.
 
 ### `DELETE /taches/{id}` (gérant)
 
@@ -205,6 +230,19 @@ La tâche passe à `faite`, sort de la boucle, `v` augmente, le membre gagne ses
 ### `POST /taches/{id}/remettre` (gérant)
 
 Remet la tâche à faire et annule sa dernière validation (points retirés). **200** : la `Tache`. **409** : déjà à faire.
+
+### Fiches d'info
+
+Conseils pratiques du foyer (machine à laver, lave-vaisselle, tri…). Chaque fiche a un QR code à coller sur l'appareil :
+il contient `https://<site>/app/fiches/{id}`, qui s'ouvre sur un téléphone ayant rejoint le foyer.
+À la création d'un foyer, 3 fiches de base sont ajoutées (`backend/src/donnees.ts`, `FICHES_DE_BASE`).
+
+- `GET /foyer/fiches` : **200** `Fiche[]` (tous les membres).
+- `GET /fiches/{id}` : **200** `Fiche`. **404** : inconnue dans ce foyer.
+- `POST /foyer/fiches` (gérant) : `{ "titre": "Four", "conseils": ["Pyrolyse une fois par mois"] }` → **201** `Fiche`.
+  Titre obligatoire (60 caractères max) ; conseils vides ignorés (30 max, 300 caractères chacun).
+- `PATCH /fiches/{id}` (gérant) : `titre` et/ou `conseils` → **200** `Fiche`.
+- `DELETE /fiches/{id}` (gérant) : **204**.
 
 ### `GET /objet/etat`
 

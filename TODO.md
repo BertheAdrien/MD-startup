@@ -57,8 +57,12 @@ Il faut donc le multi-foyer **avant** les tests, même sans vrais comptes.
   - Tous les endpoints sont rattachés à un foyer. ⚠️ Changement de contrat `docs/api.md` à annoncer à l'autre dev.
   - L'objet 3D est relié au foyer : il utilise le jeton du téléphone qui l'ouvre. Tests en parallèle = foyers séparés.
   - Historique des validations en base (table `validation`) : exploitable pour l'analyse des tests.
+- [x] Plusieurs gérants possibles : un gérant nomme un membre gérant ou lui retire le rôle (il en reste toujours un).
 - [x] Chaque testeur part d'un foyer vierge, ou pré-rempli (« Essayer avec un foyer de démo »).
-- [x] Points et temps gagné par tâche, classement des membres, bouton « C'est fait ! » côté membre.
+- [x] Points et temps gagné par tâche, visibles par chacun sur sa page (gérant compris), bouton « C'est fait ! ».
+  Classement retiré pour l'instant (composant `ui/classement.ts` gardé pour plus tard).
+- [x] Couleurs des tâches : 24 couleurs adaptées au daltonisme (16 + 8 de réserve) (`pwa/src/app/couleurs.ts`), plus de sélecteur libre,
+  une couleur ne peut servir qu'à une tâche par foyer (grisée dans la PWA, refusée par le backend).
 - [ ] Mesures simples, sans outil tiers au début : journaliser côté backend les actions clés
   (foyer créé, tâche ajoutée, tâche validée, changement de tâche sur l'objet) avec horodatage, pour mesurer temps et réussite.
 - [ ] Bouton « Donner mon avis » qui ouvre un formulaire (Google Forms / Tally) dans un nouvel onglet.

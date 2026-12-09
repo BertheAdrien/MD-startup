@@ -4,6 +4,8 @@ import { MARQUE } from '../marque'
 import { LigneTache } from '../ui/ligne-tache'
 import { Logo } from '../ui/logo'
 import { Pastille } from '../ui/pastille'
+import { Repartition } from '../ui/repartition'
+import { BoutonTheme } from '../ui/bouton-theme'
 
 /**
  * Page de référence du design (/design) : tous les tokens de theme.css et les composants de base.
@@ -11,10 +13,11 @@ import { Pastille } from '../ui/pastille'
  */
 @Component({
   selector: 'app-design',
-  imports: [Logo, Pastille, LigneTache],
+  imports: [Logo, Pastille, LigneTache, Repartition, BoutonTheme],
   template: `
     <h1>Design</h1>
     <p class="discret">Tokens de <code>src/theme.css</code> et composants de base. Modifier le thème met à jour toute l'app.</p>
+    <p class="ligne">Mode clair / sombre : <ui-bouton-theme /></p>
 
     <h2>Marque</h2>
     <p><ui-logo /> — {{ marque.slogan }}</p>
@@ -71,6 +74,9 @@ import { Pastille } from '../ui/pastille'
         </li>
       }
     </ul>
+
+    <h2>Répartition (camembert)</h2>
+    <ui-repartition [membres]="foyer.membres" [moiId]="2" />
   `,
   styles: `
     .nuancier {
@@ -109,6 +115,17 @@ export class Design {
     '--couleur-sur-primaire',
     '--couleur-succes',
     '--couleur-erreur',
+    '--couleur-facile',
+    '--couleur-moyen',
+    '--couleur-difficile',
+    '--couleur-membre-1',
+    '--couleur-membre-2',
+    '--couleur-membre-3',
+    '--couleur-membre-4',
+    '--couleur-membre-5',
+    '--couleur-membre-6',
+    '--couleur-membre-7',
+    '--couleur-membre-8',
     '--couleur-scene',
     '--couleur-led-eteinte',
   ]
@@ -122,6 +139,8 @@ export class Design {
     recurrence: { type: 'intervalle', nbJours: 1 },
     minutes: 15,
     points: 10,
+    difficulte: faite ? 'facile' : 'difficile',
+    pointsGagnes: faite ? 10 : 15,
     statut: faite ? 'faite' : 'a_faire',
     faitePar: faite ? 2 : null,
     faiteA: faite ? new Date().toISOString() : null,
@@ -131,7 +150,11 @@ export class Design {
   readonly foyer: Foyer = {
     id: 1,
     nom: 'Exemple',
-    membres: [{ id: 2, nom: 'Léo', role: 'acteur', points: 10, minutes: 15, nbTaches: 1 }],
+    membres: [
+      { id: 1, nom: 'Claire', role: 'gerant', points: 45, minutes: 40, nbTaches: 4 },
+      { id: 2, nom: 'Léo', role: 'acteur', points: 30, minutes: 25, nbTaches: 3 },
+      { id: 3, nom: 'Inès', role: 'acteur', points: 25, minutes: 15, nbTaches: 3 },
+    ],
     taches: [this.tache(1, 'Vaisselle', 0, 120, 255, false), this.tache(2, 'Poubelles', 255, 140, 0, true)],
     tacheCouranteId: 1,
   }

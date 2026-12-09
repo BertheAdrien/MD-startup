@@ -51,7 +51,7 @@ import { ReglagesTacheForm, formDepuisPredefinie, formValide, versReglages, type
                 <strong>{{ p.nom }}</strong>
               </label>
               @if (choix[p.id]; as f) {
-                <ui-reglages-tache [form]="f" />
+                <ui-reglages-tache [form]="f" [prises]="prisesSauf(p.id)" />
               }
             </li>
           }
@@ -105,7 +105,10 @@ export class CreerFoyer {
   predefinies = signal<TachePredefinie[]>([])
   choix: Record<string, FormTache | undefined> = {}
   nbChoisies = () => Object.values(this.choix).filter(Boolean).length
-  tachesValides = () => Object.values(this.choix).every((f) => !f || formValide(f))
+  tachesValides = () => Object.entries(this.choix).every(([id, f]) => !f || formValide(f, this.prisesSauf(id)))
+  /** Couleurs des autres tâches cochées : une couleur par tâche. */
+  prisesSauf = (id: string) =>
+    Object.entries(this.choix).flatMap(([autre, f]) => (f && autre !== id ? [f.couleur] : []))
 
   // Étape 3
   prenom = ''
@@ -124,7 +127,7 @@ export class CreerFoyer {
   }
 
   basculer(p: TachePredefinie) {
-    this.choix[p.id] = this.choix[p.id] ? undefined : formDepuisPredefinie(p)
+    this.choix[p.id] = this.choix[p.id] ? undefined : formDepuisPredefinie(p, this.prisesSauf(p.id))
   }
 
   async ajouterTaches() {

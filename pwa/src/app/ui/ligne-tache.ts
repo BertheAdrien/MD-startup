@@ -1,5 +1,6 @@
 import { Component, input } from '@angular/core'
 import { heure, jourProchain, libelleRecurrence, nomMembre, type Foyer, type Tache } from '../api'
+import { libelleDifficulte, texteCoef } from '../difficultes'
 import { Pastille } from './pastille'
 
 /**
@@ -16,7 +17,10 @@ import { Pastille } from './pastille'
   template: `
     <ui-pastille [couleur]="tache().couleur" [grosse]="true" />
     <div class="infos">
-      <strong>{{ tache().nom }}</strong>
+      <strong>
+        {{ tache().nom }}
+        <span class="etiquette" [attr.data-difficulte]="tache().difficulte">{{ libelleDifficulte(tache().difficulte) }} {{ texteCoef(tache().difficulte) }}</span>
+      </strong>
       @if (tache().statut === 'faite') {
         <small class="ok">✓ Faite par {{ auteur() }} à {{ heure(tache().faiteA) }}</small>
         @if (tache().prochaineLe; as jour) {
@@ -41,6 +45,8 @@ export class LigneTache {
   readonly heure = heure
   readonly jourProchain = jourProchain
   readonly libelleRecurrence = libelleRecurrence
+  readonly libelleDifficulte = libelleDifficulte
+  readonly texteCoef = texteCoef
 
   auteur() {
     const t = this.tache()
