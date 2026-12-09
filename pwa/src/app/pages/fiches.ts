@@ -9,7 +9,7 @@ import { EditionFiche, ficheValide, formVide, versContenu, type FormFiche } from
   selector: 'app-fiches',
   imports: [RouterLink, EditionFiche],
   template: `
-    <h1>Infos du foyer</h1>
+    <h1>Conseils du foyer</h1>
     <p class="discret">Des conseils pratiques. Chaque fiche a son QR code à coller sur l'appareil concerné.</p>
 
     <ul class="taches">

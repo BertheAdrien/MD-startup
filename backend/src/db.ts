@@ -49,8 +49,8 @@ export type ReglagesTache = {
   difficulte: Difficulte
 }
 /** Fiche d'info du foyer (conseils), consultable dans l'appli ou via son QR code imprimé. */
-export type Fiche = { id: number; titre: string; conseils: string[] }
-export type ContenuFiche = { titre: string; conseils: string[] }
+export type Fiche = { id: number; titre: string; predefinieId: string | null; conseils: string[] }
+export type ContenuFiche = { titre: string; predefinieId: string | null; conseils: string[] }
 
 type FoyerLigne = { id: number; nom: string; tache_courante_id: number | null; v: number }
 type TacheLigne = {
@@ -133,6 +133,28 @@ db.exec(`
 const colonnesTache = db.prepare('PRAGMA table_info(tache)').all() as { name: string }[]
 if (!colonnesTache.some((c) => c.name === 'difficulte')) {
   db.exec("ALTER TABLE tache ADD COLUMN difficulte TEXT NOT NULL DEFAULT 'moyen'")
+}
+// Colonnes ajoutées le 9 décembre (soir) : fiche liée à une tâche de base, et foyers ayant déjà reçu les fiches de base.
+if (!(db.prepare('PRAGMA table_info(fiche)').all() as { name: string }[]).some((c) => c.name === 'predefinie_id')) {
+  db.exec('ALTER TABLE fiche ADD COLUMN predefinie_id TEXT')
+}
+if (!(db.prepare('PRAGMA table_info(foyer)').all() as { name: string }[]).some((c) => c.name === 'fiches_creees')) {
+  db.exec('ALTER TABLE foyer ADD COLUMN fiches_creees INTEGER NOT NULL DEFAULT 0')
+  // Foyers qui ont déjà leurs fiches (créés avant cette migration) : pas de doublon, et on relie les fiches de base à leur tâche.
+  db.exec('UPDATE foyer SET fiches_creees = 1 WHERE id IN (SELECT foyer_id FROM fiche)')
+  const relier = db.prepare('UPDATE fiche SET predefinie_id = ? WHERE titre = ? AND predefinie_id IS NULL')
+  for (const f of FICHES_DE_BASE) relier.run(f.predefinieId, f.titre)
+}
+
+/** Ajoute les fiches de base à un foyer (une seule fois : si le gérant les retire, elles ne reviennent pas). */
+function creerFichesDeBase(foyerId: number) {
+  const fiche = db.prepare('INSERT INTO fiche (foyer_id, titre, predefinie_id, conseils) VALUES (?, ?, ?, ?)')
+  for (const f of FICHES_DE_BASE) fiche.run(foyerId, f.titre, f.predefinieId, JSON.stringify(f.conseils))
+  db.prepare('UPDATE foyer SET fiches_creees = 1 WHERE id = ?').run(foyerId)
+}
+// Foyers créés avant les fiches : ils les reçoivent au démarrage.
+for (const { id } of db.prepare('SELECT id FROM foyer WHERE fiches_creees = 0').all() as { id: number }[]) {
+  creerFichesDeBase(id)
 }
 
 const nouveauJeton = () => randomBytes(18).toString('base64url')
@@ -240,8 +262,7 @@ export function creerFoyer(nom: string, gerant: string): { jeton: string; moi: I
     const foyerId = Number(f.lastInsertRowid)
     const jeton = nouveauJeton()
     const m = db.prepare("INSERT INTO membre (foyer_id, nom, role, jeton) VALUES (?, ?, 'gerant', ?)").run(foyerId, gerant, jeton)
-    const fiche = db.prepare('INSERT INTO fiche (foyer_id, titre, conseils) VALUES (?, ?, ?)')
-    for (const f of FICHES_DE_BASE) fiche.run(foyerId, f.titre, JSON.stringify(f.conseils))
+    creerFichesDeBase(foyerId)
     return { jeton, moi: { id: Number(m.lastInsertRowid), foyerId, role: 'gerant' as Role } }
   })
 }
@@ -406,9 +427,14 @@ export function renouvelerRecurrentes() {
 
 // ---------- fiches d'info (lecture : tous les membres ; écriture : gérant) ----------
 
-type FicheLigne = { id: number; foyer_id: number; titre: string; conseils: string }
+type FicheLigne = { id: number; foyer_id: number; titre: string; predefinie_id: string | null; conseils: string }
 
-const versFiche = (l: FicheLigne): Fiche => ({ id: l.id, titre: l.titre, conseils: JSON.parse(l.conseils) as string[] })
+const versFiche = (l: FicheLigne): Fiche => ({
+  id: l.id,
+  titre: l.titre,
+  predefinieId: l.predefinie_id,
+  conseils: JSON.parse(l.conseils) as string[],
+})
 
 export function lireFiches(moi: Identite): Fiche[] {
   return (db.prepare('SELECT * FROM fiche WHERE foyer_id = ? ORDER BY id').all(moi.foyerId) as FicheLigne[]).map(versFiche)
@@ -422,14 +448,21 @@ export function lireFiche(moi: Identite, id: number): Fiche {
 
 export function ajouterFiche(moi: Identite, c: ContenuFiche): Fiche {
   exigerGerant(moi, 'ajouter une fiche')
-  const res = db.prepare('INSERT INTO fiche (foyer_id, titre, conseils) VALUES (?, ?, ?)').run(moi.foyerId, c.titre, JSON.stringify(c.conseils))
+  const res = db
+    .prepare('INSERT INTO fiche (foyer_id, titre, predefinie_id, conseils) VALUES (?, ?, ?, ?)')
+    .run(moi.foyerId, c.titre, c.predefinieId, JSON.stringify(c.conseils))
   return lireFiche(moi, Number(res.lastInsertRowid))
 }
 
 export function modifierFiche(moi: Identite, id: number, c: Partial<ContenuFiche>): Fiche {
   exigerGerant(moi, 'modifier une fiche')
   const f = lireFiche(moi, id)
-  db.prepare('UPDATE fiche SET titre = ?, conseils = ? WHERE id = ?').run(c.titre ?? f.titre, JSON.stringify(c.conseils ?? f.conseils), id)
+  db.prepare('UPDATE fiche SET titre = ?, predefinie_id = ?, conseils = ? WHERE id = ?').run(
+    c.titre ?? f.titre,
+    c.predefinieId !== undefined ? c.predefinieId : f.predefinieId,
+    JSON.stringify(c.conseils ?? f.conseils),
+    id,
+  )
   return lireFiche(moi, id)
 }
 

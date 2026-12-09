@@ -34,12 +34,14 @@ export const TACHES_PREDEFINIES: TachePredefinie[] = [
 ]
 
 /** Fiche d'info d'un foyer : des conseils, consultables dans l'appli ou en scannant son QR code (sticker). */
-export type FicheBase = { titre: string; conseils: string[] }
+/** predefinieId : tâche de la liste de base à laquelle la fiche se rattache (lien « Conseils » sur la tâche). */
+export type FicheBase = { titre: string; predefinieId: string | null; conseils: string[] }
 
 // Fiches ajoutées à chaque nouveau foyer (le gérant peut ensuite les modifier, les retirer ou en créer).
 export const FICHES_DE_BASE: FicheBase[] = [
   {
     titre: 'Machine à laver',
+    predefinieId: 'linge',
     conseils: [
       'Blanc (coton) : 40 °C suffit le plus souvent, 60 °C pour le linge de maison, les torchons et les draps.',
       'Couleurs : 30 °C, linge retourné, pour que les couleurs durent.',
@@ -52,6 +54,7 @@ export const FICHES_DE_BASE: FicheBase[] = [
   },
   {
     titre: 'Lave-vaisselle',
+    predefinieId: 'vaisselle',
     conseils: [
       "Inutile de rincer : racler les restes dans la poubelle suffit.",
       "Programme éco : plus long, mais il consomme moins d'eau et d'électricité.",
@@ -61,6 +64,7 @@ export const FICHES_DE_BASE: FicheBase[] = [
   },
   {
     titre: 'Tri des déchets',
+    predefinieId: 'poubelles',
     conseils: [
       'Bac jaune : tous les emballages (plastique, métal, carton), sans les imbriquer.',
       'Verre : à la borne, sans bouchon ni couvercle.',

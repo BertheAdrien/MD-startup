@@ -17,8 +17,8 @@ export const routes: Routes = [
   { path: 'app/rejoindre', component: Rejoindre, title: 'Rejoindre le foyer' },
   { path: 'app/gerant', component: Gerant, title: 'Gérant' },
   { path: 'app/taches', component: Taches, title: 'Tâches du jour' },
-  { path: 'app/fiches', component: Fiches, title: 'Infos du foyer' },
-  { path: 'app/fiches/:id', component: Fiche, title: 'Info' }, // ouverte par le QR code collé sur l'appareil
+  { path: 'app/fiches', component: Fiches, title: 'Conseils du foyer' },
+  { path: 'app/fiches/:id', component: Fiche, title: 'Conseils' }, // ouverte par le QR code collé sur l'appareil
   // Chargé à la demande : Three.js n'alourdit pas le reste de l'app
   { path: 'app/objet', loadComponent: () => import('./pages/simulateur').then((m) => m.Simulateur), title: 'Objet' },
   { path: 'design', component: Design, title: 'Design' },

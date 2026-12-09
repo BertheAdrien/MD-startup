@@ -13,7 +13,7 @@ import { QrCode } from '../ui/qr-code'
   selector: 'app-fiche',
   imports: [RouterLink, EditionFiche, QrCode],
   template: `
-    <a class="pas-imprime" routerLink="/app/fiches">← Toutes les infos</a>
+    <a class="pas-imprime" routerLink="/app/fiches">← Tous les conseils</a>
 
     @if (fiche(); as f) {
       @if (edition(); as e) {

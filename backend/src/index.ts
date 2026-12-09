@@ -100,6 +100,11 @@ function reglages(corps: Record<string, unknown>, partiel: boolean): Partial<Reg
 function contenuFiche(corps: Record<string, unknown>, partiel: boolean): Partial<ContenuFiche> {
   const c: Partial<ContenuFiche> = {}
   if (corps.titre !== undefined || !partiel) c.titre = texte(corps.titre, 'Le titre de la fiche est obligatoire')
+  if (corps.predefinieId !== undefined) {
+    const p = corps.predefinieId
+    if (p !== null && !TACHES_PREDEFINIES.some((t) => t.id === p)) throw new ErreurApi(400, `Tâche de base inconnue : ${p}`)
+    c.predefinieId = p as string | null
+  } else if (!partiel) c.predefinieId = null
   if (corps.conseils !== undefined || !partiel) {
     if (!Array.isArray(corps.conseils) || !corps.conseils.every((x) => typeof x === 'string')) {
       throw new ErreurApi(400, 'conseils : liste de textes')
@@ -186,7 +191,11 @@ app.delete('/taches/:id', (req, res) => {
 
 app.post('/taches/:id/valider', (req, res) => {
   const m = moi(req)
-  const membreId = req.body?.membreId ?? m.id // sans membreId : c'est moi qui l'ai faite
+  // Avec membreId : badge NFC posé sur l'objet (le simulateur). Sans : validation depuis le téléphone, réservée au gérant.
+  if (req.body?.membreId === undefined && m.role !== 'gerant') {
+    throw new ErreurApi(403, "Seul le gérant peut valider depuis son téléphone : passe ta carte sur l'objet")
+  }
+  const membreId = req.body?.membreId ?? m.id
   if (!Number.isInteger(membreId)) throw new ErreurApi(400, 'membreId doit être un entier')
   res.json(validerTache(m, idRoute(req), membreId))
 })

@@ -54,8 +54,9 @@ export type Tache = {
 }
 export type Foyer = { id: number; nom: string; membres: Membre[]; taches: Tache[]; tacheCouranteId: number | null }
 /** Fiche d'info du foyer (conseils), consultable dans l'appli ou via son QR code imprimé. */
-export type Fiche = { id: number; titre: string; conseils: string[] }
-export type ContenuFiche = { titre: string; conseils: string[] }
+/** predefinieId : tâche de base à laquelle la fiche se rattache (lien « Conseils » sur cette tâche). */
+export type Fiche = { id: number; titre: string; predefinieId: string | null; conseils: string[] }
+export type ContenuFiche = { titre: string; predefinieId: string | null; conseils: string[] }
 export type EtatObjet = { id: number | null; r: number; g: number; b: number; v: number }
 
 // ---------- appels ----------
@@ -103,7 +104,7 @@ export const api = {
   ajouterTache: (predefinieId: string, r: ReglagesTache) => appel<Tache>('POST', '/foyer/taches', { predefinieId, ...r }),
   modifierTache: (tacheId: number, r: Partial<ReglagesTache>) => appel<Tache>('PATCH', `/taches/${tacheId}`, r),
   supprimer: (tacheId: number) => appel<null>('DELETE', `/taches/${tacheId}`),
-  /** Sans membreId : c'est le membre connecté qui l'a faite. */
+  /** Avec membreId : badge sur l'objet, ou le gérant qui valide pour quelqu'un. Sans : le gérant l'a faite lui-même. */
   valider: (tacheId: number, membreId?: number) => appel<Tache>('POST', `/taches/${tacheId}/valider`, { membreId }),
   remettre: (tacheId: number) => appel<Tache>('POST', `/taches/${tacheId}/remettre`),
   fiches: () => appel<Fiche[]>('GET', '/foyer/fiches'),

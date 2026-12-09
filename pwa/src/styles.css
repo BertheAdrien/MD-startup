@@ -338,7 +338,7 @@ details.secours summary {
   width: auto;
 }
 
-/* ---------- foyer : création, membres, QR codes, classement ---------- */
+/* ---------- foyer : création, membres, QR codes ---------- */
 
 ul.taches > li.choix,
 ul.taches > li.edition {
@@ -383,30 +383,6 @@ img.qr {
   image-rendering: pixelated;
 }
 
-ol.classement {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-ol.classement li {
-  display: flex;
-  align-items: center;
-  gap: var(--espace-3);
-  padding: var(--espace-2) var(--espace-3);
-  border-bottom: var(--epaisseur-bord) solid var(--couleur-bord);
-}
-ol.classement li.moi {
-  background: var(--couleur-surface-alt);
-  border-radius: var(--arrondi-s);
-}
-ol.classement .rang {
-  width: 1.6em;
-  text-align: center;
-  font-weight: var(--graisse-forte);
-}
-ol.classement .large {
-  flex: 1;
-}
 
 /* ---------- palette de couleurs des tâches ---------- */
 
@@ -574,4 +550,11 @@ ul.conseils li {
 .bouton-theme {
   font-size: var(--texte-l);
   text-decoration: none;
+}
+
+/* ---------- lien vers les conseils d'une tâche ---------- */
+
+.lien-conseils {
+  font-size: var(--texte-s);
+  white-space: nowrap;
 }

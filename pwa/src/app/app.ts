@@ -11,7 +11,7 @@ import { Logo } from './ui/logo'
       <a routerLink="/app"><ui-logo /></a>
       <nav class="ligne-nav">
         <a routerLink="/app/taches">Ma page</a>
-        <a routerLink="/app/fiches">Infos</a>
+        <a routerLink="/app/fiches">Conseils</a>
         <a routerLink="/app/objet">Objet</a>
         <ui-bouton-theme />
       </nav>

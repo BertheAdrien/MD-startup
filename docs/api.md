@@ -84,7 +84,8 @@ type Foyer = {
 
 type Difficulte = "facile" | "moyen" | "difficile"
 
-type Fiche = { id: number; titre: string; conseils: string[] }   // fiche d'info du foyer
+type Fiche = { id: number; titre: string; predefinieId: string | null; conseils: string[] }
+// fiche de conseils du foyer ; predefinieId = tâche de base liée (lien « Conseils » sur cette tâche)
 
 type Session = { jeton: string; foyer: Foyer }   // réponse de création de foyer
 
@@ -222,8 +223,9 @@ Retire la tâche du foyer. Si l'objet l'affichait, il passe à la suivante. **20
 
 La tâche passe à `faite`, sort de la boucle, `v` augmente, le membre gagne ses points.
 
-**Requête** : `{ "membreId": 3 }` = qui l'a faite (carte NFC posée sur l'objet). Corps vide `{}` = le membre connecté
-(bouton « C'est fait ! » sur son téléphone).
+**Requête** : `{ "membreId": 3 }` = qui l'a faite (carte NFC posée sur l'objet, ou le gérant qui valide pour quelqu'un).
+Corps vide `{}` = le membre connecté l'a faite : **réservé au gérant** (bouton « C'est fait ! »), **403** pour un acteur,
+qui valide en passant sa carte sur l'objet.
 
 **200** : la `Tache`. **404** : tâche ou membre inconnu dans ce foyer. **409** : déjà faite.
 
@@ -235,13 +237,15 @@ Remet la tâche à faire et annule sa dernière validation (points retirés). **
 
 Conseils pratiques du foyer (machine à laver, lave-vaisselle, tri…). Chaque fiche a un QR code à coller sur l'appareil :
 il contient `https://<site>/app/fiches/{id}`, qui s'ouvre sur un téléphone ayant rejoint le foyer.
-À la création d'un foyer, 3 fiches de base sont ajoutées (`backend/src/donnees.ts`, `FICHES_DE_BASE`).
+Chaque foyer reçoit une fois 3 fiches de base (`backend/src/donnees.ts`, `FICHES_DE_BASE`), liées au linge, à la vaisselle
+et aux poubelles ; les foyers créés avant reçoivent les leurs au démarrage du backend.
 
 - `GET /foyer/fiches` : **200** `Fiche[]` (tous les membres).
 - `GET /fiches/{id}` : **200** `Fiche`. **404** : inconnue dans ce foyer.
-- `POST /foyer/fiches` (gérant) : `{ "titre": "Four", "conseils": ["Pyrolyse une fois par mois"] }` → **201** `Fiche`.
+- `POST /foyer/fiches` (gérant) : `{ "titre": "Four", "predefinieId": null, "conseils": ["Pyrolyse une fois par mois"] }` → **201** `Fiche`.
+  `predefinieId` facultatif (id d'une tâche de base, ou `null`).
   Titre obligatoire (60 caractères max) ; conseils vides ignorés (30 max, 300 caractères chacun).
-- `PATCH /fiches/{id}` (gérant) : `titre` et/ou `conseils` → **200** `Fiche`.
+- `PATCH /fiches/{id}` (gérant) : `titre`, `predefinieId` et/ou `conseils` → **200** `Fiche`.
 - `DELETE /fiches/{id}` (gérant) : **204**.
 
 ### `GET /objet/etat`
