@@ -19,6 +19,8 @@ export const routes: Routes = [
   { path: 'app/taches/:id', component: ConseilsTache, title: 'Conseils' }, // ouverte par le QR code collé sur l'appareil
   // Chargé à la demande : Three.js n'alourdit pas le reste de l'app
   { path: 'app/objet', loadComponent: () => import('./pages/simulateur').then((m) => m.Simulateur), title: 'Objet' },
+  // Démo : le téléphone (l'appli en iframe) et l'objet 3D sur la même page
+  { path: 'demo', loadComponent: () => import('./pages/demo').then((m) => m.Demo), title: 'Démo' },
   { path: 'design', component: Design, title: 'Design' },
   { path: '**', redirectTo: 'app' },
 ]

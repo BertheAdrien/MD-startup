@@ -558,3 +558,74 @@ ul.conseils li {
   font-size: var(--texte-s);
   white-space: nowrap;
 }
+
+/* ---------- page démo : téléphone + objet ---------- */
+
+.demo {
+  /* Plus large que les pages de l'appli */
+  --demi: min(50vw - var(--espace-4), calc(var(--largeur-demo) / 2));
+  width: calc(var(--demi) * 2);
+  margin-left: calc(50% - var(--demi));
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-4) var(--espace-7);
+  align-items: flex-start;
+  justify-content: center;
+}
+.demo .titre-demo {
+  flex-basis: 100%;
+  text-align: center;
+}
+.demo .titre-demo h1 {
+  margin: 0 0 var(--espace-1);
+}
+.demo .titre-demo p {
+  margin: 0;
+}
+.telephone {
+  flex: none;
+  height: var(--hauteur-telephone);
+  aspect-ratio: var(--ratio-telephone);
+  border: var(--bord-telephone) solid var(--couleur-telephone);
+  border-top-width: var(--espace-6); /* haut-parleur */
+  border-radius: var(--arrondi-telephone);
+  background: var(--couleur-telephone);
+  outline: var(--epaisseur-bord) solid var(--couleur-bord); /* la coque reste visible en mode sombre */
+  box-shadow: var(--ombre-m);
+  position: relative;
+}
+.telephone::before {
+  /* haut-parleur */
+  content: '';
+  position: absolute;
+  top: calc(var(--espace-4) * -1);
+  left: 50%;
+  translate: -50% -50%;
+  width: 22%;
+  height: var(--espace-1);
+  border-radius: var(--arrondi-rond);
+  background: var(--couleur-bord);
+}
+.telephone iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: var(--arrondi-l) var(--arrondi-l) calc(var(--arrondi-telephone) - var(--bord-telephone))
+    calc(var(--arrondi-telephone) - var(--bord-telephone));
+  background: var(--couleur-fond);
+}
+.demo .cote-objet {
+  flex: 1 1 420px;
+  max-width: var(--largeur-objet-demo);
+  min-width: 0;
+}
+.demo .cote-objet .scene3d {
+  width: 100%;
+  height: calc(var(--hauteur-telephone) - var(--espace-8) - var(--espace-6));
+  margin: 0 0 var(--espace-3);
+  border-radius: var(--arrondi-l);
+}
+html.dans-telephone {
+  scrollbar-width: none; /* appli dans le téléphone de la page démo : comme sur un vrai écran */
+}

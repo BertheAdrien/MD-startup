@@ -12,6 +12,9 @@ import { Logo } from './ui/logo'
       <nav class="ligne-nav">
         <a routerLink="/app/taches">Ma page</a>
         <a routerLink="/app/objet">Objet</a>
+        @if (!dansLeTelephone) {
+          <a routerLink="/demo">Démo</a>
+        }
         <ui-bouton-theme />
       </nav>
     </header>
@@ -20,4 +23,11 @@ import { Logo } from './ui/logo'
     </main>
   `,
 })
-export class App {}
+export class App {
+  /** Appli affichée dans le téléphone de la page démo : pas de lien vers la démo (sinon démo dans la démo). */
+  readonly dansLeTelephone = window.self !== window.top
+
+  constructor() {
+    if (this.dansLeTelephone) document.documentElement.classList.add('dans-telephone') // styles.css : sans barre de défilement
+  }
+}
