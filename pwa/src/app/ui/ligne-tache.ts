@@ -1,0 +1,49 @@
+import { Component, input } from '@angular/core'
+import { heure, jourProchain, libelleRecurrence, nomMembre, type Foyer, type Tache } from '../api'
+import { Pastille } from './pastille'
+
+/**
+ * Une tâche dans une liste <ul class="taches"> : couleur, nom, statut, qui l'a faite.
+ * Les boutons d'action éventuels se passent en contenu : <li ui-ligne-tache ...><button>…</button></li>
+ */
+@Component({
+  selector: 'li[ui-ligne-tache]',
+  imports: [Pastille],
+  host: {
+    '[class.faite]': 'tache().statut === "faite"',
+    '[class.courante]': 'tache().id === foyer().tacheCouranteId && tache().statut === "a_faire"',
+  },
+  template: `
+    <ui-pastille [couleur]="tache().couleur" [grosse]="true" />
+    <div class="infos">
+      <strong>{{ tache().nom }}</strong>
+      @if (tache().statut === 'faite') {
+        <small class="ok">✓ Faite par {{ auteur() }} à {{ heure(tache().faiteA) }}</small>
+        @if (tache().prochaineLe; as jour) {
+          <small>Revient {{ jourProchain(jour) }}</small>
+        }
+      } @else {
+        <small>
+          À faire · {{ libelleRecurrence(tache().recurrence) }}
+          @if (tache().id === foyer().tacheCouranteId) { · <b>sur l'objet</b> }
+        </small>
+      }
+    </div>
+    <ng-content />
+  `,
+})
+export class LigneTache {
+  tache = input.required<Tache>()
+  foyer = input.required<Foyer>()
+  /** Membre connecté : affiche « toi » au lieu de son prénom. */
+  moiId = input<number | null>(null)
+
+  readonly heure = heure
+  readonly jourProchain = jourProchain
+  readonly libelleRecurrence = libelleRecurrence
+
+  auteur() {
+    const t = this.tache()
+    return t.faitePar !== null && t.faitePar === this.moiId() ? 'toi' : nomMembre(this.foyer(), t.faitePar)
+  }
+}

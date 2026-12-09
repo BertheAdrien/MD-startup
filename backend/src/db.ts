@@ -1,8 +1,10 @@
 // Stockage SQLite (node:sqlite, intégré à Node 22+) et logique métier.
-// Un seul foyer à la fois : POST /foyer et /reset vident tout et recommencent.
+// Plusieurs foyers. Chaque membre a un jeton secret (contenu dans son QR code) qui l'identifie :
+// toutes les fonctions reçoivent le membre déjà identifié (voir `membreParJeton`) et n'agissent que sur son foyer.
+import { randomBytes } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { FOYER_DEMO, TACHES_PREDEFINIES, type Couleur, type Role } from './donnees'
-import { AUCUNE, jourLocal, lireRecurrence, prochainJour, type Recurrence } from './recurrence'
+import { jourLocal, lireRecurrence, prochainJour, type Recurrence } from './recurrence'
 
 export class ErreurApi extends Error {
   constructor(public status: number, message: string) {
@@ -10,13 +12,26 @@ export class ErreurApi extends Error {
   }
 }
 
-export type Membre = { id: number; nom: string; role: Role }
+/** Membre identifié par son jeton (posé sur la requête par le middleware). */
+export type Identite = { id: number; foyerId: number; role: Role }
+
+export type Membre = {
+  id: number
+  nom: string
+  role: Role
+  points: number // total des points gagnés
+  minutes: number // total du temps gagné (minutes)
+  nbTaches: number // nombre de tâches validées
+  jeton?: string // visible uniquement par le gérant (pour afficher les QR codes)
+}
 export type Tache = {
   id: number
   predefinieId: string
   nom: string
   couleur: Couleur
   recurrence: Recurrence
+  minutes: number | null // temps gagné, facultatif
+  points: number
   statut: 'a_faire' | 'faite'
   faitePar: number | null
   faiteA: string | null
@@ -24,64 +39,111 @@ export type Tache = {
 }
 export type Foyer = { id: number; nom: string; membres: Membre[]; taches: Tache[]; tacheCouranteId: number | null }
 export type EtatObjet = { id: number | null; r: number; g: number; b: number; v: number }
+export type ReglagesTache = { couleur: Couleur; recurrence: Recurrence; minutes: number | null; points: number }
 
 type FoyerLigne = { id: number; nom: string; tache_courante_id: number | null; v: number }
 type TacheLigne = {
   id: number
+  foyer_id: number
   predefinie_id: string
   nom: string
   r: number
   g: number
   b: number
   recurrence: string // JSON
+  minutes: number | null
+  points: number
   statut: 'a_faire' | 'faite'
   faite_par: number | null
   faite_a: string | null
 }
 
 const db = new DatabaseSync(process.env.DB_FILE ?? 'menage.db')
+db.exec('PRAGMA foreign_keys = ON')
+
+// Base de la version mono-foyer (avant le 9 décembre) : incompatible, on repart de zéro.
+const colonnesMembre = db.prepare('PRAGMA table_info(membre)').all() as { name: string }[]
+if (colonnesMembre.length > 0 && !colonnesMembre.some((c) => c.name === 'jeton')) {
+  console.log('Ancienne base mono-foyer détectée : elle est vidée.')
+  db.exec('DROP TABLE IF EXISTS tache; DROP TABLE IF EXISTS membre; DROP TABLE IF EXISTS foyer;')
+}
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS foyer (
     id INTEGER PRIMARY KEY,
     nom TEXT NOT NULL,
     tache_courante_id INTEGER,
-    v INTEGER NOT NULL DEFAULT 0
+    v INTEGER NOT NULL DEFAULT 0,
+    cree_a TEXT NOT NULL
   );
   CREATE TABLE IF NOT EXISTS membre (
     id INTEGER PRIMARY KEY,
+    foyer_id INTEGER NOT NULL REFERENCES foyer(id) ON DELETE CASCADE,
     nom TEXT NOT NULL,
-    role TEXT NOT NULL
+    role TEXT NOT NULL,
+    jeton TEXT NOT NULL UNIQUE
   );
   CREATE TABLE IF NOT EXISTS tache (
     id INTEGER PRIMARY KEY,
-    predefinie_id TEXT NOT NULL UNIQUE,
+    foyer_id INTEGER NOT NULL REFERENCES foyer(id) ON DELETE CASCADE,
+    predefinie_id TEXT NOT NULL,
     nom TEXT NOT NULL,
     r INTEGER NOT NULL,
     g INTEGER NOT NULL,
     b INTEGER NOT NULL,
     recurrence TEXT NOT NULL DEFAULT '{"type":"aucune"}',
+    minutes INTEGER,
+    points INTEGER NOT NULL DEFAULT 0,
     statut TEXT NOT NULL DEFAULT 'a_faire',
     faite_par INTEGER,
-    faite_a TEXT
+    faite_a TEXT,
+    UNIQUE (foyer_id, predefinie_id)
+  );
+  -- Historique des validations : sert aux scores (points, temps gagné) et à l'analyse des tests utilisateurs.
+  CREATE TABLE IF NOT EXISTS validation (
+    id INTEGER PRIMARY KEY,
+    foyer_id INTEGER NOT NULL REFERENCES foyer(id) ON DELETE CASCADE,
+    tache_id INTEGER NOT NULL,
+    membre_id INTEGER NOT NULL,
+    points INTEGER NOT NULL,
+    minutes INTEGER,
+    a TEXT NOT NULL
   );
 `)
 
-// Base créée avant l'ajout des tâches répétitives : on ajoute la colonne manquante.
-const colonnes = db.prepare('PRAGMA table_info(tache)').all() as { name: string }[]
-if (!colonnes.some((c) => c.name === 'recurrence')) {
-  db.exec("ALTER TABLE tache ADD COLUMN recurrence TEXT NOT NULL DEFAULT 'aucune'")
+const nouveauJeton = () => randomBytes(18).toString('base64url')
+const maintenant = () => new Date().toISOString()
+
+function transaction<T>(fn: () => T): T {
+  db.exec('BEGIN')
+  try {
+    const r = fn()
+    db.exec('COMMIT')
+    return r
+  } catch (e) {
+    db.exec('ROLLBACK')
+    throw e
+  }
+}
+
+// ---------- identification ----------
+
+export function membreParJeton(jeton: string): Identite | null {
+  const m = db.prepare('SELECT id, foyer_id, role FROM membre WHERE jeton = ?').get(jeton) as
+    | { id: number; foyer_id: number; role: Role }
+    | undefined
+  return m ? { id: m.id, foyerId: m.foyer_id, role: m.role } : null
+}
+
+function exigerGerant(moi: Identite, action: string) {
+  if (moi.role !== 'gerant') throw new ErreurApi(403, `Seul le gérant peut ${action}`)
 }
 
 // ---------- lectures ----------
 
-function foyerLigne(): FoyerLigne | undefined {
-  return db.prepare('SELECT * FROM foyer LIMIT 1').get() as FoyerLigne | undefined
-}
-
-function foyerObligatoire(): FoyerLigne {
-  const f = foyerLigne()
-  if (!f) throw new ErreurApi(404, 'Aucun foyer créé')
+function foyerLigne(foyerId: number): FoyerLigne {
+  const f = db.prepare('SELECT * FROM foyer WHERE id = ?').get(foyerId) as FoyerLigne | undefined
+  if (!f) throw new ErreurApi(404, 'Foyer introuvable')
   return f
 }
 
@@ -93,6 +155,8 @@ function versTache(l: TacheLigne): Tache {
     nom: l.nom,
     couleur: { r: l.r, g: l.g, b: l.b },
     recurrence,
+    minutes: l.minutes,
+    points: l.points,
     statut: l.statut,
     faitePar: l.faite_par,
     faiteA: l.faite_a,
@@ -100,179 +164,232 @@ function versTache(l: TacheLigne): Tache {
   }
 }
 
-function tacheParId(id: number): TacheLigne | undefined {
-  return db.prepare('SELECT * FROM tache WHERE id = ?').get(id) as TacheLigne | undefined
+/** Tâche du foyer `foyerId` (404 si elle n'existe pas ou appartient à un autre foyer). */
+function tacheDuFoyer(foyerId: number, id: number): TacheLigne {
+  const t = db.prepare('SELECT * FROM tache WHERE id = ? AND foyer_id = ?').get(id, foyerId) as TacheLigne | undefined
+  if (!t) throw new ErreurApi(404, `Tâche inconnue : ${id}`)
+  return t
 }
 
-/** Ids des tâches à faire, dans l'ordre : c'est la boucle parcourue par l'objet. */
-function idsBoucle(): number[] {
-  const lignes = db.prepare("SELECT id FROM tache WHERE statut = 'a_faire' ORDER BY id").all() as { id: number }[]
+/** Ids des tâches à faire du foyer, dans l'ordre : c'est la boucle parcourue par l'objet. */
+function idsBoucle(foyerId: number): number[] {
+  const lignes = db
+    .prepare("SELECT id FROM tache WHERE foyer_id = ? AND statut = 'a_faire' ORDER BY id")
+    .all(foyerId) as { id: number }[]
   return lignes.map((l) => l.id)
 }
 
-function changerCourante(id: number | null) {
-  db.prepare('UPDATE foyer SET tache_courante_id = ?').run(id)
+function changerCourante(foyerId: number, id: number | null) {
+  db.prepare('UPDATE foyer SET tache_courante_id = ? WHERE id = ?').run(id, foyerId)
 }
 
-export function lireFoyer(): Foyer {
-  const f = foyerObligatoire()
-  const membres = db.prepare('SELECT id, nom, role FROM membre ORDER BY id').all() as Membre[]
-  const taches = (db.prepare('SELECT * FROM tache ORDER BY id').all() as TacheLigne[]).map(versTache)
+/** L'objet était éteint (rien à faire) : il affiche la première tâche disponible. */
+function rallumerSiEteint(foyerId: number) {
+  if (foyerLigne(foyerId).tache_courante_id === null) changerCourante(foyerId, idsBoucle(foyerId)[0] ?? null)
+}
+
+export function lireFoyer(moi: Identite): Foyer {
+  const f = foyerLigne(moi.foyerId)
+  const lignes = db
+    .prepare(
+      `SELECT m.id, m.nom, m.role, m.jeton,
+              COALESCE(SUM(v.points), 0) AS points, COALESCE(SUM(v.minutes), 0) AS minutes, COUNT(v.id) AS nbTaches
+       FROM membre m LEFT JOIN validation v ON v.membre_id = m.id
+       WHERE m.foyer_id = ? GROUP BY m.id ORDER BY m.id`,
+    )
+    .all(moi.foyerId) as (Membre & { jeton: string })[]
+  const membres = lignes.map(({ jeton, ...m }) => (moi.role === 'gerant' ? { ...m, jeton } : m))
+  const taches = (db.prepare('SELECT * FROM tache WHERE foyer_id = ? ORDER BY id').all(moi.foyerId) as TacheLigne[]).map(
+    versTache,
+  )
   return { id: f.id, nom: f.nom, membres, taches, tacheCouranteId: f.tache_courante_id }
 }
 
-// ---------- foyer ----------
+// ---------- foyer et membres ----------
 
-export function creerFoyer(nom: string, membres: { nom: string; role: Role }[]): Foyer {
-  db.exec('BEGIN')
-  try {
-    db.exec('DELETE FROM tache; DELETE FROM membre; DELETE FROM foyer;')
-    db.prepare('INSERT INTO foyer (id, nom, tache_courante_id, v) VALUES (1, ?, NULL, 0)').run(nom)
-    const insert = db.prepare('INSERT INTO membre (nom, role) VALUES (?, ?)')
-    for (const m of membres) insert.run(m.nom, m.role)
-    db.exec('COMMIT')
-  } catch (e) {
-    db.exec('ROLLBACK')
-    throw e
-  }
-  return lireFoyer()
+/** Crée un foyer et son gérant. Renvoie le jeton du gérant (son téléphone est aussitôt identifié). */
+export function creerFoyer(nom: string, gerant: string): { jeton: string; moi: Identite } {
+  return transaction(() => {
+    const f = db.prepare('INSERT INTO foyer (nom, cree_a) VALUES (?, ?)').run(nom, maintenant())
+    const foyerId = Number(f.lastInsertRowid)
+    const jeton = nouveauJeton()
+    const m = db.prepare("INSERT INTO membre (foyer_id, nom, role, jeton) VALUES (?, ?, 'gerant', ?)").run(foyerId, gerant, jeton)
+    return { jeton, moi: { id: Number(m.lastInsertRowid), foyerId, role: 'gerant' as Role } }
+  })
 }
 
-export function ajouterTache(predefinieId: string, couleur: Couleur, recurrence: Recurrence = AUCUNE): Tache {
-  const f = foyerObligatoire()
+export function ajouterMembre(moi: Identite, nom: string, role: Role): Membre {
+  exigerGerant(moi, 'ajouter un membre')
+  const res = db
+    .prepare('INSERT INTO membre (foyer_id, nom, role, jeton) VALUES (?, ?, ?, ?)')
+    .run(moi.foyerId, nom, role, nouveauJeton())
+  return lireFoyer(moi).membres.find((m) => m.id === Number(res.lastInsertRowid))!
+}
+
+function membreDuFoyer(moi: Identite, id: number) {
+  const m = db.prepare('SELECT id, role FROM membre WHERE id = ? AND foyer_id = ?').get(id, moi.foyerId) as
+    | { id: number; role: Role }
+    | undefined
+  if (!m) throw new ErreurApi(404, `Membre inconnu : ${id}`)
+  return m
+}
+
+/** Nouveau jeton : l'ancien QR code ne fonctionne plus. */
+export function regenererJeton(moi: Identite, id: number): Membre {
+  exigerGerant(moi, 'régénérer un QR code')
+  membreDuFoyer(moi, id)
+  db.prepare('UPDATE membre SET jeton = ? WHERE id = ?').run(nouveauJeton(), id)
+  return lireFoyer(moi).membres.find((m) => m.id === id)!
+}
+
+export function supprimerMembre(moi: Identite, id: number) {
+  exigerGerant(moi, 'retirer un membre')
+  membreDuFoyer(moi, id)
+  if (id === moi.id) throw new ErreurApi(409, 'Le gérant ne peut pas se retirer lui-même')
+  db.prepare('DELETE FROM membre WHERE id = ?').run(id)
+}
+
+// ---------- tâches ----------
+
+export function ajouterTache(moi: Identite, predefinieId: string, reglages: ReglagesTache): Tache {
+  exigerGerant(moi, 'ajouter une tâche')
   const predefinie = TACHES_PREDEFINIES.find((t) => t.id === predefinieId)
   if (!predefinie) throw new ErreurApi(400, `Tâche prédéfinie inconnue : ${predefinieId}`)
-  if (db.prepare('SELECT id FROM tache WHERE predefinie_id = ?').get(predefinieId)) {
+  if (db.prepare('SELECT id FROM tache WHERE foyer_id = ? AND predefinie_id = ?').get(moi.foyerId, predefinieId)) {
     throw new ErreurApi(409, 'Cette tâche est déjà dans le foyer')
   }
-
+  const { couleur, recurrence, minutes, points } = reglages
   const res = db
-    .prepare('INSERT INTO tache (predefinie_id, nom, r, g, b, recurrence) VALUES (?, ?, ?, ?, ?, ?)')
-    .run(predefinieId, predefinie.nom, couleur.r, couleur.g, couleur.b, JSON.stringify(recurrence))
-  const id = Number(res.lastInsertRowid)
-
-  // L'objet était éteint (rien à faire) : il affiche la première tâche disponible.
-  if (f.tache_courante_id === null) changerCourante(idsBoucle()[0] ?? null)
-
-  return versTache(tacheParId(id)!)
+    .prepare(
+      'INSERT INTO tache (foyer_id, predefinie_id, nom, r, g, b, recurrence, minutes, points) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    )
+    .run(moi.foyerId, predefinieId, predefinie.nom, couleur.r, couleur.g, couleur.b, JSON.stringify(recurrence), minutes, points)
+  rallumerSiEteint(moi.foyerId)
+  return versTache(tacheDuFoyer(moi.foyerId, Number(res.lastInsertRowid)))
 }
 
-// ---------- objet ----------
-
-export function etatObjet(): EtatObjet {
-  const f = foyerLigne()
-  if (!f) return { id: null, r: 0, g: 0, b: 0, v: 0 }
-  const t = f.tache_courante_id === null ? undefined : tacheParId(f.tache_courante_id)
-  if (!t) return { id: null, r: 0, g: 0, b: 0, v: f.v }
-  return { id: t.id, r: t.r, g: t.g, b: t.b, v: f.v }
-}
-
-/** Boutons avancer (+1) / reculer (-1) : se déplace dans la boucle des tâches à faire. */
-export function deplacer(sens: 1 | -1): EtatObjet {
-  const f = foyerLigne()
-  if (!f) return etatObjet()
-  const ids = idsBoucle()
-  let courante: number | null = null
-  if (ids.length > 0) {
-    const i = f.tache_courante_id === null ? -1 : ids.indexOf(f.tache_courante_id)
-    courante = i === -1 ? ids[0] : ids[(i + sens + ids.length) % ids.length]
-  }
-  changerCourante(courante)
-  return etatObjet()
-}
-
-export function texteAnnonce(): string {
-  const { id } = etatObjet()
-  const t = id === null ? undefined : tacheParId(id)
-  return t ? `Tâche à faire : ${t.nom}` : 'Toutes les tâches sont faites, bravo !'
-}
-
-export function validerTache(id: number, membreId: number): Tache {
-  const f = foyerObligatoire()
-  const t = tacheParId(id)
-  if (!t) throw new ErreurApi(404, `Tâche inconnue : ${id}`)
-  if (!db.prepare('SELECT id FROM membre WHERE id = ?').get(membreId)) {
-    throw new ErreurApi(400, `Membre inconnu : ${membreId}`)
-  }
-  if (t.statut === 'faite') throw new ErreurApi(409, 'Tâche déjà faite')
-
-  db.prepare("UPDATE tache SET statut = 'faite', faite_par = ?, faite_a = ? WHERE id = ?").run(
-    membreId,
-    new Date().toISOString(),
+/** Le gérant modifie une tâche (couleur, répétition, temps gagné, points). */
+export function modifierTache(moi: Identite, id: number, reglages: Partial<ReglagesTache>): Tache {
+  exigerGerant(moi, 'modifier une tâche')
+  const t = tacheDuFoyer(moi.foyerId, id)
+  const c = reglages.couleur ?? { r: t.r, g: t.g, b: t.b }
+  db.prepare('UPDATE tache SET r = ?, g = ?, b = ?, recurrence = ?, minutes = ?, points = ? WHERE id = ?').run(
+    c.r,
+    c.g,
+    c.b,
+    reglages.recurrence ? JSON.stringify(reglages.recurrence) : t.recurrence,
+    reglages.minutes !== undefined ? reglages.minutes : t.minutes,
+    reglages.points ?? t.points,
     id,
   )
-  db.prepare('UPDATE foyer SET v = v + 1').run()
-
-  if (f.tache_courante_id === id) passerApres(id)
-  return versTache(tacheParId(id)!)
-}
-
-/** La tâche `id` vient de sortir de la boucle alors que l'objet l'affichait : il passe à la suivante disponible. */
-function passerApres(id: number) {
-  const ids = idsBoucle()
-  changerCourante(ids.find((x) => x > id) ?? ids[0] ?? null)
-}
-
-/** Vérifie que `membreId` existe et qu'il est gérant. */
-function verifierGerant(membreId: number, action: string) {
-  const membre = db.prepare('SELECT role FROM membre WHERE id = ?').get(membreId) as { role: Role } | undefined
-  if (!membre) throw new ErreurApi(400, `Membre inconnu : ${membreId}`)
-  if (membre.role !== 'gerant') throw new ErreurApi(403, `Seul un gérant peut ${action}`)
+  return versTache(tacheDuFoyer(moi.foyerId, id))
 }
 
 /** Le gérant retire une tâche du foyer. */
-export function supprimerTache(id: number, membreId: number) {
-  const f = foyerObligatoire()
-  if (!tacheParId(id)) throw new ErreurApi(404, `Tâche inconnue : ${id}`)
-  verifierGerant(membreId, 'retirer une tâche')
+export function supprimerTache(moi: Identite, id: number) {
+  exigerGerant(moi, 'retirer une tâche')
+  tacheDuFoyer(moi.foyerId, id)
+  const f = foyerLigne(moi.foyerId)
   db.prepare('DELETE FROM tache WHERE id = ?').run(id)
-  if (f.tache_courante_id === id) passerApres(id)
+  if (f.tache_courante_id === id) passerApres(moi.foyerId, id)
 }
 
-// ---------- remise à faire ----------
+/** Valide une tâche pour `membreId` (badge NFC sur l'objet, ou le membre lui-même depuis son téléphone). */
+export function validerTache(moi: Identite, id: number, membreId: number): Tache {
+  const t = tacheDuFoyer(moi.foyerId, id)
+  membreDuFoyer(moi, membreId)
+  if (t.statut === 'faite') throw new ErreurApi(409, 'Tâche déjà faite')
+  const a = maintenant()
+  transaction(() => {
+    db.prepare("UPDATE tache SET statut = 'faite', faite_par = ?, faite_a = ? WHERE id = ?").run(membreId, a, id)
+    db.prepare('INSERT INTO validation (foyer_id, tache_id, membre_id, points, minutes, a) VALUES (?, ?, ?, ?, ?, ?)').run(
+      moi.foyerId,
+      id,
+      membreId,
+      t.points,
+      t.minutes,
+      a,
+    )
+    db.prepare('UPDATE foyer SET v = v + 1 WHERE id = ?').run(moi.foyerId)
+    if (foyerLigne(moi.foyerId).tache_courante_id === id) passerApres(moi.foyerId, id)
+  })
+  return versTache(tacheDuFoyer(moi.foyerId, id))
+}
 
-/** Remet une tâche faite à « à faire » : elle revient dans la boucle de l'objet. */
-function remettre(id: number) {
+/** La tâche `id` vient de sortir de la boucle alors que l'objet l'affichait : il passe à la suivante disponible. */
+function passerApres(foyerId: number, id: number) {
+  const ids = idsBoucle(foyerId)
+  changerCourante(foyerId, ids.find((x) => x > id) ?? ids[0] ?? null)
+}
+
+function remettre(foyerId: number, id: number) {
   db.prepare("UPDATE tache SET statut = 'a_faire', faite_par = NULL, faite_a = NULL WHERE id = ?").run(id)
-  // L'objet était éteint (tout était fait) : il affiche la première tâche disponible.
-  const f = foyerLigne()
-  if (f && f.tache_courante_id === null) changerCourante(idsBoucle()[0] ?? null)
+  rallumerSiEteint(foyerId)
 }
 
-/** Action manuelle du gérant. */
-export function remettreAFaire(id: number, membreId: number): Tache {
-  foyerObligatoire()
-  const t = tacheParId(id)
-  if (!t) throw new ErreurApi(404, `Tâche inconnue : ${id}`)
-  verifierGerant(membreId, 'remettre une tâche à faire')
+/** Action manuelle du gérant : la tâche revient à faire, et la validation est annulée (points retirés). */
+export function remettreAFaire(moi: Identite, id: number): Tache {
+  exigerGerant(moi, 'remettre une tâche à faire')
+  const t = tacheDuFoyer(moi.foyerId, id)
   if (t.statut === 'a_faire') throw new ErreurApi(409, 'Tâche déjà à faire')
-  remettre(id)
-  return versTache(tacheParId(id)!)
+  transaction(() => {
+    db.prepare('DELETE FROM validation WHERE tache_id = ? AND a = ?').run(id, t.faite_a)
+    remettre(moi.foyerId, id)
+  })
+  return versTache(tacheDuFoyer(moi.foyerId, id))
 }
 
 /**
  * Tâches répétitives : appelé avant chaque requête (pas de tâche planifiée).
  * Une tâche faite redevient « à faire » quand on atteint son prochain jour (voir recurrence.ts).
+ * Les points gagnés restent acquis.
  */
 export function renouvelerRecurrentes() {
   const aujourdhui = jourLocal(new Date())
   const faites = db.prepare("SELECT * FROM tache WHERE statut = 'faite'").all() as TacheLigne[]
   for (const t of faites) {
     const prochain = prochainJour(lireRecurrence(t.recurrence), t.faite_a!)
-    if (prochain !== null && prochain <= aujourdhui) remettre(t.id)
+    if (prochain !== null && prochain <= aujourdhui) remettre(t.foyer_id, t.id)
   }
+}
+
+// ---------- objet (celui du foyer du membre) ----------
+
+export function etatObjet(moi: Identite): EtatObjet {
+  const f = foyerLigne(moi.foyerId)
+  const t = f.tache_courante_id === null ? undefined : (db.prepare('SELECT * FROM tache WHERE id = ?').get(f.tache_courante_id) as TacheLigne | undefined)
+  if (!t) return { id: null, r: 0, g: 0, b: 0, v: f.v }
+  return { id: t.id, r: t.r, g: t.g, b: t.b, v: f.v }
+}
+
+/** Boutons avancer (+1) / reculer (-1) : se déplace dans la boucle des tâches à faire. */
+export function deplacer(moi: Identite, sens: 1 | -1): EtatObjet {
+  const f = foyerLigne(moi.foyerId)
+  const ids = idsBoucle(moi.foyerId)
+  let courante: number | null = null
+  if (ids.length > 0) {
+    const i = f.tache_courante_id === null ? -1 : ids.indexOf(f.tache_courante_id)
+    courante = i === -1 ? ids[0] : ids[(i + sens + ids.length) % ids.length]
+  }
+  changerCourante(moi.foyerId, courante)
+  return etatObjet(moi)
+}
+
+export function texteAnnonce(moi: Identite): string {
+  const { id } = etatObjet(moi)
+  const t = id === null ? undefined : tacheDuFoyer(moi.foyerId, id)
+  return t ? `Tâche à faire : ${t.nom}` : 'Toutes les tâches sont faites, bravo !'
 }
 
 // ---------- démo ----------
 
-export function reset(): Foyer {
-  creerFoyer(FOYER_DEMO.nom, FOYER_DEMO.membres)
+/** Crée un nouveau foyer pré-rempli (pour un testeur). Renvoie le jeton de la gérante. */
+export function creerFoyerDemo(): { jeton: string; moi: Identite } {
+  const cree = creerFoyer(FOYER_DEMO.nom, FOYER_DEMO.gerant)
+  for (const nom of FOYER_DEMO.acteurs) ajouterMembre(cree.moi, nom, 'acteur')
   for (const { predefinieId, recurrence } of FOYER_DEMO.taches) {
     const p = TACHES_PREDEFINIES.find((t) => t.id === predefinieId)!
-    ajouterTache(p.id, p.couleurSuggeree, recurrence)
+    ajouterTache(cree.moi, p.id, { couleur: p.couleurSuggeree, recurrence, minutes: p.minutesSuggerees, points: p.pointsSuggeres })
   }
-  return lireFoyer()
+  return cree
 }
-
-// Premier lancement (base vide) : on charge les données de démo.
-if (!foyerLigne()) reset()

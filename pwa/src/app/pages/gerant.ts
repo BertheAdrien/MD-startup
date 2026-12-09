@@ -1,62 +1,62 @@
 import { Component, computed, signal } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { RouterLink } from '@angular/router'
+import { api, duree, messageErreur, type Membre, type Tache, type TachePredefinie } from '../api'
+import { suivreFoyer } from '../foyer-courant'
+import { Deconnexion } from '../ui/deconnexion'
+import { Invitation } from '../ui/invitation'
+import { LigneTache } from '../ui/ligne-tache'
+import { Classement } from '../ui/classement'
 import {
-  JOURS,
-  api,
-  depuisHex,
-  heure,
-  jourProchain,
-  libelleRecurrence,
-  messageErreur,
-  nomMembre,
-  rgb,
-  versHex,
-  type Foyer,
-  type Recurrence,
-  type Tache,
-  type TachePredefinie,
-} from '../api'
-import { rafraichir } from '../polling'
-import { membreId } from '../session'
+  ReglagesTacheForm,
+  formDepuisPredefinie,
+  formDepuisTache,
+  formValide,
+  versReglages,
+  type FormTache,
+} from '../ui/reglages-tache'
 
 @Component({
   selector: 'app-gerant',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, LigneTache, ReglagesTacheForm, Invitation, Classement, Deconnexion],
   template: `
     @if (foyer(); as f) {
       @if (moi()?.role !== 'gerant') {
         <p>Cet écran est réservé au gérant du foyer.</p>
-        <a class="bouton" routerLink="/">Choisir mon profil</a>
+        <a class="bouton" routerLink="/app/taches">Voir les tâches</a>
       } @else {
         <h1>{{ f.nom }}</h1>
         <p class="discret">Bonjour {{ moi()!.nom }} · gérant</p>
+        @if (tempsGagne() > 0) {
+          <p class="carte">⏱️ Grâce au foyer, tu as gagné <strong>{{ duree(tempsGagne()) }}</strong>.</p>
+        }
+
+        <div class="ligne">
+          <a class="bouton secondaire large" routerLink="/app/objet">Voir l'objet</a>
+          <a class="bouton secondaire large" routerLink="/app/taches">Vue membre</a>
+        </div>
 
         <h2>Tâches ({{ restantes() }} à faire)</h2>
         <ul class="taches">
           @for (t of f.taches; track t.id) {
-            <li [class.faite]="t.statut === 'faite'">
-              <span class="pastille" [style.background]="rgb(t.couleur)"></span>
-              <div class="infos">
-                <strong>{{ t.nom }}</strong>
-                <small>
-                  {{ libelleRecurrence(t.recurrence) }}
-                  @if (t.id === f.tacheCouranteId) { · <b>affichée sur l'objet</b> }
-                </small>
-                @if (t.statut === 'faite') {
-                  <small class="ok">✓ Faite par {{ nomMembre(f, t.faitePar) }} à {{ heure(t.faiteA) }}</small>
-                  @if (t.prochaineLe) {
-                    <small>Revient {{ jourProchain(t.prochaineLe) }}</small>
-                  }
-                }
-              </div>
+            <li ui-ligne-tache [tache]="t" [foyer]="f" [moiId]="moi()!.id">
               <div class="actions">
                 @if (t.statut === 'faite') {
                   <button class="secondaire petit" (click)="remettre(t.id)">Remettre à faire</button>
                 }
-                <button class="lien petit" (click)="supprimer(t)" aria-label="Retirer la tâche">Retirer</button>
+                <button class="lien petit" (click)="modifier(t)">Modifier</button>
               </div>
             </li>
+            @if (edition()?.id === t.id) {
+              <li class="edition">
+                <ui-reglages-tache [form]="edition()!.form" />
+                <div class="ligne">
+                  <button (click)="enregistrer()" [disabled]="!formValide(edition()!.form)">Enregistrer</button>
+                  <button class="secondaire" (click)="edition.set(null)">Annuler</button>
+                  <button class="lien" (click)="supprimer(t)">Retirer la tâche</button>
+                </div>
+              </li>
+            }
           } @empty {
             <li class="discret">Aucune tâche : ajoute-en une ci-dessous.</li>
           }
@@ -64,68 +64,65 @@ import { membreId } from '../session'
 
         <h2>Ajouter une tâche</h2>
         @if (disponibles().length === 0) {
-          <p class="discret">Toutes les tâches prédéfinies sont déjà dans le foyer.</p>
+          <p class="discret">Toutes les tâches de base sont déjà dans le foyer.</p>
         } @else {
-          <div class="ligne">
-            <label class="large">
-              Tâche
-              <select [ngModel]="choix()" (ngModelChange)="choisirTache($event)">
-                <option value="">Choisir…</option>
-                @for (p of disponibles(); track p.id) {
-                  <option [value]="p.id">{{ p.nom }}</option>
-                }
-              </select>
-            </label>
-            <label>
-              Couleur
-              <input type="color" [(ngModel)]="couleur" />
-            </label>
-          </div>
-
           <label>
-            Répétition
-            <select [(ngModel)]="typeRecurrence">
-              <option value="aucune">Une fois</option>
-              <option value="intervalle">Tous les N jours</option>
-              <option value="semaine">Certains jours de la semaine</option>
+            Tâche
+            <select [ngModel]="choix()?.id ?? ''" (ngModelChange)="choisir($event)">
+              <option value="">Choisir…</option>
+              @for (p of disponibles(); track p.id) {
+                <option [value]="p.id">{{ p.nom }}</option>
+              }
             </select>
           </label>
-
-          @if (typeRecurrence === 'intervalle') {
-            <div class="ligne">
-              Tous les
-              <input type="number" min="1" max="365" class="nombre" [(ngModel)]="nbJours" />
-              jour(s)
-            </div>
+          @if (choix(); as c) {
+            <ui-reglages-tache [form]="c.form" />
+            <button (click)="ajouter()" [disabled]="!formValide(c.form)">Ajouter</button>
           }
-          @if (typeRecurrence === 'semaine') {
-            <div class="ligne jours">
-              @for (j of jours; track $index) {
-                <button
-                  class="petit"
-                  [class.secondaire]="!joursChoisis.has($index + 1)"
-                  (click)="basculerJour($index + 1)"
-                >
-                  {{ j.slice(0, 3) }}
-                </button>
-              }
-            </div>
-          }
-
-          <button (click)="ajouter()" [disabled]="!choix() || !recurrenceValide()">Ajouter</button>
         }
 
         <h2>Membres</h2>
-        <ul class="simple">
+        <ul class="taches">
           @for (m of f.membres; track m.id) {
-            <li>{{ m.nom }} <span class="etiquette">{{ m.role === 'gerant' ? 'Gérant' : 'Acteur' }}</span></li>
+            <li class="membre">
+              <div class="infos">
+                <strong>
+                  {{ m.nom }}
+                  <span class="etiquette">{{ m.role === 'gerant' ? 'Gérant' : 'Acteur' }}</span>
+                </strong>
+                <small>{{ m.points }} pts · {{ m.nbTaches }} tâche(s)</small>
+              </div>
+              <div class="actions">
+                <button class="secondaire petit" (click)="basculerQr(m.id)">
+                  {{ qrOuvert() === m.id ? 'Fermer' : 'QR code' }}
+                </button>
+                @if (m.id !== moi()!.id) {
+                  <button class="lien petit" (click)="retirerMembre(m)">Retirer</button>
+                }
+              </div>
+            </li>
+            @if (qrOuvert() === m.id) {
+              <li class="edition">
+                @if (m.id === moi()!.id) {
+                  <p class="discret">Ton QR code : il te permet de retrouver ton foyer sur un autre appareil.</p>
+                }
+                <ui-invitation [membre]="m" />
+                <div class="ligne centre">
+                  <button class="lien petit" (click)="regenerer(m)">Régénérer (l'ancien QR ne marchera plus)</button>
+                </div>
+              </li>
+            }
           }
         </ul>
-
-        <div class="pile espace">
-          <a class="bouton secondaire" routerLink="/objet">Simulateur de l'objet</a>
-          <button class="lien" (click)="reset()">Remettre les données de démo</button>
+        <div class="ligne">
+          <input [(ngModel)]="prenom" placeholder="Prénom du nouveau membre" (keyup.enter)="ajouterMembre()" />
+          <button (click)="ajouterMembre()" [disabled]="!prenom.trim()">Ajouter</button>
         </div>
+
+        <h2>Classement</h2>
+        <ui-classement [membres]="f.membres" [moiId]="moi()!.id" />
+
+        <ui-deconnexion [gerant]="true" />
       }
     } @else if (!erreur()) {
       <p class="discret">Chargement…</p>
@@ -137,99 +134,91 @@ import { membreId } from '../session'
   `,
 })
 export class Gerant {
-  readonly rgb = rgb
-  readonly heure = heure
-  readonly nomMembre = nomMembre
-  readonly libelleRecurrence = libelleRecurrence
-  readonly jourProchain = jourProchain
-  readonly jours = JOURS
+  readonly duree = duree
+  readonly formValide = formValide
 
-  foyer = signal<Foyer | null>(null)
+  private suivi = suivreFoyer(3000)
+  foyer = this.suivi.foyer
+  moi = this.suivi.moi
+  erreur = this.suivi.erreur
   predefinies = signal<TachePredefinie[]>([])
-  erreur = signal('')
 
-  moi = computed(() => this.foyer()?.membres.find((m) => m.id === membreId()))
   restantes = computed(() => this.foyer()?.taches.filter((t) => t.statut === 'a_faire').length ?? 0)
   disponibles = computed(() => {
     const deja = new Set(this.foyer()?.taches.map((t) => t.predefinieId))
     return this.predefinies().filter((p) => !deja.has(p.id))
   })
+  /** Temps gagné par le gérant = temps des tâches faites par les autres membres. */
+  tempsGagne = computed(() =>
+    (this.foyer()?.membres ?? []).filter((m) => m.id !== this.moi()?.id).reduce((s, m) => s + m.minutes, 0),
+  )
 
-  // Formulaire d'ajout
-  choix = signal('')
-  couleur = '#ff0000'
-  typeRecurrence: Recurrence['type'] = 'aucune'
-  nbJours = 1
-  joursChoisis = new Set<number>()
+  choix = signal<{ id: string; form: FormTache } | null>(null)
+  edition = signal<{ id: number; form: FormTache } | null>(null)
+  qrOuvert = signal<number | null>(null)
+  prenom = ''
 
   constructor() {
     api.tachesPredefinies().then((p) => this.predefinies.set(p)).catch(() => {})
-    // Rafraîchi régulièrement : le gérant voit les validations NFC arriver.
-    rafraichir(() => this.charger(), 3000)
   }
 
-  async charger() {
-    try {
-      this.foyer.set(await api.foyer())
-      this.erreur.set('')
-    } catch (e) {
-      this.erreur.set(messageErreur(e))
-    }
-  }
-
-  choisirTache(id: string) {
-    this.choix.set(id)
+  choisir(id: string) {
     const p = this.predefinies().find((x) => x.id === id)
-    if (p) this.couleur = versHex(p.couleurSuggeree)
-  }
-
-  basculerJour(j: number) {
-    if (this.joursChoisis.has(j)) this.joursChoisis.delete(j)
-    else this.joursChoisis.add(j)
-  }
-
-  recurrence(): Recurrence {
-    if (this.typeRecurrence === 'intervalle') return { type: 'intervalle', nbJours: Number(this.nbJours) }
-    if (this.typeRecurrence === 'semaine') return { type: 'semaine', jours: [...this.joursChoisis].sort() }
-    return { type: 'aucune' }
-  }
-
-  recurrenceValide(): boolean {
-    if (this.typeRecurrence === 'intervalle') return Number.isInteger(Number(this.nbJours)) && this.nbJours >= 1
-    if (this.typeRecurrence === 'semaine') return this.joursChoisis.size > 0
-    return true
+    this.choix.set(p ? { id: p.id, form: formDepuisPredefinie(p) } : null)
   }
 
   async ajouter() {
-    const ok = await this.action(() => api.ajouterTache(this.choix(), depuisHex(this.couleur), this.recurrence()))
-    if (ok) {
-      this.choix.set('')
-      this.typeRecurrence = 'aucune'
-      this.nbJours = 1
-      this.joursChoisis.clear()
-    }
+    const c = this.choix()!
+    if ((await this.action(() => api.ajouterTache(c.id, versReglages(c.form)))) !== undefined) this.choix.set(null)
+  }
+
+  modifier(t: Tache) {
+    this.edition.set(this.edition()?.id === t.id ? null : { id: t.id, form: formDepuisTache(t) })
+  }
+
+  async enregistrer() {
+    const e = this.edition()!
+    if ((await this.action(() => api.modifierTache(e.id, versReglages(e.form)))) !== undefined) this.edition.set(null)
   }
 
   remettre(tacheId: number) {
-    this.action(() => api.remettre(tacheId, membreId()!))
+    this.action(() => api.remettre(tacheId))
   }
 
-  supprimer(t: Tache) {
-    if (confirm(`Retirer « ${t.nom} » du foyer ?`)) this.action(() => api.supprimer(t.id, membreId()!))
+  async supprimer(t: Tache) {
+    if (!confirm(`Retirer « ${t.nom} » du foyer ?`)) return
+    if ((await this.action(() => api.supprimer(t.id))) !== undefined) this.edition.set(null)
   }
 
-  reset() {
-    if (confirm('Remettre le foyer de démo ? Les modifications seront perdues.')) this.action(() => api.reset())
+  basculerQr(id: number) {
+    this.qrOuvert.set(this.qrOuvert() === id ? null : id)
   }
 
-  private async action(fn: () => Promise<unknown>): Promise<boolean> {
+  async ajouterMembre() {
+    const nouveau = await this.action(() => api.ajouterMembre(this.prenom))
+    if (nouveau) {
+      this.prenom = ''
+      this.qrOuvert.set(nouveau.id) // on affiche tout de suite son QR code
+    }
+  }
+
+  regenerer(m: Membre) {
+    if (confirm(`Nouveau QR code pour ${m.nom} ? L'ancien ne fonctionnera plus.`)) this.action(() => api.regenerer(m.id))
+  }
+
+  retirerMembre(m: Membre) {
+    if (confirm(`Retirer ${m.nom} du foyer ?`)) this.action(() => api.supprimerMembre(m.id))
+  }
+
+  /** Lance un appel puis recharge le foyer. Renvoie le résultat, ou undefined en cas d'erreur (affichée). */
+  private async action<T>(fn: () => Promise<T>): Promise<T | undefined> {
     try {
-      await fn()
-      await this.charger()
-      return true
+      const r = await fn()
+      await this.suivi.charger()
+      return r
     } catch (e) {
       this.erreur.set(messageErreur(e))
-      return false
+      return undefined
     }
   }
 }

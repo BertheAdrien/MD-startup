@@ -11,7 +11,7 @@ Un objet connecté (Raspberry Pi + bande LED, matériel pas encore choisi) affic
 
 Règles de l'objet : lumière statique sur la tâche courante ; au départ, c'est la première tâche disponible. Les tâches faites sortent de la boucle et ne s'affichent plus. Tout est fait = LED éteinte. Détails dans `docs/api.md`.
 
-Pas de login : on choisit son profil dans la liste des membres. Pas de backoffice.
+Plusieurs foyers, **pas de compte** : le gérant crée son foyer, choisit les tâches dans la liste de base (couleur, répétition, temps gagné facultatif, points), puis ajoute les membres. Chaque membre reçoit un **QR code personnel** (jeton) : en le scannant, son téléphone rejoint le foyer. L'objet est relié au foyer. Points et classement par membre. Pas de backoffice.
 
 ## Stack et structure
 
@@ -41,10 +41,10 @@ cd backend && cp .env.example .env && npm install && npm run dev
 
 # PWA Angular 21 (port 4200, accessible depuis le téléphone sur le réseau local)
 cd pwa && npm install && npm start
-# puis ouvrir http://<IP-du-PC>:4200 sur le téléphone
+# puis ouvrir http://<IP-du-PC>:4200/app sur le téléphone
 
-# Remettre les données de démo
-curl -X POST http://localhost:3000/reset
+# Foyer de démo pré-rempli (bouton « Essayer avec un foyer de démo » dans l'app)
+curl -X POST http://localhost:3000/foyers/demo
 ```
 
 ## Déploiement
@@ -58,6 +58,7 @@ CI/CD GitHub Actions → VPS (Docker Compose : backend + Caddy en HTTPS, PWA ser
 - La PWA doit marcher dans le navigateur du téléphone, en HTTP sur le réseau local, sans installation (le service worker ne s'enregistre pas en HTTP sur une IP : c'est normal).
 - L'URL du backend est configurable dans la PWA (`pwa/src/environments/environment.ts`). Vide par défaut = même machine que la PWA, port 3000.
 - PWA : composants standalone avec signals (Angular 21 est zoneless : tout état modifié après un `await` doit être un signal). Appels backend dans `pwa/src/app/api.ts` (fetch, pas de mocks), pages dans `pwa/src/app/pages/`, styles globaux dans `pwa/src/styles.css`.
+- **Design** : toutes les couleurs, polices, tailles, espacements et arrondis viennent des variables de `pwa/src/theme.css` (aucune valeur en dur ailleurs). Nom du produit dans `pwa/src/app/marque.ts`, logo dans `pwa/public/logo.svg`, composants de base dans `pwa/src/app/ui/`. Aperçu : page `/design`.
 - Simulateur 3D : `pwa/src/app/objet3d/scene-objet.ts` (Three.js, modèle dessiné en code d'après le croquis `image.png`), page `/objet` chargée à la demande. Commandes classiques en secours sous la vue 3D.
 - Plan B si l'objet n'a pas de WiFi : le simulateur envoie la couleur en USB via Web Serial (Chrome, uniquement sur `localhost` ou en HTTPS). Optionnel, plus tard.
 - Code lisible, peu d'abstractions : c'est un proto.

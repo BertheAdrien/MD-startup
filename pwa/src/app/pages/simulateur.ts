@@ -2,6 +2,9 @@ import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, s
 import { api, messageErreur, rgb, type EtatObjet, type Foyer } from '../api'
 import { SceneObjet } from '../objet3d/scene-objet'
 import { rafraichir } from '../polling'
+import { ErreurApi } from '../api'
+import { enregistrerJeton, jeton } from '../session'
+import { Router, RouterLink } from '@angular/router'
 
 /**
  * Simulateur de l'objet : rendu 3D (comme l'objet, on interroge /objet/etat chaque seconde),
@@ -10,7 +13,11 @@ import { rafraichir } from '../polling'
  */
 @Component({
   selector: 'app-simulateur',
+  imports: [RouterLink],
   template: `
+    @if (foyer(); as f) {
+      <p class="discret centre-texte">Objet du foyer <strong>{{ f.nom }}</strong> · <a routerLink="/app">retour</a></p>
+    }
     @if (sans3d()) {
       <div class="led" [class.eteinte]="etat()?.id === null" [style.background]="couleurLed()" [style.--halo]="couleurLed()"></div>
     } @else {
@@ -56,7 +63,7 @@ export class Simulateur {
   couleurLed = computed(() => {
     if (this.flash()) return 'rgb(0, 255, 0)'
     const e = this.etat()
-    return e && e.id !== null ? rgb(e) : 'rgb(40, 40, 40)'
+    return e && e.id !== null ? rgb(e) : 'var(--couleur-led-eteinte)'
   })
 
   private conteneur = viewChild<ElementRef<HTMLDivElement>>('scene')
@@ -84,14 +91,23 @@ export class Simulateur {
     rafraichir(() => this.charger(), 1000)
   }
 
+  private router = inject(Router)
+
   async charger() {
+    if (!jeton()) {
+      this.router.navigate(['/app'])
+      return
+    }
     try {
       const [etat, foyer] = await Promise.all([api.etatObjet(), api.foyer()])
       this.foyer.set(foyer)
       this.majEtat(etat)
       this.erreur.set('')
     } catch (e) {
-      this.erreur.set(messageErreur(e))
+      if (e instanceof ErreurApi && e.status === 401) {
+        enregistrerJeton(null)
+        this.router.navigate(['/app'], { queryParams: { perdu: 1 } })
+      } else this.erreur.set(messageErreur(e))
     }
   }
 

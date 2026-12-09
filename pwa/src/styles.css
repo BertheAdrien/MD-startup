@@ -1,14 +1,11 @@
-:root {
-  --fond: #f6f5f2;
-  --carte: #ffffff;
-  --texte: #1d1d1f;
-  --discret: #6b6b70;
-  --bord: #e2e0db;
-  --accent: #2f6fed;
-  --ok: #1f8a4c;
-  --erreur: #c62828;
-  color-scheme: light;
-}
+/*
+ * Styles globaux. Aucune valeur de charte ici : tout vient de theme.css (variables --…).
+ * Composants CSS disponibles (voir la page /design) :
+ *   boutons  .bouton / <button> + .secondaire .lien .gros .petit
+ *   cartes   .carte        listes  ul.taches  ul.simple
+ *   textes   .discret .erreur .ok .etiquette
+ *   mise en page  .pile .ligne .centre .espace .conteneur
+ */
 
 * {
   box-sizing: border-box;
@@ -16,105 +13,154 @@
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  background: var(--fond);
-  color: var(--texte);
-  line-height: 1.4;
+  font-family: var(--police-texte);
+  font-size: var(--texte-m);
+  line-height: var(--interligne);
+  background: var(--couleur-fond);
+  color: var(--couleur-texte);
 }
 
 main {
-  max-width: 560px;
+  max-width: var(--largeur-contenu);
   margin: 0 auto;
-  padding: 16px 16px 48px;
+  padding: var(--espace-4) var(--espace-4) var(--espace-7);
 }
+
+.conteneur {
+  max-width: var(--largeur-large);
+  margin: 0 auto;
+  padding: 0 var(--espace-4);
+}
+
+/* ---------- barre du haut ---------- */
 
 .barre {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  padding: 12px 16px;
-  background: var(--carte);
-  border-bottom: 1px solid var(--bord);
+  gap: var(--espace-3);
+  padding: var(--espace-3) var(--espace-4);
+  background: var(--couleur-surface);
+  border-bottom: var(--epaisseur-bord) solid var(--couleur-bord);
 }
 .barre a {
-  color: var(--texte);
-  font-weight: 600;
+  color: var(--couleur-texte);
+  font-weight: var(--graisse-forte);
   text-decoration: none;
 }
 
+/* ---------- textes ---------- */
+
+h1,
+h2,
+h3 {
+  font-family: var(--police-titre);
+  font-weight: var(--graisse-titre);
+}
 h1 {
-  margin: 8px 0 4px;
-  font-size: 1.6rem;
+  margin: var(--espace-2) 0 var(--espace-1);
+  font-size: var(--texte-2xl);
 }
 h2 {
-  margin: 28px 0 8px;
-  font-size: 1.1rem;
+  margin: var(--espace-6) 0 var(--espace-2);
+  font-size: var(--texte-l);
+}
+h3 {
+  margin: var(--espace-4) 0 var(--espace-2);
+  font-size: var(--texte-m);
+}
+a {
+  color: var(--couleur-primaire);
 }
 
 .discret {
-  color: var(--discret);
+  color: var(--couleur-texte-discret);
 }
 .erreur {
-  color: var(--erreur);
-  font-weight: 600;
+  color: var(--couleur-erreur);
+  font-weight: var(--graisse-forte);
 }
 .ok {
-  color: var(--ok);
+  color: var(--couleur-succes);
 }
 
-/* ---------- boutons et champs ---------- */
+.etiquette {
+  display: inline-block;
+  margin-left: var(--espace-1);
+  padding: 2px var(--espace-2);
+  border-radius: var(--arrondi-rond);
+  background: var(--couleur-surface-alt);
+  color: var(--couleur-texte-discret);
+  font-size: var(--texte-xs);
+  font-weight: var(--graisse-forte);
+}
+.gros .etiquette {
+  background: color-mix(in srgb, var(--couleur-sur-primaire) 20%, transparent);
+  color: var(--couleur-sur-primaire);
+}
+
+/* ---------- boutons ---------- */
 
 button,
 .bouton {
   display: inline-block;
-  padding: 10px 16px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--accent);
-  color: #fff;
+  padding: var(--espace-3) var(--espace-4);
+  border: var(--epaisseur-bord) solid var(--couleur-primaire);
+  border-radius: var(--arrondi-m);
+  background: var(--couleur-primaire);
+  color: var(--couleur-sur-primaire);
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--graisse-forte);
   text-align: center;
   text-decoration: none;
   cursor: pointer;
+  transition: filter var(--duree-rapide), background var(--duree-rapide);
+}
+button:hover:not(:disabled),
+.bouton:hover {
+  filter: brightness(1.08);
 }
 button:disabled {
   opacity: 0.4;
   cursor: default;
 }
 .secondaire {
-  background: var(--carte);
-  color: var(--accent);
-  border: 1px solid var(--accent);
+  background: var(--couleur-surface);
+  color: var(--couleur-primaire);
 }
 .lien {
+  border-color: transparent;
   background: none;
-  color: var(--discret);
+  color: var(--couleur-texte-discret);
   text-decoration: underline;
 }
 .gros {
-  padding: 16px 20px;
-  font-size: 1.1rem;
+  padding: var(--espace-4) var(--espace-5);
+  font-size: var(--texte-l);
 }
 .petit {
-  padding: 6px 10px;
-  font-size: 0.85rem;
+  padding: var(--espace-1) var(--espace-3);
+  font-size: var(--texte-s);
 }
+
+/* ---------- champs ---------- */
 
 label {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin: 8px 0;
-  font-weight: 600;
-  font-size: 0.9rem;
+  gap: var(--espace-1);
+  margin: var(--espace-2) 0;
+  font-weight: var(--graisse-forte);
+  font-size: var(--texte-s);
 }
 input,
 select {
-  padding: 10px;
-  border: 1px solid var(--bord);
-  border-radius: 8px;
+  padding: var(--espace-3);
+  border: var(--epaisseur-bord) solid var(--couleur-bord);
+  border-radius: var(--arrondi-s);
   font: inherit;
-  background: var(--carte);
+  background: var(--couleur-surface);
+  color: var(--couleur-texte);
   min-width: 0;
 }
 input[type='color'] {
@@ -122,20 +168,23 @@ input[type='color'] {
   height: 44px;
   padding: 2px;
 }
+input.nombre {
+  width: 80px;
+}
 
 /* ---------- mise en page ---------- */
 
 .pile {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--espace-3);
 }
 .ligne {
   display: flex;
-  gap: 8px;
+  gap: var(--espace-2);
   align-items: center;
   flex-wrap: wrap;
-  margin: 8px 0;
+  margin: var(--espace-2) 0;
 }
 .ligne > input {
   flex: 1;
@@ -146,23 +195,19 @@ input[type='color'] {
 .centre {
   justify-content: center;
 }
+.centre-texte {
+  text-align: center;
+  font-size: var(--texte-s);
+}
 .espace {
-  margin-top: 32px;
+  margin-top: var(--espace-6);
 }
 
-.etiquette {
-  display: inline-block;
-  margin-left: 6px;
-  padding: 2px 8px;
-  border-radius: 99px;
-  background: var(--fond);
-  color: var(--discret);
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-.gros .etiquette {
-  background: rgba(255, 255, 255, 0.2);
-  color: #fff;
+.carte {
+  padding: var(--espace-4);
+  border-radius: var(--arrondi-l);
+  background: var(--couleur-surface);
+  border: var(--epaisseur-bord) solid var(--couleur-bord);
 }
 
 /* ---------- listes de tâches ---------- */
@@ -174,26 +219,26 @@ ul.simple {
   padding: 0;
 }
 ul.simple li {
-  padding: 6px 0;
+  padding: var(--espace-1) 0;
 }
-ul.taches li {
+ul.taches > li {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 8px;
-  padding: 12px;
-  border-radius: 12px;
-  background: var(--carte);
-  border: 1px solid var(--bord);
+  gap: var(--espace-3);
+  margin-bottom: var(--espace-2);
+  padding: var(--espace-3);
+  border-radius: var(--arrondi-l);
+  background: var(--couleur-surface);
+  border: var(--epaisseur-bord) solid var(--couleur-bord);
 }
-ul.taches li.courante {
-  border: 2px solid var(--accent);
+ul.taches > li.courante {
+  border: 2px solid var(--couleur-primaire);
 }
-ul.taches li.faite strong {
+ul.taches > li.faite strong {
   text-decoration: line-through;
-  color: var(--discret);
+  color: var(--couleur-texte-discret);
 }
-ul.taches li.faite .pastille {
+ul.taches > li.faite .pastille {
   opacity: 0.35;
 }
 .infos {
@@ -203,18 +248,30 @@ ul.taches li.faite .pastille {
   min-width: 0;
 }
 .infos small {
-  color: var(--discret);
+  color: var(--couleur-texte-discret);
 }
 .infos small.ok {
-  color: var(--ok);
+  color: var(--couleur-succes);
+}
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--espace-1);
+}
+.jours button {
+  min-width: 52px;
+  text-transform: capitalize;
 }
 
+/* Pastille de couleur d'une tâche (la couleur vient des données, pas de la charte) */
 .pastille {
   flex: none;
+  display: inline-block;
   width: 22px;
   height: 22px;
-  border-radius: 50%;
-  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: var(--arrondi-rond);
+  border: var(--epaisseur-bord) solid rgb(0 0 0 / 0.1);
 }
 .pastille.grosse {
   width: 36px;
@@ -226,60 +283,127 @@ ul.taches li.faite .pastille {
 .led {
   width: 200px;
   height: 200px;
-  margin: 24px auto 12px;
-  border-radius: 50%;
-  box-shadow: 0 0 60px 10px var(--halo);
-  transition: background 0.4s, box-shadow 0.4s;
+  margin: var(--espace-5) auto var(--espace-3);
+  border-radius: var(--arrondi-rond);
+  box-shadow: var(--ombre-halo) var(--halo);
+  transition: background var(--duree-normale), box-shadow var(--duree-normale);
 }
 .led.eteinte {
   box-shadow: none;
 }
 .nom-tache {
   text-align: center;
-  font-size: 1.3rem;
-  font-weight: 700;
-  margin: 0 0 16px;
-}
-
-.actions {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-}
-input.nombre {
-  width: 80px;
-}
-.jours button {
-  min-width: 52px;
-  text-transform: capitalize;
+  font-size: var(--texte-xl);
+  font-weight: var(--graisse-titre);
+  margin: 0 0 var(--espace-4);
 }
 
 .scene3d {
   /* Plus large que le contenu sur ordinateur, pleine largeur sur téléphone */
-  width: min(100vw, 1100px);
+  --demi: min(50vw, calc(var(--largeur-large) / 2));
+  width: calc(var(--demi) * 2);
   height: min(64vh, 620px);
-  margin: 8px 0 12px calc(50% - min(50vw, 550px));
+  margin: var(--espace-2) 0 var(--espace-3) calc(50% - var(--demi));
   overflow: hidden;
   touch-action: none;
-  background: #1c1e24;
+  background: var(--couleur-scene);
 }
 .scene3d canvas {
   display: block;
 }
-.centre-texte {
-  text-align: center;
-  font-size: 0.9rem;
-}
 details.secours {
-  margin-top: 24px;
-  padding: 8px 12px;
-  border: 1px solid var(--bord);
-  border-radius: 12px;
-  background: var(--carte);
+  margin-top: var(--espace-5);
+  padding: var(--espace-2) var(--espace-3);
+  border: var(--epaisseur-bord) solid var(--couleur-bord);
+  border-radius: var(--arrondi-l);
+  background: var(--couleur-surface);
 }
 details.secours summary {
   cursor: pointer;
-  font-weight: 600;
-  color: var(--discret);
+  font-weight: var(--graisse-forte);
+  color: var(--couleur-texte-discret);
+}
+
+/* ---------- logo ---------- */
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-2);
+  font-family: var(--police-titre);
+  font-weight: var(--graisse-titre);
+}
+.logo img {
+  height: 28px;
+  width: auto;
+}
+
+/* ---------- foyer : création, membres, QR codes, classement ---------- */
+
+ul.taches > li.choix,
+ul.taches > li.edition {
+  flex-direction: column;
+  align-items: stretch;
+}
+ul.taches > li.edition {
+  margin-top: calc(-1 * var(--espace-2));
+  background: var(--couleur-surface-alt);
+}
+ul.taches > li.choix.coche {
+  border-color: var(--couleur-primaire);
+}
+label.case {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--espace-3);
+  margin: 0;
+  font-size: var(--texte-m);
+  cursor: pointer;
+}
+label.case input {
+  width: 20px;
+  height: 20px;
+}
+.espace-petit {
+  margin-top: var(--espace-3);
+}
+
+.invitation {
+  text-align: center;
+}
+.invitation .discret {
+  font-size: var(--texte-s);
+}
+img.qr {
+  display: block;
+  width: min(240px, 70vw);
+  height: auto;
+  margin: var(--espace-3) auto 0;
+  border-radius: var(--arrondi-s);
+  image-rendering: pixelated;
+}
+
+ol.classement {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+ol.classement li {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
+  padding: var(--espace-2) var(--espace-3);
+  border-bottom: var(--epaisseur-bord) solid var(--couleur-bord);
+}
+ol.classement li.moi {
+  background: var(--couleur-surface-alt);
+  border-radius: var(--arrondi-s);
+}
+ol.classement .rang {
+  width: 1.6em;
+  text-align: center;
+  font-weight: var(--graisse-forte);
+}
+ol.classement .large {
+  flex: 1;
 }

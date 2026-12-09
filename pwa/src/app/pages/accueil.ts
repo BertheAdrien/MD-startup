@@ -1,62 +1,80 @@
 import { Component, inject, signal } from '@angular/core'
-import { Router, RouterLink } from '@angular/router'
-import { ErreurApi, api, messageErreur, type Foyer, type Membre } from '../api'
-import { choisirMembre } from '../session'
+import { ActivatedRoute, Router, RouterLink } from '@angular/router'
+import { ErreurApi, api, messageErreur } from '../api'
+import { MARQUE } from '../marque'
+import { enregistrerJeton, jeton } from '../session'
 
+/**
+ * Entrée de l'application (/app).
+ * Appareil déjà relié à un foyer : on va directement à son écran (gérant ou tâches).
+ * Sinon : créer son foyer, essayer un foyer de démo, ou scanner le QR code reçu du gérant.
+ */
 @Component({
   selector: 'app-accueil',
   imports: [RouterLink],
   template: `
-    @if (foyer(); as f) {
-      <h1>{{ f.nom }}</h1>
-      <p class="discret">Qui es-tu ?</p>
-      <div class="pile">
-        @for (m of f.membres; track m.id) {
-          <button class="gros" (click)="choisir(m)">
-            {{ m.nom }}
-            <span class="etiquette">{{ m.role === 'gerant' ? 'Gérant' : 'Acteur' }}</span>
-          </button>
-        }
-      </div>
+    @if (chargement()) {
+      <p class="discret">Chargement…</p>
+    } @else {
+      <h1>{{ marque.nom }}</h1>
+      <p class="discret">{{ marque.slogan }}</p>
+
+      @if (perdu) {
+        <p class="erreur">Ce QR code n'est plus valable. Demande un nouveau QR code au gérant de ton foyer.</p>
+      }
 
       <div class="pile espace">
-        <a class="bouton secondaire" routerLink="/objet">Simulateur de l'objet</a>
-        <a class="bouton lien" routerLink="/foyer/nouveau">Créer un autre foyer</a>
+        <a class="bouton gros" routerLink="/app/nouveau">Créer mon foyer</a>
+        <button class="secondaire" (click)="demo()" [disabled]="envoi()">Essayer avec un foyer de démo</button>
       </div>
-    } @else if (aucunFoyer()) {
-      <h1>Bienvenue</h1>
-      <p>Aucun foyer pour l'instant.</p>
-      <a class="bouton" routerLink="/foyer/nouveau">Créer mon foyer</a>
-    } @else if (erreur()) {
+
+      <div class="carte espace">
+        <strong>Tu as reçu un QR code ?</strong>
+        <p class="discret">
+          Scanne-le avec l'appareil photo de ton téléphone : tu rejoins directement ton foyer, sans créer de compte.
+        </p>
+      </div>
+    }
+
+    @if (erreur()) {
       <p class="erreur">{{ erreur() }}</p>
-      <button (click)="charger()">Réessayer</button>
-    } @else {
-      <p class="discret">Chargement…</p>
     }
   `,
 })
 export class Accueil {
   private router = inject(Router)
-  foyer = signal<Foyer | null>(null)
-  aucunFoyer = signal(false)
+  readonly marque = MARQUE
+  readonly perdu = inject(ActivatedRoute).snapshot.queryParamMap.has('perdu')
+  chargement = signal(!!jeton())
+  envoi = signal(false)
   erreur = signal('')
 
   constructor() {
-    this.charger()
+    if (jeton()) this.reprendre()
   }
 
-  async charger() {
-    this.erreur.set('')
+  /** Appareil déjà relié : on va à l'écran du membre. */
+  private async reprendre() {
     try {
-      this.foyer.set(await api.foyer())
+      const { membre } = await api.moi()
+      this.router.navigate([membre.role === 'gerant' ? '/app/gerant' : '/app/taches'], { replaceUrl: true })
     } catch (e) {
-      if (e instanceof ErreurApi && e.status === 404) this.aucunFoyer.set(true)
+      if (e instanceof ErreurApi && e.status === 401) enregistrerJeton(null)
       else this.erreur.set(messageErreur(e))
+      this.chargement.set(false)
     }
   }
 
-  choisir(m: Membre) {
-    choisirMembre(m.id)
-    this.router.navigate([m.role === 'gerant' ? '/gerant' : '/taches'])
+  async demo() {
+    this.envoi.set(true)
+    try {
+      const { jeton } = await api.creerFoyerDemo()
+      enregistrerJeton(jeton)
+      this.router.navigate(['/app/gerant'])
+    } catch (e) {
+      this.erreur.set(messageErreur(e))
+    } finally {
+      this.envoi.set(false)
+    }
   }
 }

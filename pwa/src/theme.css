@@ -1,0 +1,75 @@
+/*
+ * THÈME : le seul fichier à modifier pour appliquer la charte graphique.
+ *
+ * Tout le reste du CSS (styles.css, composants) n'utilise que ces variables : aucune couleur,
+ * police, taille, espacement ou arrondi en dur ailleurs. Valeurs actuelles = provisoires, neutres.
+ * Le logo est dans public/logo.svg, le nom du produit dans src/app/marque.ts.
+ * Aperçu de tous les tokens et composants : page /design de l'application.
+ */
+:root {
+  /* ---------- Couleurs ---------- */
+  --couleur-fond: #f6f5f2; /* fond de page */
+  --couleur-surface: #ffffff; /* cartes, barre, champs */
+  --couleur-surface-alt: #efede8; /* étiquettes, zones secondaires */
+  --couleur-texte: #1d1d1f;
+  --couleur-texte-discret: #6b6b70;
+  --couleur-bord: #e2e0db;
+
+  --couleur-primaire: #2f6fed; /* boutons, liens, tâche en cours */
+  --couleur-sur-primaire: #ffffff; /* texte posé sur la couleur primaire */
+  --couleur-succes: #1f8a4c;
+  --couleur-erreur: #c62828;
+
+  /* Simulateur de l'objet */
+  --couleur-scene: #2a2420; /* fond de la scène 3D (lu aussi par Three.js) */
+  --couleur-led-eteinte: #282828;
+
+  /* ---------- Typographie ---------- */
+  /* Charte : ajouter la police (Google Fonts ou fichiers dans public/) puis la nommer ici. */
+  --police-texte: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --police-titre: var(--police-texte);
+  --interligne: 1.4;
+
+  --texte-xs: 0.75rem;
+  --texte-s: 0.875rem;
+  --texte-m: 1rem;
+  --texte-l: 1.1rem;
+  --texte-xl: 1.3rem;
+  --texte-2xl: 1.6rem;
+  --texte-3xl: 2.4rem;
+
+  --graisse-normale: 400;
+  --graisse-forte: 600;
+  --graisse-titre: 700;
+
+  /* ---------- Espacements ---------- */
+  --espace-1: 4px;
+  --espace-2: 8px;
+  --espace-3: 12px;
+  --espace-4: 16px;
+  --espace-5: 24px;
+  --espace-6: 32px;
+  --espace-7: 48px;
+  --espace-8: 80px;
+
+  /* ---------- Formes ---------- */
+  --arrondi-s: 8px; /* champs */
+  --arrondi-m: 10px; /* boutons */
+  --arrondi-l: 12px; /* cartes */
+  --arrondi-rond: 999px; /* pastilles, étiquettes */
+  --epaisseur-bord: 1px;
+
+  --ombre-s: 0 1px 2px rgb(0 0 0 / 0.06);
+  --ombre-m: 0 4px 16px rgb(0 0 0 / 0.08);
+  --ombre-halo: 0 0 60px 10px; /* halo de la LED (la couleur s'ajoute dynamiquement) */
+
+  /* ---------- Mise en page ---------- */
+  --largeur-contenu: 560px; /* pages de l'application */
+  --largeur-large: 1100px; /* landing, scène 3D */
+
+  /* ---------- Animations ---------- */
+  --duree-rapide: 0.15s;
+  --duree-normale: 0.4s;
+
+  color-scheme: light;
+}

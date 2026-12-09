@@ -1,6 +1,6 @@
 {
-  "name": "Tâches maison",
-  "short_name": "Tâches",
+  "name": "Loomi",
+  "short_name": "Loomi",
   "display": "standalone",
   "scope": "./",
   "start_url": "./",

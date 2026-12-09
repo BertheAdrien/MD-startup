@@ -15,17 +15,19 @@ Légende : 🔴 avant la démo · 🟡 après la démo, avant les tests utilisat
 
 But : quand la charte graphique arrive, on ne modifie **qu'un seul fichier**.
 
-- [ ] Créer `pwa/src/theme.css` avec des **design tokens** en variables CSS :
+- [x] Créer `pwa/src/theme.css` avec des **design tokens** en variables CSS :
   couleurs (`--couleur-primaire`, `--couleur-fond`, `--couleur-texte`…), polices, tailles de texte,
   espacements, arrondis, ombres. Valeurs neutres provisoires.
-- [ ] Remplacer toutes les valeurs en dur de `styles.css` et des composants par ces variables.
-- [ ] Extraire des composants réutilisables simples : bouton, carte, pastille de couleur, en-tête, section.
-- [ ] Prévoir l'emplacement du logo (un seul fichier `public/logo.svg`) et du nom du produit (une constante).
-- [ ] Le simulateur 3D lit ses couleurs d'ambiance (fond, mur) dans les mêmes tokens si possible.
+- [x] Remplacer toutes les valeurs en dur de `styles.css` et des composants par ces variables.
+- [x] Composants réutilisables : classes CSS (bouton, carte, étiquette…) + `ui/` (logo, pastille, ligne de tâche).
+- [x] Page `/design` : aperçu de tous les tokens et composants, pour vérifier la charte d'un coup d'œil.
+- [x] Logo dans `public/logo.svg` (provisoire), nom et slogan dans `src/app/marque.ts`.
+- [x] Simulateur 3D : fond de scène et LED éteinte via les tokens (le décor bois/mur reste dans le code 3D).
 
 ## 2. Landing page 🔴
 
-- [ ] Route `/` = landing page. L'application actuelle passe sous `/app` (accueil, gérant, tâches, objet).
+- [x] L'application passe sous `/app` (`/` redirige vers `/app` en attendant la landing).
+- [ ] Route `/` = landing page **(attend les wireframes validés)**.
 - [ ] Construite en **sections indépendantes** (un composant par section), réordonnables sans toucher au reste :
   - [ ] Hero : accroche + appel à l'action « Essayer la démo »
   - [ ] Le problème (la charge mentale des tâches ménagères)
@@ -39,7 +41,7 @@ But : quand la charte graphique arrive, on ne modifie **qu'un seul fichier**.
 
 ## 3. Démo de vendredi 🔴
 
-- [ ] `docs/demo.md` : qui lance quoi, URL, `POST /api/reset` avant de commencer, scénario minute par minute.
+- [ ] `docs/demo.md` : qui lance quoi, URL, créer un foyer de démo neuf (bouton dans l'app), scénario minute par minute.
 - [ ] Parcours à répéter : landing → créer le foyer → ajouter des tâches → objet 3D (◀ ▶, annonce) → badge NFC → vue membres.
 - [ ] Plan de secours : capture vidéo du parcours, au cas où le WiFi de la salle lâche.
 - [ ] Configurer les secrets GitHub (voir `docs/deploiement.md`) pour que chaque push sur `main` se déploie tout seul.
@@ -50,13 +52,13 @@ But : quand la charte graphique arrive, on ne modifie **qu'un seul fichier**.
 Il faut donc le multi-foyer **avant** les tests, même sans vrais comptes.
 
 ### 4a. Technique
-- [ ] **Multi-foyer** : chaque foyer a un identifiant + un **code d'invitation** court (ex. `K7P-2QX`).
-  - Le gérant crée un foyer → reçoit un lien `…/app?foyer=K7P-2QX` à partager aux membres.
+- [x] **Multi-foyer + QR code personnel par membre** (jeton, pas de compte) — fait le 9 déc.
+  - Le gérant crée le foyer, choisit les tâches de base (couleur, répétition, temps gagné facultatif, points), ajoute les membres → un QR code chacun.
   - Tous les endpoints sont rattachés à un foyer. ⚠️ Changement de contrat `docs/api.md` à annoncer à l'autre dev.
-  - **L'objet 3D est relié au foyer, pas à un utilisateur** : `/app/objet?foyer=K7P-2QX` interroge l'état de *ce* foyer.
-    Tests en parallèle = foyers séparés = objets séparés. Code mémorisé dans le navigateur.
-    (Plus tard, un objet physique s'appairera de la même façon, par code ou QR code.)
-- [ ] Chaque testeur part d'un foyer vierge (ou pré-rempli avec un bouton « foyer de démo »).
+  - L'objet 3D est relié au foyer : il utilise le jeton du téléphone qui l'ouvre. Tests en parallèle = foyers séparés.
+  - Historique des validations en base (table `validation`) : exploitable pour l'analyse des tests.
+- [x] Chaque testeur part d'un foyer vierge, ou pré-rempli (« Essayer avec un foyer de démo »).
+- [x] Points et temps gagné par tâche, classement des membres, bouton « C'est fait ! » côté membre.
 - [ ] Mesures simples, sans outil tiers au début : journaliser côté backend les actions clés
   (foyer créé, tâche ajoutée, tâche validée, changement de tâche sur l'objet) avec horodatage, pour mesurer temps et réussite.
 - [ ] Bouton « Donner mon avis » qui ouvre un formulaire (Google Forms / Tally) dans un nouvel onglet.

@@ -28,6 +28,11 @@ const Y_HAUT = SOCLE.h + BANDE.h
 const Y_DESSUS = Y_HAUT + HAUT.h
 const NFC = new THREE.Vector3(0, Y_DESSUS, -0.45) // centre du lecteur sur le dessus
 
+/** Lit une couleur du thème (variable CSS) ; valeur de secours si absente. */
+function couleurTheme(el: HTMLElement, variable: string, secours: string): string {
+  return getComputedStyle(el).getPropertyValue(variable).trim() || secours
+}
+
 const COULEUR_ETEINTE = new THREE.Color(0, 0, 0)
 const VERT = new THREE.Color(0, 1, 0)
 const COULEURS_CARTES = ['#2f6fed', '#e8590c', '#7b2ff7', '#0ca678', '#d6336c', '#1098ad']
@@ -170,7 +175,8 @@ export class SceneObjet {
     pmrem.dispose()
     this.scene.environment = this.envMap
     this.scene.environmentIntensity = 0.3
-    this.scene.background = new THREE.Color('#2a2420')
+    // Fond de scène = token --couleur-scene du thème (theme.css)
+    this.scene.background = new THREE.Color(couleurTheme(this.conteneur, '--couleur-scene', '#2a2420'))
     this.scene.add(new THREE.HemisphereLight('#ffe9cf', '#3a2a1f', 0.35))
 
     const fenetre = new THREE.DirectionalLight('#ffd6a0', 2.2)

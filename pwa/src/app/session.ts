@@ -1,21 +1,24 @@
-// Profil choisi sur l'écran d'accueil (pas de login). Mémorisé dans le navigateur si possible.
+// Identité du membre sur cet appareil : son jeton (reçu à la création du foyer ou en scannant son QR code).
+// Pas de compte ni de mot de passe. Mémorisé dans le navigateur si possible.
 import { signal } from '@angular/core'
 
-function lire(): number | null {
+const CLE = 'jeton'
+
+function lire(): string | null {
   try {
-    return Number(localStorage.getItem('membreId')) || null
+    return localStorage.getItem(CLE)
   } catch {
     return null
   }
 }
 
-export const membreId = signal<number | null>(lire())
+export const jeton = signal<string | null>(lire())
 
-export function choisirMembre(id: number | null) {
-  membreId.set(id)
+export function enregistrerJeton(j: string | null) {
+  jeton.set(j)
   try {
-    if (id === null) localStorage.removeItem('membreId')
-    else localStorage.setItem('membreId', String(id))
+    if (j === null) localStorage.removeItem(CLE)
+    else localStorage.setItem(CLE, j)
   } catch {
     // stockage indisponible (navigation privée) : on garde juste le signal
   }

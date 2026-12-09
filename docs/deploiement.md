@@ -6,7 +6,7 @@ Production : **https://loomi.bertadrien.fr**
 1. vérifie les types du backend et construit la PWA (aussi sur les pull requests) ;
 2. envoie le projet sur le VPS dans `/home/debian/loomi` (par SSH, utilisateur `debian`) ;
 3. relance les conteneurs avec `docker-compose up -d --build` ;
-4. vérifie que `https://loomi.bertadrien.fr/api/objet/etat` répond.
+4. vérifie que `https://loomi.bertadrien.fr/api/taches-predefinies` répond.
 
 ## Sur le VPS
 
@@ -21,7 +21,7 @@ Commandes utiles (sur le VPS) :
 cd ~/loomi
 docker-compose ps
 docker-compose logs -f backend
-curl -X POST https://loomi.bertadrien.fr/api/reset        # remettre les données de démo
+curl -X POST https://loomi.bertadrien.fr/api/foyers/demo  # créer un foyer de démo (renvoie le jeton)
 ```
 
 ## Configuration GitHub (une seule fois)

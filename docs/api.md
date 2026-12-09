@@ -3,11 +3,27 @@
 Référence commune entre la PWA (Dev A), le backend et l'objet (Dev B).
 **Toute modification de ce fichier doit être annoncée à l'autre dev.**
 
-- Base URL : `http://<IP-du-PC>:3000` (configurable côté PWA et côté objet)
+> **v2 (9 décembre) : multi-foyer avec QR codes.** Plusieurs foyers coexistent. Chaque membre a un **jeton**
+> (dans son QR code) qui l'identifie : envoyé dans l'en-tête `X-Membre`. Plus de `membreId` dans les corps
+> (sauf pour valider à la place de quelqu'un). `POST /foyer` et `POST /reset` sont supprimés ;
+> nouvelles routes `/foyers`, `/foyers/demo`, `/moi`, `/foyer/membres…`, `PATCH /taches/{id}`.
+> Les tâches ont un temps gagné (`minutes`, facultatif) et des `points` ; les membres, leurs totaux.
+
+- Base URL : `http://<IP-du-PC>:3000` en local, `https://loomi.bertadrien.fr/api` en production.
 - Format : JSON, UTF-8. CORS ouvert.
-- Pas d'authentification : la PWA envoie juste l'`id` du membre quand c'est nécessaire.
-- Un seul foyer existe à la fois.
 - Erreurs : code HTTP 4xx + corps `{ "erreur": "message lisible" }`.
+
+## Identification (pas de compte)
+
+- Le gérant crée le foyer : il reçoit son **jeton**. Il ajoute les membres : chacun reçoit un jeton.
+- Le QR code d'un membre contient le lien `https://<site>/app/rejoindre#<jeton>`. En le scannant, son téléphone
+  enregistre le jeton (le `#` évite qu'il passe dans les journaux du serveur web).
+- Toutes les routes sauf `GET /taches-predefinies`, `POST /foyers` et `POST /foyers/demo` exigent l'en-tête
+  **`X-Membre: <jeton>`**. Elles agissent sur le foyer de ce membre, et uniquement lui.
+- **401** : en-tête absent, ou jeton inconnu (par exemple régénéré par le gérant).
+- **403** : action réservée au gérant.
+- Le jeton est une clé : quiconque l'a agit comme ce membre. Le gérant peut le régénérer.
+- Comptes (plus tard) : un compte sera relié à un ou plusieurs membres ; ce contrat reste valable.
 
 ## Modèles
 
@@ -18,12 +34,18 @@ type Membre = {
   id: number
   nom: string
   role: "gerant" | "acteur"          // gerant = celui qui crée et gère le foyer
+  points: number                     // total des points gagnés
+  minutes: number                    // total du temps gagné (minutes)
+  nbTaches: number                   // nombre de tâches validées
+  jeton?: string                     // présent UNIQUEMENT quand c'est le gérant qui lit (pour afficher les QR codes)
 }
 
 type TachePredefinie = {
   id: string                         // ex. "vaisselle"
   nom: string                        // ex. "Faire la vaisselle"
   couleurSuggeree: Couleur
+  minutesSuggerees: number
+  pointsSuggeres: number
 }
 
 type Tache = {
@@ -32,6 +54,8 @@ type Tache = {
   nom: string
   couleur: Couleur
   recurrence: Recurrence
+  minutes: number | null             // temps gagné quand quelqu'un la fait (facultatif)
+  points: number                     // points gagnés par celui qui la fait
   statut: "a_faire" | "faite"
   faitePar: number | null            // id du membre qui a validé
   faiteA: string | null              // date ISO 8601
@@ -51,226 +75,146 @@ type Foyer = {
   tacheCouranteId: number | null     // tâche affichée par l'objet, null si tout est fait
 }
 
+type Session = { jeton: string; foyer: Foyer }   // réponse de création de foyer
+
 type EtatObjet = { id: number | null; r: number; g: number; b: number; v: number }
 ```
 
+## Points et temps gagné
+
+- À chaque validation, le membre qui a fait la tâche gagne ses `points` et ses `minutes` (historique en base).
+- Le gérant qui remet une tâche à faire **à la main** annule cette validation (points retirés).
+- Une tâche répétitive qui revient toute seule garde les points déjà gagnés.
+- Côté PWA, « temps gagné par le gérant » = somme des `minutes` des autres membres.
+
 ## Tâches répétitives
 
-Une tâche faite redevient `a_faire` le jour `prochaineLe` (jours calendaires, fuseau du PC qui fait tourner le backend) :
+Une tâche faite redevient `a_faire` le jour `prochaineLe` (jours calendaires, fuseau du serveur) :
 - `{ "type": "intervalle", "nbJours": 3 }` : 3 jours après le jour de validation. Faite le mardi 8 → revient le vendredi 11.
 - `{ "type": "semaine", "jours": [1, 4] }` : le prochain lundi ou jeudi après le jour de validation. Faite le mardi 8 → revient le jeudi 10.
 - `{ "type": "aucune" }` : elle reste faite jusqu'à ce que le gérant la remette à faire.
 
-Une tâche ajoutée est à faire tout de suite, quel que soit le jour. Pas de tâche planifiée : le backend vérifie avant chaque requête.
+Une tâche ajoutée est à faire tout de suite. Pas de tâche planifiée : le backend vérifie avant chaque requête.
 
 ## Règles de l'objet
 
+Chaque foyer a son objet (aujourd'hui le simulateur 3D, ouvert depuis le téléphone d'un membre : il utilise son jeton).
 - L'objet affiche **une seule tâche à la fois**, en lumière statique : la tâche courante.
-- **Boucle** = les tâches `a_faire`, triées par `id`. Les tâches faites sortent de la boucle et leur couleur n'est plus jamais affichée.
+- **Boucle** = les tâches `a_faire` du foyer, triées par `id`. Les tâches faites sortent de la boucle.
 - Au départ, et chaque fois que la tâche courante sort de la boucle, la tâche courante devient **la première tâche disponible** après elle (en bouclant).
 - `suivant` / `precedent` se déplacent dans la boucle et bouclent aux extrémités.
-- S'il n'y a plus de tâche à faire, `tacheCouranteId = null` et l'objet est **éteint** (`r=g=b=0`).
-- Une tâche revient dans la boucle quand elle est remise à faire (par le gérant, ou automatiquement si elle est répétitive).
-- `v` est un compteur de validations : il augmente de 1 à chaque validation. L'objet peut s'en servir pour faire un flash vert (bonus). Il ne sert à rien d'autre.
+- Plus de tâche à faire : `tacheCouranteId = null`, objet **éteint** (`r=g=b=0`).
+- `v` augmente de 1 à chaque validation (flash vert).
 
 ---
 
-## `GET /taches-predefinies`
+## Routes publiques
 
-Liste des tâches sélectionnables par le gérant (en dur dans le backend).
+### `GET /taches-predefinies`
+
+Liste de base dans laquelle le gérant choisit les tâches du foyer.
 
 **200**
 ```json
 [
-  { "id": "vaisselle",  "nom": "Faire la vaisselle",  "couleurSuggeree": { "r": 0,   "g": 120, "b": 255 } },
-  { "id": "poubelles",  "nom": "Sortir les poubelles", "couleurSuggeree": { "r": 255, "g": 140, "b": 0 } },
-  { "id": "linge",      "nom": "Étendre le linge",     "couleurSuggeree": { "r": 180, "g": 0,   "b": 255 } },
-  { "id": "aspirateur", "nom": "Passer l'aspirateur",  "couleurSuggeree": { "r": 255, "g": 0,   "b": 60 } },
-  { "id": "lit",        "nom": "Faire son lit",        "couleurSuggeree": { "r": 255, "g": 220, "b": 0 } },
-  { "id": "table",      "nom": "Mettre la table",      "couleurSuggeree": { "r": 0,   "g": 220, "b": 200 } },
-  { "id": "plantes",    "nom": "Arroser les plantes",  "couleurSuggeree": { "r": 120, "g": 255, "b": 0 } },
-  { "id": "chat",       "nom": "Nourrir le chat",      "couleurSuggeree": { "r": 255, "g": 100, "b": 180 } }
+  { "id": "vaisselle", "nom": "Faire la vaisselle", "couleurSuggeree": { "r": 0, "g": 120, "b": 255 },
+    "minutesSuggerees": 15, "pointsSuggeres": 10 },
+  …
 ]
 ```
+Ids : `vaisselle`, `poubelles`, `linge`, `aspirateur`, `lit`, `table`, `plantes`, `chat`, `courses`, `sdb`.
 
-## `POST /foyer`
+### `POST /foyers`
 
-Crée le foyer. **Remplace** le foyer existant (et supprime ses tâches).
-Il faut au moins un membre `gerant`.
-
-**Requête**
-```json
-{
-  "nom": "Famille Martin",
-  "membres": [
-    { "nom": "Claire", "role": "gerant" },
-    { "nom": "Léo",    "role": "acteur" },
-    { "nom": "Inès",   "role": "acteur" }
-  ]
-}
-```
-
-**201** : le `Foyer` créé
-```json
-{
-  "id": 1,
-  "nom": "Famille Martin",
-  "membres": [
-    { "id": 1, "nom": "Claire", "role": "gerant" },
-    { "id": 2, "nom": "Léo",    "role": "acteur" },
-    { "id": 3, "nom": "Inès",   "role": "acteur" }
-  ],
-  "taches": [],
-  "tacheCouranteId": null
-}
-```
-
-**400** : nom manquant, aucun membre ou aucun gérant.
-
-## `GET /foyer`
-
-Foyer courant avec ses membres et ses tâches.
-
-**200**
-```json
-{
-  "id": 1,
-  "nom": "Famille Martin",
-  "membres": [
-    { "id": 1, "nom": "Claire", "role": "gerant" },
-    { "id": 2, "nom": "Léo",    "role": "acteur" },
-    { "id": 3, "nom": "Inès",   "role": "acteur" }
-  ],
-  "taches": [
-    { "id": 1, "predefinieId": "vaisselle", "nom": "Faire la vaisselle", "couleur": { "r": 0, "g": 120, "b": 255 },
-      "recurrence": { "type": "intervalle", "nbJours": 1 }, "statut": "faite", "faitePar": 2,
-      "faiteA": "2026-12-11T11:02:13.000Z", "prochaineLe": "2026-12-12" },
-    { "id": 2, "predefinieId": "poubelles", "nom": "Sortir les poubelles", "couleur": { "r": 255, "g": 140, "b": 0 },
-      "recurrence": { "type": "semaine", "jours": [1, 4] }, "statut": "a_faire", "faitePar": null, "faiteA": null,
-  "prochaineLe": null }
-  ],
-  "tacheCouranteId": 2
-}
-```
-
-**404** : aucun foyer créé.
-
-## `POST /foyer/taches`
-
-Ajoute une tâche prédéfinie au foyer, avec sa couleur.
+Crée un nouveau foyer et son gérant (n'affecte pas les autres foyers).
 
 **Requête**
 ```json
-{ "predefinieId": "aspirateur", "couleur": { "r": 255, "g": 0, "b": 60 }, "recurrence": { "type": "intervalle", "nbJours": 3 } }
+{ "nom": "Coloc du 3e", "gerant": "Claire" }
 ```
-`recurrence` est optionnel (`{ "type": "aucune" }` par défaut).
 
-**201** : la `Tache` créée
+**201** : `Session`. Le `jeton` est celui du gérant : la PWA l'enregistre, l'appareil devient le sien.
 ```json
-{ "id": 3, "predefinieId": "aspirateur", "nom": "Passer l'aspirateur", "couleur": { "r": 255, "g": 0, "b": 60 },
-  "recurrence": { "type": "intervalle", "nbJours": 3 }, "statut": "a_faire", "faitePar": null, "faiteA": null,
-  "prochaineLe": null }
+{ "jeton": "Qf3…", "foyer": { "id": 7, "nom": "Coloc du 3e", "membres": [ { "id": 12, "nom": "Claire", "role": "gerant",
+  "points": 0, "minutes": 0, "nbTaches": 0, "jeton": "Qf3…" } ], "taches": [], "tacheCouranteId": null } }
 ```
+**400** : nom ou prénom manquant.
 
-**400** : `predefinieId` inconnu, couleur ou récurrence invalide.
-**404** : aucun foyer créé.
-**409** : tâche déjà présente dans le foyer.
+### `POST /foyers/demo`
 
-## `GET /objet/etat`
+Crée un **nouveau** foyer pré-rempli (un par testeur) : « Famille Martin », Claire (gérante, jeton renvoyé),
+Léo et Inès (acteurs), 5 tâches : vaisselle (tous les jours), poubelles (lundi et jeudi), linge (une fois),
+aspirateur (tous les 3 jours), lit (tous les jours), avec temps et points suggérés.
 
-Lu par l'objet toutes les 1 à 2 s. Réponse volontairement minimale.
+Pas de corps. **201** : `Session`.
 
-**200**
-```json
-{ "id": 2, "r": 255, "g": 140, "b": 0, "v": 1 }
-```
-Plus rien à faire :
-```json
-{ "id": null, "r": 0, "g": 0, "b": 0, "v": 5 }
-```
+## Routes du membre (en-tête `X-Membre` obligatoire)
 
-## `POST /objet/suivant`
+### `GET /moi`
 
-Bouton « avancer » : passe à la tâche suivante de la boucle.
-Pas de corps. **200** : `EtatObjet` (même format que `GET /objet/etat`).
+**200** : `{ "membre": Membre, "foyer": Foyer }`. Appelé par la PWA au démarrage et en polling.
 
-## `POST /objet/precedent`
+### `GET /foyer`
 
-Bouton « reculer » : revient à la tâche précédente de la boucle.
-Pas de corps. **200** : `EtatObjet`.
+**200** : le `Foyer` du membre.
 
-## `POST /objet/annonce`
+### `POST /foyer/membres` (gérant)
 
-Renvoie le texte que l'enceinte doit lire (la PWA le lit avec `speechSynthesis`).
-Pas de corps.
+**Requête** : `{ "nom": "Tim" }` (`"role": "gerant"` possible, `"acteur"` par défaut).
+**201** : le `Membre` créé, avec son `jeton` (pour le QR code).
 
-**200**
-```json
-{ "texte": "Tâche à faire : Sortir les poubelles" }
-```
-Plus rien à faire :
-```json
-{ "texte": "Toutes les tâches sont faites, bravo !" }
-```
+### `POST /foyer/membres/{id}/regenerer` (gérant)
 
-## `POST /taches/{id}/valider`
+Nouveau jeton : l'ancien QR code ne fonctionne plus (401). **200** : le `Membre` avec son nouveau `jeton`.
 
-Validation d'une tâche par un membre (simulation du scan NFC).
-La tâche passe à `faite`, sort de la boucle, `v` augmente de 1. Si c'était la tâche courante, l'objet passe à la tâche disponible suivante.
+### `DELETE /foyer/membres/{id}` (gérant)
+
+**204**. **409** si le gérant essaie de se retirer lui-même. Ses points restent dans l'historique.
+
+### `POST /foyer/taches` (gérant)
+
+Ajoute une tâche de la liste de base au foyer.
 
 **Requête**
 ```json
-{ "membreId": 2 }
+{ "predefinieId": "aspirateur", "couleur": { "r": 255, "g": 0, "b": 60 },
+  "recurrence": { "type": "intervalle", "nbJours": 3 }, "minutes": 25, "points": 20 }
 ```
+`recurrence` (défaut `aucune`), `minutes` (défaut `null`, sinon 1..600) et `points` (défaut 0, 0..1000) sont facultatifs.
 
-**200** : la `Tache` mise à jour
-```json
-{ "id": 2, "predefinieId": "poubelles", "nom": "Sortir les poubelles", "couleur": { "r": 255, "g": 140, "b": 0 },
-  "recurrence": { "type": "semaine", "jours": [1, 4] }, "statut": "faite", "faitePar": 2,
-  "faiteA": "2026-12-11T11:05:40.000Z", "prochaineLe": "2026-12-14" }
-```
+**201** : la `Tache`. **400** : données invalides. **409** : tâche déjà dans le foyer.
 
-**400** : `membreId` inconnu.
-**404** : tâche inconnue.
-**409** : tâche déjà faite.
+### `PATCH /taches/{id}` (gérant)
 
-## `POST /taches/{id}/remettre`
+Modifie les réglages d'une tâche. Corps : n'importe lesquels de `couleur`, `recurrence`, `minutes` (`null` pour l'effacer), `points`.
+**200** : la `Tache`.
 
-Le gérant remet une tâche faite à « à faire » : elle revient dans la boucle de l'objet. Si l'objet était éteint (tout était fait), il l'affiche.
+### `DELETE /taches/{id}` (gérant)
 
-**Requête** (`membreId` = le gérant qui fait l'action)
-```json
-{ "membreId": 1 }
-```
+Retire la tâche du foyer. Si l'objet l'affichait, il passe à la suivante. **204**.
 
-**200** : la `Tache` mise à jour
-```json
-{ "id": 2, "predefinieId": "poubelles", "nom": "Sortir les poubelles", "couleur": { "r": 255, "g": 140, "b": 0 },
-  "recurrence": { "type": "semaine", "jours": [1, 4] }, "statut": "a_faire", "faitePar": null, "faiteA": null,
-  "prochaineLe": null }
-```
+### `POST /taches/{id}/valider`
 
-**400** : `membreId` inconnu.
-**403** : le membre n'est pas gérant.
-**404** : tâche inconnue.
-**409** : tâche déjà à faire.
+La tâche passe à `faite`, sort de la boucle, `v` augmente, le membre gagne ses points.
 
-## `DELETE /taches/{id}`
+**Requête** : `{ "membreId": 3 }` = qui l'a faite (carte NFC posée sur l'objet). Corps vide `{}` = le membre connecté
+(bouton « C'est fait ! » sur son téléphone).
 
-Le gérant retire une tâche du foyer. Si l'objet l'affichait, il passe à la tâche disponible suivante.
+**200** : la `Tache`. **404** : tâche ou membre inconnu dans ce foyer. **409** : déjà faite.
 
-**Requête** (`membreId` = le gérant qui fait l'action)
-```json
-{ "membreId": 1 }
-```
+### `POST /taches/{id}/remettre` (gérant)
 
-**204** : pas de corps.
-**400** : `membreId` inconnu.
-**403** : le membre n'est pas gérant.
-**404** : tâche inconnue.
+Remet la tâche à faire et annule sa dernière validation (points retirés). **200** : la `Tache`. **409** : déjà à faire.
 
-## `POST /reset`
+### `GET /objet/etat`
 
-Remet les données de démo : foyer « Famille Martin », 3 membres (Claire gérante, Léo et Inès acteurs), 5 tâches à faire avec leurs couleurs suggérées : vaisselle (tous les jours), poubelles (lundi et jeudi), linge (une fois), aspirateur (tous les 3 jours), lit (tous les jours). La tâche courante est la vaisselle, `v = 0`.
+Lu par l'objet du foyer toutes les secondes. **200** : `{ "id": 2, "r": 255, "g": 140, "b": 0, "v": 1 }`
+(éteint : `{ "id": null, "r": 0, "g": 0, "b": 0, "v": 5 }`).
 
-Pas de corps. **200** : le `Foyer` (même format que `GET /foyer`).
+### `POST /objet/suivant`, `POST /objet/precedent`
+
+Boutons ◀ / ▶. Pas de corps. **200** : `EtatObjet`.
+
+### `POST /objet/annonce`
+
+**200** : `{ "texte": "Tâche à faire : Sortir les poubelles" }` (ou « Toutes les tâches sont faites, bravo ! »).

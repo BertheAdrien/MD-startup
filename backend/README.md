@@ -15,7 +15,7 @@ Le message `ExperimentalWarning: SQLite is an experimental feature` est normal.
 
 Les tâches répétitives (tous les N jours, certains jours de la semaine) redeviennent « à faire » toutes seules : le backend vérifie avant chaque requête.
 
-La base `menage.db` est créée au premier lancement avec les données de démo. Pour repartir de zéro : `POST /reset`, ou supprimer `menage.db`.
+Plusieurs foyers coexistent dans `menage.db`. Chaque membre est identifié par son **jeton** (en-tête `X-Membre`), contenu dans son QR code. Pour repartir de zéro : supprimer `menage.db`. Une base de l'ancienne version (mono-foyer) est vidée automatiquement au démarrage.
 
 ## Tester avec curl
 
@@ -23,41 +23,39 @@ Dans Git Bash (sous PowerShell, écrire `curl.exe` au lieu de `curl`).
 
 ```bash
 B=http://localhost:3000
+J='Content-Type: application/json'
 
-# Données de démo : Famille Martin, Claire (gérante, id 1), Léo (2), Inès (3), 5 tâches
-curl -X POST $B/reset
-curl $B/foyer
+# Créer un foyer : la réponse contient le jeton du gérant
+curl -X POST $B/foyers -H "$J" -d '{"nom":"Coloc","gerant":"Claire"}'
+G=<jeton du gérant>
+
+# Ou un foyer de démo pré-rempli (Famille Martin, 5 tâches)
+curl -X POST $B/foyers/demo
+
+curl $B/moi -H "X-Membre: $G"
 curl $B/taches-predefinies
 
-# Objet
-curl $B/objet/etat                 # {"id":1,"r":0,"g":120,"b":255,"v":0}  vaisselle
-curl -X POST $B/objet/suivant      # poubelles
-curl -X POST $B/objet/precedent    # vaisselle
-curl -X POST $B/objet/precedent    # boucle : lit
-curl -X POST $B/objet/annonce      # {"texte":"Tâche à faire : Faire son lit"}
+# Gérant : tâches (minutes et points facultatifs) et membres
+curl -X POST $B/foyer/taches -H "X-Membre: $G" -H "$J"   -d '{"predefinieId":"vaisselle","couleur":{"r":0,"g":120,"b":255},"recurrence":{"type":"intervalle","nbJours":1},"minutes":15,"points":10}'
+curl -X PATCH $B/taches/1 -H "X-Membre: $G" -H "$J" -d '{"points":20}'
+curl -X POST $B/foyer/membres -H "X-Membre: $G" -H "$J" -d '{"nom":"Tim"}'    # renvoie le jeton de Tim
+T=<jeton de Tim>
 
-# Scan NFC simulé : Léo valide la vaisselle
-curl -X POST $B/taches/1/valider -H "Content-Type: application/json" -d '{"membreId":2}'
-curl $B/objet/etat                 # v passe à 1, la vaisselle sort de la boucle
+# Objet du foyer
+curl $B/objet/etat -H "X-Membre: $T"
+curl -X POST $B/objet/suivant -H "X-Membre: $T"
+curl -X POST $B/objet/annonce -H "X-Membre: $T"
 
-# Gérant (Claire, id 1) : remettre la vaisselle à faire
-curl -X POST $B/taches/1/remettre -H "Content-Type: application/json" -d '{"membreId":1}'
-curl -X POST $B/taches/1/remettre -H "Content-Type: application/json" -d '{"membreId":2}'   # 403 : Léo n'est pas gérant
+# Tim fait la vaisselle (lui-même), ou le gérant badge pour lui (membreId)
+curl -X POST $B/taches/1/valider -H "X-Membre: $T" -H "$J" -d '{}'
+curl $B/foyer -H "X-Membre: $T"                                   # points de Tim, pas de jetons (il n'est pas gérant)
 
-# Gérant : ajouter une tâche (recurrence optionnelle, voir docs/api.md)
-curl -X POST $B/foyer/taches -H "Content-Type: application/json" \
-  -d '{"predefinieId":"chat","couleur":{"r":255,"g":100,"b":180},"recurrence":{"type":"intervalle","nbJours":2}}'
-curl -X POST $B/foyer/taches -H "Content-Type: application/json" \
-  -d '{"predefinieId":"table","couleur":{"r":0,"g":220,"b":200},"recurrence":{"type":"semaine","jours":[3,6]}}'
-
-# Gérant : retirer une tâche
-curl -X DELETE $B/taches/6 -H "Content-Type: application/json" -d '{"membreId":1}'
-
-# Créer un nouveau foyer (remplace l'actuel, sans tâches)
-curl -X POST $B/foyer -H "Content-Type: application/json" \
-  -d '{"nom":"Coloc","membres":[{"nom":"Sam","role":"gerant"},{"nom":"Alex","role":"acteur"}]}'
+# Gérant : remettre à faire (annule les points), régénérer le QR de Tim, retirer
+curl -X POST $B/taches/1/remettre -H "X-Membre: $G"
+curl -X POST $B/foyer/membres/2/regenerer -H "X-Membre: $G"       # l'ancien jeton de Tim → 401
+curl -X DELETE $B/taches/1 -H "X-Membre: $G"
 
 # Cas d'erreur
-curl -X POST $B/taches/1/valider -H "Content-Type: application/json" -d '{"membreId":2}'   # 409 déjà faite
-curl -X POST $B/taches/99/valider -H "Content-Type: application/json" -d '{"membreId":2}'  # 404
+curl $B/foyer                                                     # 401 sans jeton
+curl -X POST $B/foyer/taches -H "X-Membre: $T" -H "$J" -d '{}'    # 403 : Tim n'est pas gérant
 ```

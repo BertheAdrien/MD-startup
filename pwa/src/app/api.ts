@@ -1,5 +1,6 @@
 // Appels au backend + types du contrat (docs/api.md) + petits utilitaires d'affichage.
 import { environment } from '../environments/environment'
+import { jeton } from './session'
 
 // ---------- types du contrat ----------
 
@@ -10,14 +11,32 @@ export type Recurrence =
   | { type: 'intervalle'; nbJours: number } // tous les N jours
   | { type: 'semaine'; jours: number[] } // 1 = lundi … 7 = dimanche
 
-export type Membre = { id: number; nom: string; role: Role }
-export type TachePredefinie = { id: string; nom: string; couleurSuggeree: Couleur }
+export type Membre = {
+  id: number
+  nom: string
+  role: Role
+  points: number // total des points gagnés
+  minutes: number // total du temps gagné
+  nbTaches: number
+  jeton?: string // présent seulement pour le gérant (QR codes)
+}
+export type TachePredefinie = {
+  id: string
+  nom: string
+  couleurSuggeree: Couleur
+  minutesSuggerees: number
+  pointsSuggeres: number
+}
+/** Réglages d'une tâche choisis par le gérant. */
+export type ReglagesTache = { couleur: Couleur; recurrence: Recurrence; minutes: number | null; points: number }
 export type Tache = {
   id: number
   predefinieId: string
   nom: string
   couleur: Couleur
   recurrence: Recurrence
+  minutes: number | null // temps gagné (facultatif)
+  points: number
   statut: 'a_faire' | 'faite'
   faitePar: number | null
   faiteA: string | null
@@ -36,12 +55,16 @@ export class ErreurApi extends Error {
   }
 }
 
-async function appel<T>(methode: 'GET' | 'POST' | 'DELETE', chemin: string, corps?: unknown): Promise<T> {
+async function appel<T>(methode: 'GET' | 'POST' | 'PATCH' | 'DELETE', chemin: string, corps?: unknown): Promise<T> {
+  const entetes: Record<string, string> = {}
+  if (corps !== undefined) entetes['Content-Type'] = 'application/json'
+  const j = jeton()
+  if (j) entetes['X-Membre'] = j // identifie le membre (et donc son foyer)
   let reponse: Response
   try {
     reponse = await fetch(urlBackend + chemin, {
       method: methode,
-      headers: corps === undefined ? undefined : { 'Content-Type': 'application/json' },
+      headers: entetes,
       body: corps === undefined ? undefined : JSON.stringify(corps),
     })
   } catch {
@@ -52,21 +75,38 @@ async function appel<T>(methode: 'GET' | 'POST' | 'DELETE', chemin: string, corp
   return donnees as T
 }
 
+export type Session = { jeton: string; foyer: Foyer }
+
 export const api = {
   tachesPredefinies: () => appel<TachePredefinie[]>('GET', '/taches-predefinies'),
+  creerFoyer: (nom: string, gerant: string) => appel<Session>('POST', '/foyers', { nom, gerant }),
+  creerFoyerDemo: () => appel<Session>('POST', '/foyers/demo'),
+  moi: () => appel<{ membre: Membre; foyer: Foyer }>('GET', '/moi'),
   foyer: () => appel<Foyer>('GET', '/foyer'),
-  creerFoyer: (nom: string, membres: { nom: string; role: Role }[]) =>
-    appel<Foyer>('POST', '/foyer', { nom, membres }),
-  ajouterTache: (predefinieId: string, couleur: Couleur, recurrence: Recurrence) =>
-    appel<Tache>('POST', '/foyer/taches', { predefinieId, couleur, recurrence }),
+  ajouterMembre: (nom: string) => appel<Membre>('POST', '/foyer/membres', { nom }),
+  regenerer: (membreId: number) => appel<Membre>('POST', `/foyer/membres/${membreId}/regenerer`),
+  supprimerMembre: (membreId: number) => appel<null>('DELETE', `/foyer/membres/${membreId}`),
+  ajouterTache: (predefinieId: string, r: ReglagesTache) => appel<Tache>('POST', '/foyer/taches', { predefinieId, ...r }),
+  modifierTache: (tacheId: number, r: Partial<ReglagesTache>) => appel<Tache>('PATCH', `/taches/${tacheId}`, r),
+  supprimer: (tacheId: number) => appel<null>('DELETE', `/taches/${tacheId}`),
+  /** Sans membreId : c'est le membre connecté qui l'a faite. */
+  valider: (tacheId: number, membreId?: number) => appel<Tache>('POST', `/taches/${tacheId}/valider`, { membreId }),
+  remettre: (tacheId: number) => appel<Tache>('POST', `/taches/${tacheId}/remettre`),
   etatObjet: () => appel<EtatObjet>('GET', '/objet/etat'),
   suivant: () => appel<EtatObjet>('POST', '/objet/suivant'),
   precedent: () => appel<EtatObjet>('POST', '/objet/precedent'),
   annonce: () => appel<{ texte: string }>('POST', '/objet/annonce'),
-  valider: (tacheId: number, membreId: number) => appel<Tache>('POST', `/taches/${tacheId}/valider`, { membreId }),
-  remettre: (tacheId: number, membreId: number) => appel<Tache>('POST', `/taches/${tacheId}/remettre`, { membreId }),
-  supprimer: (tacheId: number, membreId: number) => appel<null>('DELETE', `/taches/${tacheId}`, { membreId }),
-  reset: () => appel<Foyer>('POST', '/reset'),
+}
+
+/** Lien contenu dans le QR code d'un membre. Le jeton est après le # : il n'est pas envoyé au serveur web. */
+export const lienInvitation = (j: string) => `${location.origin}/app/rejoindre#${j}`
+
+/** « 1 h 15 », « 25 min » */
+export function duree(minutes: number): string {
+  if (minutes < 60) return `${minutes} min`
+  const h = Math.floor(minutes / 60)
+  const m = minutes % 60
+  return m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, '0')}`
 }
 
 export function messageErreur(e: unknown): string {

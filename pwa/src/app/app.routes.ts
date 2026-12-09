@@ -1,15 +1,22 @@
 import { Routes } from '@angular/router'
+import { MARQUE } from './marque'
 import { Accueil } from './pages/accueil'
 import { CreerFoyer } from './pages/creer-foyer'
+import { Design } from './pages/design'
 import { Gerant } from './pages/gerant'
+import { Rejoindre } from './pages/rejoindre'
 import { Taches } from './pages/taches'
 
+// L'application est sous /app : la racine accueillera la landing page (en attendant, elle redirige vers /app).
 export const routes: Routes = [
-  { path: '', component: Accueil, title: 'Tâches maison' },
-  { path: 'foyer/nouveau', component: CreerFoyer, title: 'Nouveau foyer' },
-  { path: 'gerant', component: Gerant, title: 'Gérant' },
-  { path: 'taches', component: Taches, title: 'Tâches du jour' },
+  { path: '', pathMatch: 'full', redirectTo: 'app' },
+  { path: 'app', component: Accueil, title: MARQUE.nom },
+  { path: 'app/nouveau', component: CreerFoyer, title: 'Nouveau foyer' },
+  { path: 'app/rejoindre', component: Rejoindre, title: 'Rejoindre le foyer' },
+  { path: 'app/gerant', component: Gerant, title: 'Gérant' },
+  { path: 'app/taches', component: Taches, title: 'Tâches du jour' },
   // Chargé à la demande : Three.js n'alourdit pas le reste de l'app
-  { path: 'objet', loadComponent: () => import('./pages/simulateur').then((m) => m.Simulateur), title: 'Objet' },
-  { path: '**', redirectTo: '' },
+  { path: 'app/objet', loadComponent: () => import('./pages/simulateur').then((m) => m.Simulateur), title: 'Objet' },
+  { path: 'design', component: Design, title: 'Design' },
+  { path: '**', redirectTo: 'app' },
 ]
