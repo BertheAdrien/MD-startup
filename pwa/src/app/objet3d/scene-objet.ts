@@ -1,6 +1,7 @@
 // Rendu 3D de l'objet (Three.js), d'après le croquis : un bloc en haut, la bande lumineuse au milieu, un socle.
-// Objet en chêne clair, posé sur un buffet en noyer contre un mur, avec un peu de déco autour.
-// Dessus : boutons ◀ 🔊 ▶ et lecteur NFC. Sur la table : une carte NFC par membre.
+// Ambiance : une table en bois, le soir. La lumière de l'objet est la vraie source de la scène : elle teinte la table,
+// respire doucement, et l'objet sautille de joie quand une tâche est validée (anneau vert sur la table).
+// Dessus : boutons ◀ 🔊 ▶ et lecteur NFC. Sur la table : une carte NFC par membre, et une tasse de thé qui fume.
 // Aucune logique métier ici : la scène affiche une couleur et remonte les clics via `actions`.
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
@@ -39,6 +40,9 @@ const COULEURS_CARTES = ['#2f6fed', '#e8590c', '#7b2ff7', '#0ca678', '#d6336c', 
 
 type Tween = { debut: number; duree: number; maj: (t: number) => void; fin: () => void }
 
+const DUREE_FLASH = 1200
+const mouvementReduit = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
 export class SceneObjet {
   private renderer: THREE.WebGLRenderer
   private composer: EffectComposer
@@ -52,12 +56,23 @@ export class SceneObjet {
   private animation = 0
   private tweens: Tween[] = []
 
-  // LED
-  private matBande: THREE.MeshStandardMaterial
-  private lumiere: THREE.PointLight
+  /** Tout ce qui est posé sur la table (table comprise) : se balance doucement quand on ne touche à rien. */
+  private monde = new THREE.Group()
+  /** L'objet lui-même : sautille à la validation. */
+  private objet = new THREE.Group()
+
+  // LED et ses effets
+  private matBande!: THREE.MeshStandardMaterial
+  private lumiere!: THREE.PointLight
+  private halo!: THREE.Sprite
+  private flaque!: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>
+  private anneau!: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>
+  private matLecteur!: THREE.MeshStandardMaterial
+  private vapeur: THREE.Sprite[] = []
   private couleurActuelle = new THREE.Color(0, 0, 0)
   private couleurCible = new THREE.Color(0, 0, 0)
-  private flashJusqua = 0
+  private flashDebut = -Infinity
+  private derniereInteraction = 0
 
   // Éléments cliquables
   private boutons: { mesh: THREE.Mesh; action: () => void }[] = []
@@ -77,27 +92,27 @@ export class SceneObjet {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap
     conteneur.appendChild(this.renderer.domElement)
 
-    this.camera.position.set(0, 5.4, 11.5)
+    this.camera.position.set(0, 4.6, 11.5)
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement)
-    this.controls.target.set(0, 1.7, 0.6)
+    this.controls.target.set(0, 1.5, 0.6)
     this.controls.enableDamping = true
     this.controls.enablePan = false
     this.controls.minDistance = 5
     this.controls.maxDistance = 16
     this.controls.maxPolarAngle = Math.PI * 0.47 // pas sous le plateau
-    this.controls.minAzimuthAngle = -1.0 // pas derrière le mur
-    this.controls.maxAzimuthAngle = 1.0
+    this.controls.minAzimuthAngle = -1.2
+    this.controls.maxAzimuthAngle = 1.2
 
     this.composer = new EffectComposer(this.renderer)
     this.composer.addPass(new RenderPass(this.scene, this.camera))
-    this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.45, 0.4, 1.0))
+    this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.6, 0.5, 0.9))
     this.composer.addPass(new OutputPass())
 
+    this.scene.add(this.monde)
+    this.monde.add(this.objet)
     this.construireDecor()
     this.construireObjet()
-    this.matBande = (this.scene.getObjectByName('bande') as THREE.Mesh).material as THREE.MeshStandardMaterial
-    this.lumiere = this.scene.getObjectByName('lumiere-led') as THREE.PointLight
 
     this.renderer.domElement.addEventListener('pointerdown', this.surPointerDown)
     this.renderer.domElement.addEventListener('pointerup', this.surPointerUp)
@@ -119,7 +134,7 @@ export class SceneObjet {
 
   /** Flash vert de validation. */
   flash() {
-    this.flashJusqua = performance.now() + 1200
+    this.flashDebut = performance.now()
   }
 
   /** (Re)crée les cartes NFC si la liste des membres a changé. */
@@ -127,7 +142,7 @@ export class SceneObjet {
     const cle = membres.map((m) => `${m.id}:${m.nom}:${m.role}`).join('|')
     if (cle === this.cleCartes || this.scanEnCours) return
     this.cleCartes = cle
-    for (const c of this.cartes) this.scene.remove(c.groupe)
+    for (const c of this.cartes) this.monde.remove(c.groupe)
     this.cartes = []
 
     // Une rangée de cartes devant l'objet, légèrement en éventail
@@ -139,7 +154,7 @@ export class SceneObjet {
       const groupe = this.creerCarte(m, COULEURS_CARTES[i % COULEURS_CARTES.length])
       groupe.position.copy(repos)
       groupe.rotation.y = (i - (n - 1) / 2) * -0.08
-      this.scene.add(groupe)
+      this.monde.add(groupe)
       this.cartes.push({ groupe, membreId: m.id, repos })
     })
   }
@@ -169,161 +184,173 @@ export class SceneObjet {
   // ---------- construction ----------
 
   private construireDecor() {
-    // Ambiance intérieure en fin de journée : reflets doux + lumière chaude venant d'une fenêtre à gauche
+    // Le soir : peu de lumière ambiante, une lampe chaude hors champ à gauche ; le fond se perd dans la pénombre
     const pmrem = new THREE.PMREMGenerator(this.renderer)
     this.envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
     pmrem.dispose()
     this.scene.environment = this.envMap
-    this.scene.environmentIntensity = 0.3
+    this.scene.environmentIntensity = 0.12
     // Fond de scène = token --couleur-scene du thème (theme.css)
-    this.scene.background = new THREE.Color(couleurTheme(this.conteneur, '--couleur-scene', '#2a2420'))
-    this.scene.add(new THREE.HemisphereLight('#ffe9cf', '#3a2a1f', 0.35))
+    const fond = new THREE.Color(couleurTheme(this.conteneur, '--couleur-scene', '#2a2420'))
+    this.scene.background = fond
+    this.scene.fog = new THREE.Fog(fond, 11, 19)
+    this.scene.add(new THREE.HemisphereLight('#ffe2c2', '#1a120c', 0.3))
 
-    const fenetre = new THREE.DirectionalLight('#ffd6a0', 2.2)
-    fenetre.position.set(-7, 10, 7)
-    fenetre.castShadow = true
-    fenetre.shadow.mapSize.set(2048, 2048)
-    fenetre.shadow.camera.left = -9
-    fenetre.shadow.camera.right = 9
-    fenetre.shadow.camera.top = 9
-    fenetre.shadow.camera.bottom = -9
-    fenetre.shadow.bias = -0.0005
-    fenetre.shadow.radius = 5
-    this.scene.add(fenetre)
+    const lampe = new THREE.DirectionalLight('#ffcf9a', 1.1)
+    lampe.position.set(-7, 9, 5)
+    lampe.castShadow = true
+    lampe.shadow.mapSize.set(2048, 2048)
+    for (const cote of ['left', 'bottom'] as const) lampe.shadow.camera[cote] = -8
+    for (const cote of ['right', 'top'] as const) lampe.shadow.camera[cote] = 8
+    lampe.shadow.bias = -0.0005
+    lampe.shadow.radius = 6
+    this.scene.add(lampe)
 
-    const ajouter = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number) => {
-      const m = new THREE.Mesh(geo, mat)
-      m.position.set(x, y, z)
-      m.castShadow = true
-      m.receiveShadow = true
-      this.scene.add(m)
-      return m
-    }
-
-    // Mur peint
-    const mur = ajouter(
-      new THREE.PlaneGeometry(40, 20),
-      new THREE.MeshStandardMaterial({ map: textureMur(), roughness: 0.95 }),
-      0,
-      4,
-      -3.2,
+    // Table ronde en noyer huilé (ses bords se fondent dans la pénombre)
+    const table = new THREE.Mesh(
+      new THREE.CylinderGeometry(16, 16, 0.4, 128),
+      new THREE.MeshStandardMaterial({ map: textureBois('#5a3a26', '#3a2416', 7), roughness: 0.55 }),
     )
-    mur.castShadow = false
+    table.position.y = -0.2
+    table.receiveShadow = true
+    this.monde.add(table)
 
-    // Buffet en noyer : plateau, caisson, tiroirs et poignées laiton
-    const noyer = new THREE.MeshStandardMaterial({ map: textureBois('#6a4530', '#3e2618', 3), roughness: 0.75 })
-    const noyerFonce = new THREE.MeshStandardMaterial({ map: textureBois('#553624', '#33200f', 2), roughness: 0.55 })
-    const laiton = new THREE.MeshStandardMaterial({ color: '#c9a45c', metalness: 0.9, roughness: 0.3 })
-    ajouter(new RoundedBoxGeometry(14, 0.36, 6, 3, 0.08), noyer, 0, -0.18, -0.15)
-    ajouter(new THREE.BoxGeometry(13.4, 6, 5.4), noyerFonce, 0, -3.36, -0.3)
-    for (const x of [-4.45, 0, 4.45]) {
-      ajouter(new RoundedBoxGeometry(4.3, 1.7, 0.12, 2, 0.04), noyer, x, -1.35, 2.42)
-      const poignee = ajouter(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 12), laiton, x, -0.85, 2.56)
-      poignee.rotation.z = Math.PI / 2
-    }
-
-    // Plante dans un pot en terre cuite (à gauche)
-    const terreCuite = new THREE.MeshStandardMaterial({ color: '#b5653f', roughness: 0.85 })
-    ajouter(new THREE.CylinderGeometry(0.62, 0.46, 1.05, 32), terreCuite, -4.6, 0.525, -1.1)
-    const terre = ajouter(
-      new THREE.CircleGeometry(0.58, 32),
-      new THREE.MeshStandardMaterial({ color: '#3a2a1e', roughness: 1 }),
-      -4.6,
-      1.0,
-      -1.1,
+    // Flaque de lumière : la couleur de la tâche se pose sur la table
+    this.flaque = new THREE.Mesh(
+      new THREE.PlaneGeometry(12, 12),
+      new THREE.MeshBasicMaterial({
+        map: textureRadiale([[0, 'rgba(255,255,255,1)'], [0.3, 'rgba(255,255,255,0.35)'], [1, 'rgba(255,255,255,0)']]),
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        opacity: 0,
+      }),
     )
-    terre.rotation.x = -Math.PI / 2
-    const feuillage = new THREE.MeshStandardMaterial({ color: '#4c7a46', roughness: 0.6, side: THREE.DoubleSide })
-    for (let i = 0; i < 11; i++) {
-      const pivot = new THREE.Group()
-      pivot.position.set(-4.6, 1.0, -1.1)
-      pivot.rotation.set(0, (i / 11) * Math.PI * 2 + i * 0.4, 0.25 + (i % 3) * 0.22)
-      const feuille = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), feuillage)
-      feuille.scale.set(0.24, 0.95 + (i % 4) * 0.15, 0.05)
-      feuille.position.y = feuille.scale.y * 0.95
-      feuille.castShadow = true
-      pivot.add(feuille)
-      this.scene.add(pivot)
-    }
+    this.flaque.rotation.x = -Math.PI / 2
+    this.flaque.position.y = 0.005
+    this.monde.add(this.flaque)
 
-    // Pile de livres et petit vase (à droite)
-    const livres: [number, number, number, string, number][] = [
-      [1.9, 0.3, 1.4, '#2f4858', 0.12],
-      [1.7, 0.26, 1.3, '#c8a96a', -0.08],
-      [1.8, 0.28, 1.3, '#8c3b2e', 0.2],
-    ]
-    let y = 0
-    for (const [l, h, p, couleur, rot] of livres) {
-      const livre = ajouter(
-        new RoundedBoxGeometry(l, h, p, 2, 0.03),
-        new THREE.MeshStandardMaterial({ color: couleur, roughness: 0.7 }),
-        4.4,
-        y + h / 2,
-        -1.0,
+    // Ombre de contact douce sous l'objet
+    const ombre = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.2, 4.2),
+      new THREE.MeshBasicMaterial({
+        map: textureRadiale([[0, 'rgba(0,0,0,0.6)'], [0.55, 'rgba(0,0,0,0.2)'], [1, 'rgba(0,0,0,0)']]),
+        transparent: true,
+        depthWrite: false,
+      }),
+    )
+    ombre.rotation.x = -Math.PI / 2
+    ombre.position.y = 0.01
+    this.monde.add(ombre)
+
+    // Anneau de validation : s'étend sur la table quand une tâche est faite
+    this.anneau = new THREE.Mesh(
+      new THREE.RingGeometry(1, 1.07, 96),
+      new THREE.MeshBasicMaterial({
+        color: VERT,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
+    )
+    this.anneau.rotation.x = -Math.PI / 2
+    this.anneau.position.y = 0.02
+    this.monde.add(this.anneau)
+
+    // Une tasse de thé qui fume, à gauche : quelqu'un vit ici
+    const faience = new THREE.MeshStandardMaterial({ color: '#e9e1d4', roughness: 0.35 })
+    const profil = [
+      [0, 0], [0.5, 0], [0.56, 0.06], [0.6, 0.9], [0.62, 1.0], [0.56, 1.0], [0.53, 0.12], [0, 0.12],
+    ].map(([x, y]) => new THREE.Vector2(x, y))
+    const tasse = new THREE.Group()
+    const corps = new THREE.Mesh(new THREE.LatheGeometry(profil, 48), faience)
+    const anse = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.06, 12, 32, Math.PI * 1.3), faience)
+    anse.position.set(0.62, 0.52, 0)
+    anse.rotation.z = -Math.PI * 0.65
+    const the = new THREE.Mesh(
+      new THREE.CircleGeometry(0.53, 32),
+      new THREE.MeshStandardMaterial({ color: '#6b3a17', roughness: 0.15 }),
+    )
+    the.rotation.x = -Math.PI / 2
+    the.position.y = 0.82
+    tasse.add(corps, anse, the)
+    for (const m of [corps, anse]) m.castShadow = m.receiveShadow = true
+    tasse.position.set(-3.7, 0, -0.6)
+    tasse.rotation.y = 0.5
+    this.monde.add(tasse)
+
+    const textureVapeur = textureRadiale([[0, 'rgba(255,255,255,0.5)'], [1, 'rgba(255,255,255,0)']])
+    for (let i = 0; i < 10; i++) {
+      const volute = new THREE.Sprite(
+        new THREE.SpriteMaterial({ map: textureVapeur, transparent: true, depthWrite: false, opacity: 0 }),
       )
-      livre.rotation.y = rot
-      y += h
+      volute.userData['phase'] = i / 10
+      volute.position.set(-3.7, 1, -0.6)
+      this.vapeur.push(volute)
+      this.monde.add(volute)
     }
-    ajouter(
-      new THREE.SphereGeometry(0.42, 32, 20),
-      new THREE.MeshStandardMaterial({ color: '#ece6dc', roughness: 0.75 }),
-      4.4,
-      y + 0.38,
-      -1.0,
-    )
-    const tige = ajouter(
-      new THREE.CylinderGeometry(0.015, 0.015, 1.4, 6),
-      new THREE.MeshStandardMaterial({ color: '#a88b5e', roughness: 0.8 }),
-      4.48,
-      y + 1.25,
-      -1.0,
-    )
-    tige.rotation.z = -0.15
 
-    // Cadre au mur
-    const chene = new THREE.MeshStandardMaterial({ map: textureBois('#d4b48a', '#a9824f', 1), roughness: 0.5 })
-    ajouter(new THREE.BoxGeometry(2.9, 2.05, 0.1), chene, 3.4, 3.9, -3.14)
-    const affiche = ajouter(
-      new THREE.PlaneGeometry(2.55, 1.7),
-      new THREE.MeshStandardMaterial({ map: textureTableau(), roughness: 0.9 }),
-      3.4,
-      3.9,
-      -3.085,
+    // Un carnet et son crayon, à droite
+    const carnet = new THREE.Mesh(
+      new RoundedBoxGeometry(1.5, 0.14, 2.0, 2, 0.05),
+      new THREE.MeshStandardMaterial({ color: '#8c3b2e', roughness: 0.8 }),
     )
-    affiche.castShadow = false
+    carnet.position.set(3.9, 0.07, -0.3)
+    carnet.rotation.y = -0.35
+    const crayon = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.045, 0.045, 1.7, 6),
+      new THREE.MeshStandardMaterial({ color: '#e0b43a', roughness: 0.6 }),
+    )
+    crayon.rotation.set(Math.PI / 2, 0, 0.9)
+    crayon.position.set(3.7, 0.2, -0.2)
+    for (const m of [carnet, crayon]) m.castShadow = m.receiveShadow = true
+    this.monde.add(carnet, crayon)
   }
 
   private construireObjet() {
-    const blanc = new THREE.MeshStandardMaterial({ map: textureBois('#d8b98d', '#b08757', 1), roughness: 0.42 })
+    const chene = new THREE.MeshStandardMaterial({ map: textureBois('#dcbf94', '#c29c6c', 1), roughness: 0.48 })
 
-    const bloc = (l: number, h: number, y: number, mat: THREE.Material, nom?: string) => {
-      const m = new THREE.Mesh(new RoundedBoxGeometry(l, h, l, 4, 0.12), mat)
+    const bloc = (l: number, h: number, y: number, mat: THREE.Material, arrondi = 0.2) => {
+      const m = new THREE.Mesh(new RoundedBoxGeometry(l, h, l, 5, arrondi), mat)
       m.position.y = y + h / 2
       m.castShadow = true
       m.receiveShadow = true
-      if (nom) m.name = nom
-      this.scene.add(m)
+      this.objet.add(m)
       return m
     }
 
-    bloc(SOCLE.l, SOCLE.h, 0, blanc)
-    bloc(HAUT.l, HAUT.h, Y_HAUT, blanc)
+    bloc(SOCLE.l, SOCLE.h, 0, chene)
+    bloc(HAUT.l, HAUT.h, Y_HAUT, chene, 0.24)
 
-    // Bande lumineuse : diffuseur opalin, sa couleur émise suit la LED
-    const bande = bloc(
-      BANDE.l,
-      BANDE.h,
-      Y_BANDE,
-      new THREE.MeshStandardMaterial({ color: '#5e5a55', roughness: 0.6, emissive: 0x000000, emissiveIntensity: 2.0 }),
-      'bande',
+    // Bande lumineuse : verre dépoli laiteux, sa couleur émise suit la LED
+    this.matBande = new THREE.MeshStandardMaterial({
+      color: '#d9d3ca',
+      roughness: 0.3,
+      emissive: 0x000000,
+      emissiveIntensity: 2.2,
+    })
+    bloc(BANDE.l, BANDE.h, Y_BANDE, this.matBande, 0.16).castShadow = false
+
+    // Lumière au cœur de la bande : c'est elle qui éclaire la table et le dessous du bloc
+    this.lumiere = new THREE.PointLight(0x000000, 0, 10, 1.6)
+    this.lumiere.position.set(0, Y_BANDE + BANDE.h / 2, 0)
+    this.objet.add(this.lumiere)
+
+    // Halo autour de la bande
+    this.halo = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: textureRadiale([[0, 'rgba(255,255,255,0.7)'], [0.35, 'rgba(255,255,255,0.18)'], [1, 'rgba(255,255,255,0)']]),
+        blending: THREE.AdditiveBlending,
+        transparent: true,
+        depthWrite: false,
+        opacity: 0,
+      }),
     )
-    bande.castShadow = false
-
-    // Lumière ponctuelle au cœur de la bande : éclaire la table et le dessous du bloc
-    const lumiere = new THREE.PointLight(0x000000, 0, 5, 2)
-    lumiere.name = 'lumiere-led'
-    lumiere.position.set(0, Y_BANDE + BANDE.h / 2, 0)
-    this.scene.add(lumiere)
+    this.halo.scale.set(5.5, 3.2, 1)
+    this.halo.position.set(0, Y_BANDE + BANDE.h / 2, 0)
+    this.objet.add(this.halo)
 
     // Boutons sur le dessus, côté façade
     const boutons: [number, 'precedent' | 'annoncer' | 'suivant'][] = [
@@ -338,18 +365,22 @@ export class SceneObjet {
       mesh.position.set(x, Y_DESSUS + 0.04, 0.72)
       mesh.rotation.y = Math.PI / 2 // oriente le dessin du dessus face à l'utilisateur
       mesh.castShadow = true
-      this.scene.add(mesh)
+      this.objet.add(mesh)
       this.boutons.push({ mesh, action: () => this.actions[action]() })
     }
 
-    // Lecteur NFC : zone marquée sur le dessus
-    const lecteur = new THREE.Mesh(
-      new THREE.CircleGeometry(0.62, 48),
-      new THREE.MeshStandardMaterial({ map: textureNfc(), transparent: true, roughness: 0.6 }),
-    )
+    // Lecteur NFC : zone marquée sur le dessus, qui luit doucement quand une tâche attend
+    this.matLecteur = new THREE.MeshStandardMaterial({
+      map: textureNfc(),
+      transparent: true,
+      roughness: 0.6,
+      emissive: 0x000000,
+      emissiveIntensity: 1,
+    })
+    const lecteur = new THREE.Mesh(new THREE.CircleGeometry(0.62, 48), this.matLecteur)
     lecteur.rotation.x = -Math.PI / 2
     lecteur.position.copy(NFC).add(new THREE.Vector3(0, 0.003, 0))
-    this.scene.add(lecteur)
+    this.objet.add(lecteur)
   }
 
   private creerCarte(m: CarteMembre, couleur: string): THREE.Group {
@@ -387,13 +418,60 @@ export class SceneObjet {
       return t < 1
     })
 
+    const t = maintenant / 1000
+    const calme = mouvementReduit()
+
     // Fondu de couleur de la LED (+ flash vert)
-    const cible = maintenant < this.flashJusqua ? VERT : this.couleurCible
+    const depuisFlash = maintenant - this.flashDebut
+    const enFlash = depuisFlash < DUREE_FLASH
+    const cible = enFlash ? VERT : this.couleurCible
     this.couleurActuelle.lerp(cible, 1 - Math.exp(-dt * 7))
-    this.matBande.emissive.copy(this.couleurActuelle)
-    this.lumiere.color.copy(this.couleurActuelle)
-    const intensite = this.couleurActuelle.r + this.couleurActuelle.g + this.couleurActuelle.b
-    this.lumiere.intensity = Math.min(intensite, 1) * 5
+    const c = this.couleurActuelle
+    const allumee = Math.min(c.r + c.g + c.b, 1) // 0 = éteinte
+
+    // Respiration lente de la lumière (comme une veilleuse vivante)
+    const souffle = calme ? 1 : 0.86 + 0.14 * Math.sin(t * 1.5)
+    this.matBande.emissive.copy(c)
+    this.matBande.emissiveIntensity = 2.2 * souffle
+    this.lumiere.color.copy(c)
+    this.lumiere.intensity = allumee * 14 * souffle
+    this.halo.material.color.copy(c)
+    this.halo.material.opacity = allumee * 0.8 * souffle
+    this.flaque.material.color.copy(c)
+    this.flaque.material.opacity = allumee * 0.75 * souffle
+    this.matLecteur.emissive.copy(c).multiplyScalar(allumee * (0.12 + 0.08 * Math.sin(t * 3)))
+
+    // Validation : l'objet sautille (petit écrasement à l'atterrissage) et un anneau vert s'étend sur la table
+    if (enFlash && !calme) {
+      const p = depuisFlash / DUREE_FLASH
+      const saut = p < 0.35 ? Math.sin((p / 0.35) * Math.PI) : 0
+      const rebond = p >= 0.35 && p < 0.6 ? Math.sin(((p - 0.35) / 0.25) * Math.PI) * 0.25 : 0
+      this.objet.position.y = (saut + rebond) * 0.45
+      const ecrase = p >= 0.33 && p < 0.45 ? Math.sin(((p - 0.33) / 0.12) * Math.PI) * 0.07 : 0
+      this.objet.scale.set(1 + ecrase, 1 - ecrase, 1 + ecrase)
+      const r = 1.6 + p * 5
+      this.anneau.scale.set(r, r, 1)
+      this.anneau.material.opacity = (1 - p) * 0.85
+    } else {
+      this.objet.position.y = 0
+      this.objet.scale.set(1, 1, 1)
+      this.anneau.material.opacity = 0
+    }
+
+    // Vapeur du thé : des volutes montent et s'effacent
+    for (const v of this.vapeur) {
+      const p = (t * 0.18 + v.userData['phase']) % 1
+      v.position.y = 1 + p * 1.8
+      v.position.x = -3.7 + Math.sin(t * 0.9 + v.userData['phase'] * 6) * 0.12 * p
+      const taille = 0.25 + p * 0.55
+      v.scale.set(taille, taille, 1)
+      v.material.opacity = calme ? 0 : Math.sin(p * Math.PI) * 0.07
+    }
+
+    // Quand on ne touche à rien, la scène se balance lentement pour montrer l'objet sous plusieurs angles
+    const auRepos = !calme && !this.scanEnCours && maintenant - this.derniereInteraction > 4000
+    const angle = auRepos ? Math.sin(t * 0.25) * 0.3 : this.monde.rotation.y
+    this.monde.rotation.y += (angle - this.monde.rotation.y) * (1 - Math.exp(-dt * 1.5))
 
     this.controls.update()
     this.composer.render()
@@ -417,6 +495,7 @@ export class SceneObjet {
 
   private surPointerDown = (e: PointerEvent) => {
     this.depart = { x: e.clientX, y: e.clientY }
+    this.derniereInteraction = performance.now()
   }
 
   /** Un clic = pointeur relâché sans avoir bougé (sinon c'est une rotation de la caméra). */
@@ -452,6 +531,7 @@ export class SceneObjet {
   }
 
   private enfoncer(mesh: THREE.Object3D) {
+    this.derniereInteraction = performance.now()
     const y = Y_DESSUS + 0.04
     this.tween(140, (t) => (mesh.position.y = y - 0.05 * Math.sin(t * Math.PI)))
   }
@@ -644,39 +724,12 @@ function textureBois(clair: string, fonce: string, rep: number) {
   return t
 }
 
-/** Peinture mate vert sauge, légèrement irrégulière. */
-function textureMur() {
+/** Dégradé circulaire (lumière, ombre, vapeur) : `arrets` = [position 0..1, couleur]. */
+function textureRadiale(arrets: [number, string][]) {
   const [c, ctx] = canvas(256, 256)
-  ctx.fillStyle = '#4e6658'
+  const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 128)
+  for (const [pos, couleur] of arrets) g.addColorStop(pos, couleur)
+  ctx.fillStyle = g
   ctx.fillRect(0, 0, 256, 256)
-  for (let i = 0; i < 2500; i++) {
-    ctx.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.035)'
-    ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2)
-  }
-  const t = texture(c)
-  t.wrapS = t.wrapT = THREE.RepeatWrapping
-  t.repeat.set(8, 4)
-  return t
-}
-
-/** Petite affiche abstraite pour le cadre. */
-function textureTableau() {
-  const [c, ctx] = canvas(480, 320)
-  ctx.fillStyle = '#efe6d8'
-  ctx.fillRect(0, 0, 480, 320)
-  ctx.fillStyle = '#d9822b'
-  ctx.beginPath()
-  ctx.arc(190, 170, 92, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.fillStyle = '#2f4858'
-  ctx.beginPath()
-  ctx.arc(300, 210, 70, Math.PI, 0)
-  ctx.fill()
-  ctx.strokeStyle = '#8c3b2e'
-  ctx.lineWidth = 6
-  ctx.beginPath()
-  ctx.moveTo(70, 262)
-  ctx.lineTo(410, 262)
-  ctx.stroke()
   return texture(c)
 }
