@@ -1,7 +1,7 @@
 // Rendu 3D de l'objet (Three.js), façon photo produit en studio : fond uni sans horizon, éclairage doux.
 // L'objet : un socle en chêne, un anneau lumineux en verre dépoli (la couleur de la tâche), un corps en céramique
 // mate. Dessus : boutons tactiles ◀ 🔊 ▶ et lecteur NFC. Devant : une carte NFC par membre.
-// Rien ne bouge tout seul : seuls la couleur, le flash de validation et la carte que l'on pose s'animent.
+// Pas de bloom : la lueur est un halo de la couleur de la tâche. Rien ne bouge tout seul : seuls la couleur, le flash de validation et la carte que l'on pose s'animent.
 // Aucune logique métier ici : la scène affiche une couleur et remonte les clics via `actions`.
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
@@ -10,7 +10,6 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 
 export type ActionsObjet = {
   precedent: () => void
@@ -59,6 +58,7 @@ export class SceneObjet {
   private matAnneau!: THREE.MeshPhysicalMaterial
   private lumiere!: THREE.PointLight
   private flaque!: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>
+  private halo!: THREE.Sprite
   private couleurActuelle = new THREE.Color(0, 0, 0)
   private couleurCible = new THREE.Color(0, 0, 0)
   private flashJusqua = 0
@@ -95,7 +95,6 @@ export class SceneObjet {
 
     this.composer = new EffectComposer(this.renderer)
     this.composer.addPass(new RenderPass(this.scene, this.camera))
-    this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.5, 1.2)) // seul l'anneau allumé dépasse le seuil
     this.composer.addPass(new OutputPass())
 
     this.construireStudio()
@@ -271,11 +270,12 @@ export class SceneObjet {
     )
 
     // Anneau lumineux : verre dépoli laiteux, légèrement en retrait ; sa lumière émise suit la LED
+    // Couleur de base sombre : éteint, l'anneau est gris fumé ; allumé, on ne voit que la couleur de la tâche
     this.matAnneau = new THREE.MeshPhysicalMaterial({
-      color: '#f4f1ec',
+      color: '#2b2927',
       roughness: 0.35,
       emissive: 0x000000,
-      emissiveIntensity: 2.4,
+      emissiveIntensity: 1.5,
     })
     const anneau = tourner(
       [
@@ -292,14 +292,26 @@ export class SceneObjet {
     this.lumiere.position.set(0, SOCLE_H + ANNEAU_H / 2, 0)
     this.scene.add(this.lumiere)
 
+    // Lueur autour de l'anneau, de la couleur de la tâche uniquement (pas de bloom : il blanchissait la céramique)
+    this.halo = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: textureRadiale([[0, 'rgba(255,255,255,0.6)'], [0.4, 'rgba(255,255,255,0.18)'], [1, 'rgba(255,255,255,0)']]),
+        blending: THREE.AdditiveBlending,
+        transparent: true,
+        depthWrite: false,
+        opacity: 0,
+      }),
+    )
+    this.halo.scale.set(4.6, 1.3, 1)
+    this.halo.position.set(0, SOCLE_H + ANNEAU_H / 2, 0.2)
+    this.scene.add(this.halo)
+
     // Corps en céramique mate : cylindre aux épaules arrondies, dessus plat
     const ceramique = new THREE.MeshPhysicalMaterial({
       color: CERAMIQUE,
       roughness: 0.62,
       clearcoat: 0.15,
       clearcoatRoughness: 0.5,
-      sheen: 0.3,
-      sheenColor: new THREE.Color('#ffffff'),
     })
     const epaule = 0.42
     const profilCorps: [number, number][] = [
@@ -383,6 +395,8 @@ export class SceneObjet {
     this.lumiere.intensity = allumee * 6
     this.flaque.material.color.copy(c)
     this.flaque.material.opacity = allumee * 0.4
+    this.halo.material.color.copy(c)
+    this.halo.material.opacity = allumee * 0.7
 
     this.controls.update()
     this.composer.render()
