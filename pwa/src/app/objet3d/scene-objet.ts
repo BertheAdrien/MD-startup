@@ -58,7 +58,7 @@ export class SceneObjet {
   private matAnneau!: THREE.MeshPhysicalMaterial
   private lumiere!: THREE.PointLight
   private flaque!: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>
-  private halo!: THREE.Sprite
+  private lueur!: THREE.Mesh<THREE.CylinderGeometry, THREE.MeshBasicMaterial>
   private couleurActuelle = new THREE.Color(0, 0, 0)
   private couleurCible = new THREE.Color(0, 0, 0)
   private flashJusqua = 0
@@ -76,8 +76,9 @@ export class SceneObjet {
   ) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true })
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping
-    this.renderer.toneMappingExposure = 0.85
+    // Neutre plutôt qu'ACES : les couleurs de la LED restent vives au lieu de tirer vers le blanc
+    this.renderer.toneMapping = THREE.NeutralToneMapping
+    this.renderer.toneMappingExposure = 0.8
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap
     conteneur.appendChild(this.renderer.domElement)
@@ -275,7 +276,7 @@ export class SceneObjet {
       color: '#2b2927',
       roughness: 0.35,
       emissive: 0x000000,
-      emissiveIntensity: 1.5,
+      emissiveIntensity: 2.2,
     })
     const anneau = tourner(
       [
@@ -292,19 +293,21 @@ export class SceneObjet {
     this.lumiere.position.set(0, SOCLE_H + ANNEAU_H / 2, 0)
     this.scene.add(this.lumiere)
 
-    // Lueur autour de l'anneau, de la couleur de la tâche uniquement (pas de bloom : il blanchissait la céramique)
-    this.halo = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: textureRadiale([[0, 'rgba(255,255,255,0.6)'], [0.4, 'rgba(255,255,255,0.18)'], [1, 'rgba(255,255,255,0)']]),
-        blending: THREE.AdditiveBlending,
+    // Lueur dans la rainure de l'anneau, de la couleur de la tâche uniquement. Elle reste à l'intérieur de la
+    // silhouette de l'objet : un halo plus large dessinait des lignes sur les bords.
+    this.lueur = new THREE.Mesh(
+      new THREE.CylinderGeometry(RAYON - 0.02, RAYON - 0.02, ANNEAU_H + 0.06, 128, 1, true),
+      new THREE.MeshBasicMaterial({
+        map: textureLueur(),
         transparent: true,
+        blending: THREE.AdditiveBlending,
         depthWrite: false,
+        side: THREE.FrontSide,
         opacity: 0,
       }),
     )
-    this.halo.scale.set(4.6, 1.3, 1)
-    this.halo.position.set(0, SOCLE_H + ANNEAU_H / 2, 0.2)
-    this.scene.add(this.halo)
+    this.lueur.position.y = SOCLE_H + ANNEAU_H / 2
+    this.scene.add(this.lueur)
 
     // Corps en céramique mate : cylindre aux épaules arrondies, dessus plat
     const ceramique = new THREE.MeshPhysicalMaterial({
@@ -392,11 +395,11 @@ export class SceneObjet {
     const allumee = Math.min(c.r + c.g + c.b, 1) // 0 = éteinte
     this.matAnneau.emissive.copy(c)
     this.lumiere.color.copy(c)
-    this.lumiere.intensity = allumee * 6
+    this.lumiere.intensity = allumee * 9
     this.flaque.material.color.copy(c)
-    this.flaque.material.opacity = allumee * 0.4
-    this.halo.material.color.copy(c)
-    this.halo.material.opacity = allumee * 0.7
+    this.flaque.material.opacity = allumee * 0.6
+    this.lueur.material.color.copy(c)
+    this.lueur.material.opacity = allumee * 0.6
 
     this.controls.update()
     this.composer.render()
@@ -638,6 +641,18 @@ function textureBois(clair: string, fonce: string, rep: number) {
   t.wrapS = t.wrapT = THREE.RepeatWrapping
   t.repeat.set(rep, rep)
   return t
+}
+
+/** Bande verticale : opaque au centre, transparente en haut et en bas (lueur de l'anneau). */
+function textureLueur() {
+  const [c, ctx] = canvas(4, 128)
+  const g = ctx.createLinearGradient(0, 0, 0, 128)
+  g.addColorStop(0, 'rgba(255,255,255,0)')
+  g.addColorStop(0.5, 'rgba(255,255,255,1)')
+  g.addColorStop(1, 'rgba(255,255,255,0)')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, 4, 128)
+  return texture(c)
 }
 
 /** Dégradé circulaire (lumière, ombre) : `arrets` = [position 0..1, couleur]. */
