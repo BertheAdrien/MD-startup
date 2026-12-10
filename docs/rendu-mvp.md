@@ -23,6 +23,10 @@ chacun à participer, sans esprit de compétition.
 - un **serveur** (API + base de données) qui gère plusieurs foyers ;
 - l'**objet**, **simulé en 3D** dans le navigateur, faute de matériel reçu à temps.
 
+**Deux engagements tenus tout au long du projet** : l'**accessibilité** (un outil pour tout le foyer doit être
+utilisable par tous, y compris les personnes daltoniennes) et l'**éco-conception** (une LED plutôt qu'un écran, une
+appli d'environ 220 Ko, aucun service tiers). Ils ont chacun leur section : 4 et 5.
+
 ---
 
 ## 2. Périmètre du MVP
@@ -113,19 +117,132 @@ parcours complet à dix écrans à moitié finis.
 - Plus rien à faire : **lumière blanche**.
 - Validation : **flash vert** et un carillon.
 
-### 3.6 Accessibilité et choix d'usage
+### 3.6 Accessibilité et sobriété
 
-- La couleur n'est **jamais la seule information** : chaque tâche a aussi son nom, et l'annonce vocale lit la tâche courante.
-- Palette de 24 couleurs choisie pour rester distinguable par les personnes daltoniennes (palettes Okabe-Ito et Paul Tol).
-- Pas d'animation automatique dans la vue 3D ; thème sombre disponible.
-- Limites connues, écrites dans la déclaration d'accessibilité : la vue 3D ne se pilote pas au clavier (les commandes
-  classiques en dessous, si), et rejoindre un foyer demande un appareil photo pour scanner le QR code.
+Deux engagements qui ont guidé toutes nos décisions : voir les sections **4. Accessibilité** et **5. Éco-conception**.
 
 ---
 
-## 4. Documentation technique
+## 4. Accessibilité : une appli que tout le foyer peut utiliser
 
-### 4.1 Architecture
+Un outil censé faire participer **tout le foyer** doit être utilisable par tout le monde : enfants, personnes âgées,
+personnes daltoniennes, malvoyantes, ou qui ne lisent pas facilement. On en a fait un critère de conception dès le
+départ, pas une couche ajoutée à la fin.
+
+### 4.1 Le principe de base : la couleur n'est jamais seule
+
+Le produit repose sur la couleur, ce qui est justement un piège pour l'accessibilité (environ 8 % des hommes sont
+daltoniens). On l'a traité à trois niveaux :
+- **Palette adaptée au daltonisme** : 24 couleurs seulement (16 + 8 de réserve), tirées des palettes **Okabe-Ito** et
+  **Paul Tol**, conçues pour rester distinguables avec les principales formes de daltonisme. Le gérant ne peut pas choisir
+  une couleur hors palette.
+- **Une couleur par tâche** dans un foyer : le serveur refuse les doublons, il n'y a jamais d'ambiguïté.
+- **Toujours un autre canal** : dans l'appli, chaque pastille de couleur est accompagnée du nom de la tâche ; sur l'objet,
+  le bouton 🔊 **annonce la tâche à voix haute** (synthèse vocale du navigateur) ; la validation se signale par un
+  **flash vert et un son**, pas seulement par la couleur.
+
+### 4.2 Ce qui est en place dans l'application
+
+| Besoin | Ce qu'on a fait |
+|---|---|
+| Lecteurs d'écran | page déclarée en français (`lang="fr"`), boutons à icône seule avec un libellé (`aria-label`), icônes décoratives masquées (`aria-hidden`) |
+| Choix (couleur, pénibilité, thème) | groupes de boutons exposés comme de vrais choix (`role="radiogroup"` / `radio`, `aria-checked`) |
+| Graphique de répartition | l'anneau a une **alternative texte** qui donne la part de chacun |
+| Navigation au clavier | contour de focus visible sur tous les éléments (`:focus-visible`), éléments natifs (`button`, `a`, `input`) plutôt que des `div` cliquables |
+| Mouvement | **aucune animation automatique** (la vue 3D est fixe tant qu'on n'y touche pas) ; les transitions sont coupées si le téléphone demande de réduire les animations (`prefers-reduced-motion`) |
+| Confort visuel | thème clair, sombre ou automatique (suit le réglage du téléphone) |
+| Charge cognitive | **aucun compte ni mot de passe** : on rejoint le foyer en scannant un QR code ; textes courts, un écran = une action |
+| Alternative à la 3D | sous la vue 3D, des **commandes classiques** (boutons ◀ 🔊 ▶ et choix du membre) font tout ce que fait l'objet |
+| Temps | aucune action n'est limitée dans le temps |
+
+Le design centralisé (`theme.css`) aide aussi : le contour de focus, les tailles de texte et les couleurs de l'interface
+sont réglés en un seul endroit, donc corrigés partout d'un coup.
+
+### 4.3 Déclaration d'accessibilité
+
+L'appli contient une **page Accessibilité** (Réglages → Accessibilité), sur le modèle des déclarations officielles :
+- **état de conformité honnête** : « non conforme », puisqu'aucun audit n'a été fait ;
+- nos engagements (ceux du tableau ci-dessus) ;
+- les **limites connues** : la vue 3D ne se pilote pas au clavier (les commandes classiques, si) ; rejoindre un foyer
+  demande un appareil photo pour scanner le QR code ;
+- un contact pour signaler un problème, et le recours au Défenseur des droits.
+
+### 4.4 Ce qu'il reste à faire
+
+- Un **audit RGAA** (référentiel français, basé sur les WCAG 2.1 niveau AA), avec tests réels au lecteur d'écran
+  (VoiceOver, TalkBack) et vérification outillée des contrastes.
+- Un **autre moyen de rejoindre un foyer** que le QR code (code à saisir ou lien à envoyer).
+- Pour l'objet physique : un **signal sonore ou vibrant** optionnel, et des boutons en relief reconnaissables au toucher.
+
+---
+
+## 5. Éco-conception : sobre par construction
+
+Un objet connecté a un coût environnemental : fabrication du matériel, serveurs, données échangées, batterie des
+téléphones. Notre parti pris : **faire le moins possible, et seulement ce qui sert**.
+
+### 5.1 Le choix du produit lui-même
+
+- **Une LED plutôt qu'un écran** : l'objet affiche une couleur fixe. Pas d'écran, pas d'animation, pas de vidéo : la
+  consommation d'une bande LED est très faible et le matériel visé (Raspberry Pi, voire plus simple) est courant et réparable.
+- **Lumière fixe**, sans clignotement ni effet : moins d'énergie, moins de pollution visuelle dans la maison.
+- **Pas d'application à télécharger** : une PWA s'ouvre par un lien. Pas de passage par un store, pas de mise à jour de
+  plusieurs dizaines de Mo, et elle tourne sur des téléphones anciens.
+- **Peu de fonctionnalités, mais utiles** : on a retiré ce qui ne servait pas l'hypothèse (classement, fiches séparées).
+  Chaque écran en moins, c'est du code, des données et de l'énergie en moins.
+
+### 5.2 Une application légère
+
+Mesures faites sur le build de production du 10 décembre (poids réellement transféré, compressé) :
+
+| Ressource | Poids |
+|---|---|
+| Premier chargement de l'appli (HTML, JavaScript, CSS, police, logo) | **≈ 220 Ko** |
+| Module 3D (Three.js), chargé **uniquement** sur les pages Objet et Démo | ≈ 140 Ko de plus |
+| Rafraîchissement du foyer (une requête de polling) | quelques Ko de JSON |
+
+Pour comparaison, une page web moyenne pèse plus de 2 Mo. Ce qui permet d'en arriver là :
+- **Chargement à la demande** : la 3D, de loin la partie la plus lourde, n'est jamais téléchargée par un membre qui
+  regarde seulement ses tâches.
+- **Service worker** (PWA) : les fichiers de l'appli sont gardés sur le téléphone ; aux visites suivantes, seules les
+  données changent sur le réseau.
+- **Police hébergée chez nous** (Inter, format woff2) et découpée par alphabet : le téléphone ne télécharge que la partie
+  latine. Aucun appel à Google Fonts ou à un autre service.
+- **Aucun service tiers** : ni traceur, ni outil de statistiques, ni publicité, ni bibliothèque chargée depuis un CDN.
+- **Fichiers compressés** (gzip) par le serveur web.
+- **Thème sombre** disponible, moins gourmand sur les écrans OLED de la plupart des téléphones récents.
+- **QR codes générés sur le téléphone** : aucune image à stocker ni à transférer.
+
+### 5.3 Un serveur sobre
+
+- **Pas de temps réel** (WebSocket) : l'objet et l'appli posent une petite question au serveur à intervalle régulier.
+  Pas de connexion ouverte en permanence, et des réponses de quelques centaines d'octets.
+- **SQLite** : la base est un simple fichier, sans serveur de base de données à faire tourner à côté.
+- **Pas de tâche planifiée** : le retour des tâches répétitives est calculé au moment des requêtes, le serveur ne
+  travaille pas quand personne ne l'utilise.
+- **Hébergement mutualisé** : l'appli tourne sur un VPS **déjà utilisé par d'autres projets**, dans deux petits conteneurs
+  (images Alpine). Pas de machine dédiée, pas de cloud surdimensionné.
+- **Données minimales** : un prénom par membre, ses tâches, l'historique des validations. Pas d'e-mail, pas de photo,
+  pas de géolocalisation. Moins de données, c'est aussi moins de stockage et moins de risque.
+
+### 5.4 Ce qu'on améliorerait
+
+On a mesuré nos propres limites :
+- La vue 3D recalcule l'image **en continu** tant qu'elle est ouverte (le navigateur la met en pause quand l'onglet est
+  caché). Il faudrait ne redessiner que lorsque quelque chose change.
+- Le polling continue quand l'appli est en arrière-plan. Il faudrait le suspendre quand l'écran n'est pas visible, et
+  espacer les requêtes quand rien ne change.
+- Le logo est une image PNG (≈ 40 Ko) ; en SVG il pèserait quelques Ko.
+- Mesurer avec un outil reconnu (**EcoIndex**, Lighthouse) et suivre le **Référentiel général d'écoconception de services
+  numériques (RGESN)**.
+- Pour l'objet physique : privilégier un microcontrôleur basse consommation (type ESP32) plutôt qu'un Raspberry Pi complet,
+  une mise en veille la nuit, et des composants démontables.
+
+---
+
+## 6. Documentation technique
+
+### 6.1 Architecture
 
 ![Cartographie technique](cartographie-technique.png)
 
@@ -140,7 +257,7 @@ Objet (simulateur 3D, ou plus tard Raspberry Pi) ── interroge GET /api/objet
 - L'objet ne fait que **lire un état** (`id, r, g, b, v`) : n'importe quel matériel capable de faire une requête HTTP
   pourra le remplacer sans toucher au reste.
 
-### 4.2 Choix de la stack
+### 6.2 Choix de la stack
 
 | Brique | Choix | Pourquoi |
 |---|---|---|
@@ -152,7 +269,7 @@ Objet (simulateur 3D, ou plus tard Raspberry Pi) ── interroge GET /api/objet
 | Hébergement | VPS, **Docker Compose** (backend + Caddy), nginx et Let's Encrypt en façade | HTTPS obligatoire pour l'appareil photo et la PWA |
 | CI/CD | **GitHub Actions** | chaque push sur `main` est en ligne en quelques minutes |
 
-### 4.3 Le contrat d'API, base du travail à deux
+### 6.3 Le contrat d'API, base du travail à deux
 
 On a écrit **`docs/api.md` avant le code**. Il décrit chaque route, chaque objet JSON et les règles métier (boucle de
 l'objet, récurrence, points). Les deux devs ont pu avancer en parallèle (l'un sur l'appli, l'autre sur le serveur et
@@ -164,7 +281,7 @@ Principales routes (détail complet dans `docs/api.md`) :
 - gérant : gestion des membres (`/foyer/membres…`) et des tâches (`POST /foyer/taches`, `PATCH|DELETE /taches/{id}`,
   `POST /taches/{id}/remettre`).
 
-### 4.4 Identification sans compte
+### 6.4 Identification sans compte
 
 - Chaque membre a un **jeton** aléatoire, contenu dans son QR code sous la forme `https://…/app/rejoindre#<jeton>`.
   Le `#` garde le jeton côté téléphone : il n'apparaît pas dans les journaux du serveur web.
@@ -174,7 +291,7 @@ Principales routes (détail complet dans `docs/api.md`) :
 - Limite assumée : le jeton est une clé. Qui l'a agit comme le membre. Les vrais comptes viendront plus tard, et un
   compte pourra simplement être relié à un ou plusieurs membres.
 
-### 4.5 Le serveur (`backend/`)
+### 6.5 Le serveur (`backend/`)
 
 - `index.ts` : les routes Express, la vérification des données reçues et des droits.
 - `db.ts` : la base SQLite et toute la logique métier (boucle de l'objet, validation, points).
@@ -198,7 +315,7 @@ Points notables :
 - Les points sont **recalculés depuis l'historique** des validations : annuler une validation retire exactement ce qui
   avait été gagné.
 
-### 4.6 L'application (`pwa/`)
+### 6.6 L'application (`pwa/`)
 
 - **Pages** dans `pwa/src/app/pages/`, **composants réutilisables** dans `pwa/src/app/ui/` (en-tête, ligne de tâche,
   QR code, réglages d'une tâche, anneau de répartition…).
@@ -211,7 +328,7 @@ Points notables :
   `/design` montre tous les composants.
 - **Thème** clair / sombre / automatique, retenu sur le téléphone.
 
-### 4.7 Le simulateur de l'objet
+### 6.7 Le simulateur de l'objet
 
 - `objet3d/scene-objet.ts` : l'objet dessiné en code avec Three.js, rendu façon photo produit (studio, ombres douces).
   Socle en chêne, anneau lumineux qui prend la couleur de la tâche, corps en céramique, boutons ◀ 🔊 ▶ et un lecteur NFC
@@ -223,7 +340,7 @@ Points notables :
   deux partagent le même jeton : une action dans le téléphone se voit sur l'objet, et inversement.
 - Three.js n'est chargé que sur les pages Objet et Démo : le reste de l'appli reste léger.
 
-### 4.8 Déploiement
+### 6.8 Déploiement
 
 À chaque push sur `main`, GitHub Actions :
 1. vérifie les types du serveur et construit l'appli (aussi sur les pull requests) ;
@@ -233,7 +350,7 @@ Points notables :
 En production, Caddy sert l'appli et transmet `/api/*` au serveur ; la base SQLite est dans un volume Docker, conservée
 d'un déploiement à l'autre. Détails : `docs/deploiement.md`.
 
-### 4.9 Sécurité
+### 6.9 Sécurité
 
 - **Aucun secret dans le code** (règle de l'entreprise) : la clé de déploiement et l'adresse du serveur sont dans les
   secrets GitHub ; la configuration locale est dans des fichiers `.env` ignorés par git, avec un `.env.example` versionné.
@@ -244,7 +361,7 @@ d'un déploiement à l'autre. Détails : `docs/deploiement.md`.
 
 ---
 
-## 5. Limites connues
+## 7. Limites connues
 
 - **Objet physique absent** : simulé en 3D. Le contrat `GET /objet/etat` est prêt pour un Raspberry Pi avec une bande LED.
 - **Pas de tests automatisés** : vérifications à la main et en `curl`, et vérification des types en CI.
@@ -253,7 +370,7 @@ d'un déploiement à l'autre. Détails : `docs/deploiement.md`.
 - **Informations légales** à compléter (éditeur, hébergeur, contact) avant une ouverture publique.
 - **Charte graphique** provisoire : la vraie direction artistique s'appliquera via `theme.css`.
 
-## 6. Ce qu'on a appris
+## 8. Ce qu'on a appris
 
 - **Couper est le plus dur.** On a retiré des choses qui marchaient (classement, validation par les membres depuis leur
   téléphone, fiches d'information séparées) parce qu'elles allaient contre l'idée du produit.
@@ -262,7 +379,7 @@ d'un déploiement à l'autre. Détails : `docs/deploiement.md`.
 - **Écrire le contrat d'API d'abord** a permis de développer à deux sans se bloquer.
 - **Mettre en ligne tôt** (déploiement automatique dès les premiers jours) a permis de tester sur de vrais téléphones.
 
-## 7. Et après ?
+## 9. Et après ?
 
 Si l'hypothèse tient, on repart sur un vrai produit : application **React Native**, base **PostgreSQL**, vrais
 **comptes**, **tests unitaires** et **CI/CD complète** (tests avant fusion, préproduction), et le **vrai objet**
