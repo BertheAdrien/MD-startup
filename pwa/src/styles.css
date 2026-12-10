@@ -79,7 +79,6 @@ main {
   font-style: var(--style-titre);
   font-weight: var(--graisse-titre);
   letter-spacing: var(--espacement-titre);
-  text-transform: lowercase;
   text-overflow: ellipsis;
   white-space: nowrap;
   opacity: 0;
@@ -172,14 +171,12 @@ h1 {
   font-style: var(--style-titre);
   line-height: var(--interligne-titre);
   letter-spacing: var(--espacement-titre);
-  text-transform: lowercase;
 }
 h2 {
   margin: var(--espace-5) 0 var(--espace-2);
   font-size: var(--texte-xl);
   font-style: var(--style-titre);
   letter-spacing: var(--espacement-titre);
-  text-transform: lowercase;
 }
 h3 {
   margin: 0;
@@ -934,7 +931,6 @@ img.qr-image {
   font-style: var(--style-titre);
   font-weight: var(--graisse-titre);
   letter-spacing: var(--espacement-titre);
-  text-transform: lowercase;
 }
 .scene3d {
   /* Plus large que le contenu sur ordinateur, pleine largeur sur téléphone */

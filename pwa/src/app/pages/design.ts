@@ -17,7 +17,7 @@ import { Icone } from '../ui/icone'
   selector: 'app-design',
   imports: [Logo, Pastille, LigneTache, Repartition, BoutonTheme, Entete, Icone],
   template: `
-    <ui-entete titre="design" sous="tokens de src/theme.css et composants de base" [etiquette]="'Référence'" />
+    <ui-entete titre="Design" sous="Tokens de src/theme.css et composants de base" [etiquette]="'Référence'" />
     <p class="ligne">Mode clair / sombre : <ui-bouton-theme /></p>
 
     <h2>Marque</h2>

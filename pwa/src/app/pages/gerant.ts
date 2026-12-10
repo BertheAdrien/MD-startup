@@ -15,11 +15,11 @@ import { LigneTache } from '../ui/ligne-tache'
   template: `
     @if (foyer(); as f) {
       @if (moi()?.role !== 'gerant') {
-        <ui-entete titre="tâches du foyer" />
+        <ui-entete titre="Tâches du foyer" />
         <p>Cet écran est réservé au gérant du foyer.</p>
         <a class="bouton large" routerLink="/app/taches">Voir mes tâches</a>
       } @else {
-        <ui-entete titre="tâches du foyer" [sous]="f.nom + ' · vue gérant'">
+        <ui-entete titre="Tâches du foyer" [sous]="f.nom + ' · vue gérant'">
           <span class="etiquette">{{ jour }}</span>
           <span class="etiquette">{{ restantes() }} à faire</span>
         </ui-entete>

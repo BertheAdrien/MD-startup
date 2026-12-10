@@ -8,19 +8,22 @@ import { Icone } from '../ui/icone'
 import { Pastille } from '../ui/pastille'
 
 /** Accueil de chaque membre, gérant compris (maquette « salut lucas ») : tâches à faire, déjà faites, ses points. */
+/** « jeudi 10 décembre » → « Jeudi 10 décembre » */
+const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
+
 @Component({
   selector: 'app-taches',
   imports: [RouterLink, Entete, Icone, Pastille],
   template: `
     @if (foyer(); as f) {
-      <ui-entete [titre]="'salut ' + (moi()?.nom ?? '')" [sous]="date + ' · ' + aFaire().length + ' tâche(s) à faire'" />
+      <ui-entete [titre]="'Salut ' + (moi()?.nom ?? '')" [sous]="date + ' · ' + aFaire().length + ' tâche(s) à faire'" />
 
       @if (f.taches.length === 0) {
         <p class="discret">Le gérant n'a pas encore ajouté de tâche.</p>
       } @else if (aFaire().length === 0) {
         <div class="carte-d fini">
           <span class="rond grand"><ui-icone nom="check" [taille]="24" [trait]="2.4" /></span>
-          <h2>tout est fait !</h2>
+          <h2>Tout est fait !</h2>
           <p>La lumière de l'objet est blanche : plus rien à faire pour l'instant.</p>
         </div>
       } @else {
@@ -98,7 +101,7 @@ export class Taches {
   readonly heure = heure
   readonly libelleRecurrence = libelleRecurrence
   readonly libelleDifficulte = libelleDifficulte
-  readonly date = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+  readonly date = majuscule(new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }))
 
   private suivi = suivreFoyer(3000)
   foyer = this.suivi.foyer

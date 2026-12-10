@@ -14,14 +14,14 @@ import { Icone } from '../ui/icone'
   imports: [Entete, Icone],
   template: `
     @if (bienvenue(); as b) {
-      <ui-entete titre="rejoindre un foyer" sous="sur ton propre téléphone" [etiquette]="'Nouveau membre'" />
+      <ui-entete titre="Rejoindre un foyer" sous="Sur ton propre téléphone" [etiquette]="'Nouveau membre'" />
       <div class="carte-d">
         <div class="tete">
           <span class="rond"><ui-icone nom="maison" [taille]="18" /></span>
           <span class="etiquette">Foyer trouvé <ui-icone nom="check" [taille]="12" [trait]="2.4" /></span>
         </div>
         <h3>{{ b.foyer.nom }}</h3>
-        <p>Tu rejoins en tant que {{ b.membre.nom }}</p>
+        <p>Tu rejoins en tant que {{ b.membre.nom }}.</p>
         <span class="avatars">
           @for (m of b.foyer.membres.slice(0, 5); track m.id) {
             <span class="avatar" [class.gerant]="m.role === 'gerant'">{{ m.nom[0] }}</span>
@@ -34,7 +34,7 @@ import { Icone } from '../ui/icone'
         <button class="large" (click)="continuer(b.membre)">Continuer</button>
       </div>
     } @else if (erreur()) {
-      <ui-entete titre="oups" />
+      <ui-entete titre="Oups" />
       <p class="erreur" role="alert">{{ erreur() }}</p>
       <div class="pile">
         <button class="secondaire large" (click)="accueil()">Retour à l'accueil</button>

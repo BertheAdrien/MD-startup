@@ -39,7 +39,7 @@ import { Simulateur } from './simulateur'
         } @else {
           <p class="discret centre-texte">
             Pas encore de foyer : crée-le dans le téléphone, ou
-            <button class="petit" (click)="nouveauFoyer()" [disabled]="envoi()">lance un foyer de démo</button>
+            <button class="petit" (click)="nouveauFoyer()" [disabled]="envoi()">lance un foyer de démo</button>.
           </p>
         }
       </div>

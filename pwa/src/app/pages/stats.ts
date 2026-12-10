@@ -12,7 +12,7 @@ import { Repartition } from '../ui/repartition'
   imports: [Entete, Icone, Repartition],
   template: `
     @if (foyer(); as f) {
-      <ui-entete titre="qui porte quoi" [sous]="f.nom + ' · depuis le début'" />
+      <ui-entete titre="Qui porte quoi" [sous]="f.nom + ' · depuis le début'" />
 
       <div class="carte-d horizontale">
         <span class="rond"><ui-icone nom="check" [taille]="20" [trait]="2.2" /></span>

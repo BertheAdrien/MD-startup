@@ -17,7 +17,7 @@ import { QrCode } from '../ui/qr-code'
   imports: [Pastille, QrCode, Entete],
   template: `
     @if (tache(); as t) {
-      <ui-entete [titre]="t.nom" sous="conseils pratiques" [retour]="gerant() ? '/app/gerant/taches/' + t.id : '/app/taches'">
+      <ui-entete [titre]="t.nom" sous="Conseils pratiques" [retour]="gerant() ? '/app/gerant/taches/' + t.id : '/app/taches'">
         <span class="etiquette"><ui-pastille [couleur]="t.couleur" /> {{ libelleDifficulte(t.difficulte) }} · {{ t.pointsGagnes }} pts</span>
       </ui-entete>
 
@@ -38,14 +38,14 @@ import { QrCode } from '../ui/qr-code'
         <div class="carte-d sticker">
           <div class="qr"><ui-qr-code [texte]="lien()" [description]="'QR code vers les conseils : ' + t.nom" /></div>
           <h3>{{ t.nom }}</h3>
-          <p>Scanne-moi pour les conseils</p>
+          <p>Scanne-moi pour les conseils.</p>
         </div>
         <div class="pile pas-imprime">
           <button class="large" (click)="imprimer()">Imprimer le QR code</button>
         </div>
       }
     } @else if (foyer() && !erreur()) {
-      <ui-entete titre="tâche introuvable" retour="/app/taches" />
+      <ui-entete titre="Tâche introuvable" retour="/app/taches" />
       <p class="discret">Cette tâche n'existe plus dans le foyer.</p>
     } @else if (!erreur()) {
       <p class="discret">Chargement…</p>

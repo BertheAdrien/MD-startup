@@ -21,7 +21,7 @@ import { ReglagesTacheForm, formDepuisPredefinie, formValide, versReglages, type
   template: `
     @switch (etape()) {
       @case (1) {
-        <ui-entete titre="créer le foyer" sous="le nom du foyer et le tien" retour="/app" [etiquette]="'Étape 1 sur 3'" />
+        <ui-entete titre="Créer le foyer" sous="Le nom du foyer et le tien" retour="/app" [etiquette]="'Étape 1 sur 3'" />
         <label>
           Nom du foyer
           <input [(ngModel)]="nom" placeholder="Famille Martin, Coloc du 3e…" />
@@ -39,7 +39,7 @@ import { ReglagesTacheForm, formDepuisPredefinie, formValide, versReglages, type
       }
 
       @case (2) {
-        <ui-entete titre="les tâches du foyer" sous="coche les tâches à confier au foyer" [etiquette]="'Étape 2 sur 3'" />
+        <ui-entete titre="Les tâches du foyer" sous="Coche les tâches à confier au foyer" [etiquette]="'Étape 2 sur 3'" />
         <ul class="liste">
           @for (p of predefinies(); track p.id) {
             <li>
@@ -65,7 +65,7 @@ import { ReglagesTacheForm, formDepuisPredefinie, formValide, versReglages, type
       }
 
       @case (3) {
-        <ui-entete titre="les membres" sous="chacun reçoit un QR code personnel" [etiquette]="'Étape 3 sur 3'" />
+        <ui-entete titre="Les membres" sous="Chacun reçoit un QR code personnel" [etiquette]="'Étape 3 sur 3'" />
         <div class="ligne">
           <input [(ngModel)]="prenom" placeholder="Prénom" aria-label="Prénom du membre" (keyup.enter)="ajouterMembre()" />
           <button class="petit" (click)="ajouterMembre()" [disabled]="envoi() || !prenom.trim()">Ajouter</button>

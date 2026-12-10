@@ -11,7 +11,7 @@ import { Invitation } from '../ui/invitation'
   imports: [Entete, Invitation],
   template: `
     @if (membre(); as m) {
-      <ui-entete [titre]="'qr code de ' + m.nom" [sous]="foyer()!.nom + ' · rien que pour ' + m.nom" retour="/app/membres"
+      <ui-entete [titre]="'QR code de ' + m.nom" [sous]="foyer()!.nom + ' · rien que pour ' + m.nom" retour="/app/membres"
         [etiquette]="m.role === 'gerant' ? 'Gérant' : 'Membre'" />
 
       @if (m.id === moi()?.id) {
@@ -46,7 +46,7 @@ import { Invitation } from '../ui/invitation'
         <button class="large" (click)="terminer()">Terminé</button>
       </div>
     } @else if (foyer() && !erreur()) {
-      <ui-entete titre="membre introuvable" retour="/app/membres" />
+      <ui-entete titre="Membre introuvable" retour="/app/membres" />
     } @else if (!erreur()) {
       <p class="discret">Chargement…</p>
     }

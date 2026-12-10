@@ -12,7 +12,7 @@ import { Icone } from '../ui/icone'
   imports: [FormsModule, RouterLink, Entete, Icone],
   template: `
     @if (foyer(); as f) {
-      <ui-entete titre="membres" [sous]="f.nom + ' · ' + f.membres.length + ' membre(s)'" retour="/app/parametres" />
+      <ui-entete titre="Membres" [sous]="f.nom + ' · ' + f.membres.length + ' membre(s)'" retour="/app/parametres" />
 
       @if (moi()?.role === 'gerant') {
         <div class="label" role="heading" aria-level="2"><span>Ajouter un membre</span></div>

@@ -13,7 +13,7 @@ import { suivreFoyer } from '../foyer-courant'
   selector: 'app-parametres',
   imports: [RouterLink, Deconnexion, Entete, Icone],
   template: `
-    <ui-entete titre="réglages" [sous]="sousTitre()" [retour]="relie() ? null : '/app'" />
+    <ui-entete titre="Réglages" [sous]="sousTitre()" [retour]="relie() ? null : '/app'" />
 
     <div class="label" role="heading" aria-level="2"><span>Apparence</span></div>
     <div class="seg" role="radiogroup" aria-label="Thème">
@@ -92,6 +92,6 @@ export class Parametres {
   sousTitre = computed(() => {
     const m = this.moi()
     const f = this.foyer()
-    return m && f ? `${f.nom} · ${m.nom}, ${m.role === 'gerant' ? 'gérant' : 'membre'}` : 'cet appareil'
+    return m && f ? `${f.nom} · ${m.nom}, ${m.role === 'gerant' ? 'gérant' : 'membre'}` : 'Cet appareil'
   })
 }

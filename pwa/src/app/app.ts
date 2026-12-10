@@ -59,7 +59,7 @@ import { pageCourante } from './page-courante'
           (pointercancel)="lacher()"
         >
           <div class="poignee"></div>
-          <h2 id="titre-feuille">ajouter</h2>
+          <h2 id="titre-feuille">Ajouter</h2>
           <a class="choix" routerLink="/app/gerant/nouvelle" (click)="fermer()">
             <span class="rond"><ui-icone nom="liste" [taille]="18" /></span>
             <span class="tx"><b>Une tâche</b><small>Choisie dans la liste des tâches courantes</small></span>

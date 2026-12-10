@@ -5,7 +5,7 @@
  * police, taille, espacement ou arrondi en dur ailleurs.
  * Charte actuelle : maquette « Loomi · écrans PWA » (docs/maquettes/pwa/loomi-ecrans.html) :
  * blanc, pêche, orange, noir pour l'action principale, dégradé rose → orange pour les cartes clés,
- * police Inter, titres en italique minuscule.
+ * police Inter, titres en italique (majuscule en début de titre, ponctuation sur les phrases).
  * Le logo est dans public/logo.png, le nom du produit dans src/app/marque.ts.
  * Aperçu de tous les tokens et composants : page /design de l'application.
  *
@@ -66,7 +66,7 @@
   /* ---------- Typographie ---------- */
   --police-texte: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --police-titre: var(--police-texte);
-  --style-titre: italic; /* titres en italique minuscule */
+  --style-titre: italic; /* titres en italique */
   --espacement-titre: -0.025em;
   --interligne: 1.45;
   --interligne-titre: 1.1;

@@ -2,7 +2,7 @@ import { Component, DestroyRef, effect, inject, input } from '@angular/core'
 import { pageCourante } from '../page-courante'
 
 /**
- * Grand titre d'une page (italique minuscule, comme la maquette), sa ligne d'explication et, à droite,
+ * Grand titre d'une page (italique, majuscule en début de titre), sa ligne d'explication et, à droite,
  * des étiquettes passées en contenu. Le bouton retour et le titre compact sont dans l'en-tête fixe de l'appli
  * (app.ts) : la page les lui donne ici via `retour` et `titre`.
  */

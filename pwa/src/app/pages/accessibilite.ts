@@ -7,7 +7,7 @@ import { LEGAL, MARQUE } from '../marque'
   selector: 'app-accessibilite',
   imports: [Entete],
   template: `
-    <ui-entete titre="accessibilité" retour="/app/parametres" />
+    <ui-entete titre="Accessibilité" retour="/app/parametres" />
 
     <section class="texte-legal">
       <p>

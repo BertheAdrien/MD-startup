@@ -35,7 +35,7 @@ import {
   `,
   template: `
     @if (!id) {
-      <ui-entete titre="nouvelle tâche" sous="choisie dans la liste des tâches courantes" retour="/app/gerant" />
+      <ui-entete titre="Nouvelle tâche" sous="Choisie dans la liste des tâches courantes" retour="/app/gerant" />
       @if (predefinies().length > 0 && disponibles().length === 0) {
         <p class="discret">Toutes les tâches de base sont déjà dans le foyer.</p>
       } @else {
@@ -63,7 +63,7 @@ import {
         }
       }
     } @else if (tache(); as t) {
-      <ui-entete [titre]="t.nom" sous="modifier la tâche" retour="/app/gerant">
+      <ui-entete [titre]="t.nom" sous="Modifier la tâche" retour="/app/gerant">
         <span class="etiquette"><ui-pastille [couleur]="t.couleur" /> {{ nomCouleur(t) }}</span>
         <span class="etiquette">{{ libelleDifficulte(t.difficulte) }} · {{ t.pointsGagnes }} pts</span>
       </ui-entete>
@@ -106,7 +106,7 @@ import {
         </div>
       }
     } @else if (foyer() && !erreur()) {
-      <ui-entete titre="tâche introuvable" retour="/app/gerant" />
+      <ui-entete titre="Tâche introuvable" retour="/app/gerant" />
       <p class="discret">Cette tâche n'existe plus dans le foyer.</p>
     } @else if (!erreur()) {
       <p class="discret">Chargement…</p>

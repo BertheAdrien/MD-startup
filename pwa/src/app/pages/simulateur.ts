@@ -19,7 +19,7 @@ import { Icone } from '../ui/icone'
   imports: [Entete, Icone],
   template: `
     <div class="hors-demo">
-      <ui-entete titre="l’objet" [sous]="foyer() ? 'objet du foyer ' + foyer()!.nom : 'simulateur des boutons et du lecteur'" retour="/app/taches" [etiquette]="'Simulateur'" />
+      <ui-entete titre="L’objet" [sous]="foyer() ? 'Objet du foyer ' + foyer()!.nom : 'Simulateur des boutons et du lecteur'" retour="/app/taches" [etiquette]="'Simulateur'" />
       <div class="label" role="heading" aria-level="2">
         <span>Lumière</span>
         <span>{{ position() }}</span>
@@ -31,7 +31,7 @@ import { Icone } from '../ui/icone'
     } @else {
       <div class="scene3d" #scene></div>
     }
-    <p class="nom-tache">{{ flash() ? 'validée !' : (tache()?.nom ?? 'tout est fait') }}</p>
+    <p class="nom-tache">{{ flash() ? 'Validée !' : (tache()?.nom ?? 'Tout est fait !') }}</p>
     @if (!sans3d()) {
       <p class="note centre">Fais tourner l'objet au doigt. Touche ses boutons ◀ 🔊 ▶ sur le dessus, ou une carte pour la passer devant le lecteur.</p>
     }
@@ -63,7 +63,7 @@ import { Icone } from '../ui/icone'
           <span class="etiquette">Passer sa carte</span>
         </div>
         <h3>{{ tache() ? 'Qui a fait « ' + tache()!.nom + ' » ?' : 'Plus rien à valider' }}</h3>
-        <p>Simule la carte passée devant le lecteur de l'objet</p>
+        <p>Simule la carte passée devant le lecteur de l'objet.</p>
         <div class="membres">
           @for (m of foyer()?.membres ?? []; track m.id) {
             <button (click)="scanNfc(m.id)" [disabled]="!tache()">
