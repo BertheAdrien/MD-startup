@@ -2,7 +2,7 @@
 
 Rédigé par : Saïd · Relu par : Prénom · Version : v1 · Date : 10/12
 
-Une PWA, un serveur Node.js et SQLite suffisent jusqu'à quelques centaines de foyers ; au-delà, les 86 400 requêtes par jour et par objet imposent le temps réel.
+Une PWA, un serveur Node.js et SQLite suffisent jusqu'à quelques centaines de foyers.
 
 ## 7.1 objectifs de l'application
 
