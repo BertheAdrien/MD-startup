@@ -33,7 +33,7 @@ import { Icone } from '../ui/icone'
     }
     <p class="nom-tache">{{ flash() ? 'validée !' : (tache()?.nom ?? 'tout est fait') }}</p>
     @if (!sans3d()) {
-      <p class="note centre">Fais tourner l'objet au doigt. Touche ses boutons, ou une carte pour la poser sur le lecteur.</p>
+      <p class="note centre">Fais tourner l'objet au doigt. Touche ses boutons ◀ 🔊 ▶ sur le dessus, ou une carte pour la passer devant le lecteur.</p>
     }
 
     @if (erreur()) {
@@ -167,7 +167,11 @@ export class Simulateur {
     const e = this.etat()
     this.scene3d?.couleur(e) // tout est fait : blanc (envoyé par le backend)
     const f = this.foyer()
-    if (f) this.scene3d?.membres(f.membres)
+    if (!f) return
+    this.scene3d?.membres(f.membres)
+    // Jauge de l'objet : 6 points verts, proportionnels aux tâches faites (tous allumés quand tout est fait)
+    const faites = f.taches.filter((t) => t.statut === 'faite').length
+    this.scene3d?.jauge(f.taches.length ? (6 * faites) / f.taches.length : 0)
   }
 
   async bouton(sens: 'suivant' | 'precedent') {

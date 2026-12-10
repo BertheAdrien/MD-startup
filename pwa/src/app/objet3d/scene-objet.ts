@@ -1,7 +1,8 @@
-// Rendu 3D de l'objet (Three.js), façon photo produit en studio : fond uni sans horizon, éclairage doux.
-// L'objet : un socle en chêne, un anneau lumineux en verre dépoli (la couleur de la tâche), un corps en céramique
-// mate. Dessus : boutons tactiles ◀ 🔊 ▶ et lecteur NFC. Devant : une carte NFC par membre.
-// Pas de bloom : la lueur est un halo de la couleur de la tâche. Rien ne bouge tout seul : seuls la couleur, le flash de validation et la carte que l'on pose s'animent.
+// Rendu 3D de l'objet (Three.js), d'après les rendus de la DA (dossier « videosetscreen loomi ») : un anneau
+// posé debout sur la tranche. Face avant en coque blanche mate, dos en tissu gris, entre les deux une bande lumineuse
+// de la couleur de la tâche, qui éclaire aussi l'intérieur du trou. Sur la face avant, une platine avec le lecteur NFC
+// (en bas) et une jauge de 6 points verts (part des tâches faites). Dessus : boutons ◀ 🔊 ▶ affleurants.
+// Rien ne bouge tout seul : seuls la couleur, le flash de validation et la carte que l'on présente s'animent.
 // Aucune logique métier ici : la scène affiche une couleur et remonte les clics via `actions`.
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
@@ -19,14 +20,18 @@ export type ActionsObjet = {
 }
 export type CarteMembre = { id: number; nom: string; role: 'gerant' | 'acteur' }
 
-// Dimensions (1 unité ≈ 5 cm)
-const RAYON = 1.5
-const SOCLE_H = 0.34
-const ANNEAU_H = 0.26
-const Y_CORPS = SOCLE_H + ANNEAU_H
-const Y_DESSUS = 2.45 // dessus plat du corps
-const Y_BOUTON = Y_DESSUS + 0.012
-const NFC = new THREE.Vector3(0, Y_DESSUS, -0.5) // centre du lecteur sur le dessus
+// Dimensions relevées sur les rendus (1 unité ≈ 10 cm). Axe du trou = z, face avant vers +z.
+// Profil en (r, h) : r = distance à l'axe, h = profondeur (h > 0 vers l'avant).
+const R = 1.5 // rayon extérieur : l'objet fait 2R de haut
+const BANDE = 0.05 // demi-épaisseur de la bande lumineuse
+const AVANT = 0.65 // face avant (coque blanche)
+const ARRIERE = -0.6 // dos (tissu)
+const R_PLATINE = 0.87
+const R_OUVERTURE = 0.585 // bord intérieur de la platine
+const R_TROU = 0.49 // trou traversant
+const R_JAUGE = 0.77
+const NB_JAUGE = 6
+const NFC = new THREE.Vector3(0, R - 0.74, AVANT) // pictogramme du lecteur, en bas de la platine
 
 /** Lit une couleur du thème (variable CSS) ; valeur de secours si absente. */
 function couleurTheme(el: HTMLElement, variable: string, secours: string): string {
@@ -36,10 +41,24 @@ function couleurTheme(el: HTMLElement, variable: string, secours: string): strin
 const COULEUR_ETEINTE = new THREE.Color(0, 0, 0)
 const VERT = new THREE.Color(0, 1, 0)
 const COULEURS_CARTES = ['#2f6fed', '#e8590c', '#7b2ff7', '#0ca678', '#d6336c', '#1098ad']
-const CERAMIQUE = '#ddd6cc'
-const GRIS_ICONE = '#8f877e'
+// Matières des rendus
+const COQUE = '#f1efeb' // plastique blanc mat
+const PLATINE = '#e3e0db' // un ton plus gris que la coque
+const DIFFUSEUR = '#eeebe6' // bande et intérieur du trou, éteints
+const GRIS_PICTO = '#7d7872'
+const POINT_ETEINT = '#8c8781'
+const POINT_ALLUME = '#62f59a'
 
 type Tween = { debut: number; duree: number; maj: (t: number) => void; fin: () => void }
+type Cliquable = { mesh: THREE.Object3D; action: () => void; enfoncer?: () => void }
+
+/** Quart d'ellipse de centre (cr, ch) et de rayons (ar, ah), de l'angle t0 à t1 (points du profil d'un tour). */
+function arc(cr: number, ch: number, ar: number, ah: number, t0: number, t1: number, n = 24): [number, number][] {
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const t = t0 + ((t1 - t0) * i) / n
+    return [cr + ar * Math.cos(t), ch + ah * Math.sin(t)]
+  })
+}
 
 export class SceneObjet {
   private renderer: THREE.WebGLRenderer
@@ -54,17 +73,22 @@ export class SceneObjet {
   private animation = 0
   private tweens: Tween[] = []
 
-  // LED et ce qu'elle éclaire
-  private matAnneau!: THREE.MeshPhysicalMaterial
+  // L'objet (centre du trou en (0, R, 0)) et ses parties lumineuses
+  private objet = new THREE.Group()
+  private matBande!: THREE.MeshStandardMaterial
+  private matTrou!: THREE.MeshStandardMaterial
+  private matLevre!: THREE.MeshStandardMaterial
+  private points: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial>[] = []
+  private halos: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[] = []
   private lumiere!: THREE.PointLight
   private flaque!: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>
-  private lueur!: THREE.Mesh<THREE.CylinderGeometry, THREE.MeshBasicMaterial>
   private couleurActuelle = new THREE.Color(0, 0, 0)
   private couleurCible = new THREE.Color(0, 0, 0)
   private flashJusqua = 0
+  private nbJauge = 0
 
   // Éléments cliquables
-  private boutons: { mesh: THREE.Mesh; action: () => void }[] = []
+  private cliquables: Cliquable[] = []
   private cartes: { groupe: THREE.Group; membreId: number; repos: THREE.Vector3 }[] = []
   private cleCartes = ''
   private scanEnCours = false
@@ -78,21 +102,22 @@ export class SceneObjet {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     // Neutre plutôt qu'ACES : les couleurs de la LED restent vives au lieu de tirer vers le blanc
     this.renderer.toneMapping = THREE.NeutralToneMapping
-    this.renderer.toneMappingExposure = 0.8
+    this.renderer.toneMappingExposure = 0.85
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap
     conteneur.appendChild(this.renderer.domElement)
 
-    this.camera.position.set(0, 4.2, 11)
+    // Vue de trois quarts avant, comme les rendus de la DA
+    this.camera.position.set(4.4, 2.6, 8.8)
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement)
-    this.controls.target.set(0, 1.2, 0.7)
+    this.controls.target.set(0, 1.35, 0.5)
     this.controls.enableDamping = true
     this.controls.enablePan = false
-    this.controls.minDistance = 6
+    this.controls.minDistance = 5
     this.controls.maxDistance = 15
     this.controls.minPolarAngle = Math.PI * 0.2
-    this.controls.maxPolarAngle = Math.PI * 0.46 // jamais sous le sol
+    this.controls.maxPolarAngle = Math.PI * 0.48 // jamais sous le sol
 
     this.composer = new EffectComposer(this.renderer)
     this.composer.addPass(new RenderPass(this.scene, this.camera))
@@ -124,6 +149,17 @@ export class SceneObjet {
     this.flashJusqua = performance.now() + 1200
   }
 
+  /** Jauge : nombre de points verts allumés (0 à 6), en partant d'en haut à gauche, dans le sens horaire. */
+  jauge(n: number) {
+    this.nbJauge = Math.max(0, Math.min(NB_JAUGE, Math.round(n)))
+    this.points.forEach((p, i) => {
+      const allume = i < this.nbJauge
+      p.material.color.set(allume ? POINT_ALLUME : POINT_ETEINT)
+      p.scale.setScalar(allume ? 1.35 : 1)
+      this.halos[i].visible = allume
+    })
+  }
+
   /** (Re)crée les cartes NFC si la liste des membres a changé. */
   membres(membres: CarteMembre[]) {
     const cle = membres.map((m) => `${m.id}:${m.nom}:${m.role}`).join('|')
@@ -132,11 +168,11 @@ export class SceneObjet {
     for (const c of this.cartes) this.scene.remove(c.groupe)
     this.cartes = []
 
-    // Une rangée de cartes bien alignées devant l'objet
+    // Une rangée de cartes posées à plat devant l'objet
     const n = membres.length
     const ecart = Math.min(1.1, 4.6 / Math.max(n, 1))
     membres.forEach((m, i) => {
-      const repos = new THREE.Vector3((i - (n - 1) / 2) * ecart, 0.015, 2.9)
+      const repos = new THREE.Vector3((i - (n - 1) / 2) * ecart, 0.015, 2.7)
       const groupe = this.creerCarte(m, COULEURS_CARTES[i % COULEURS_CARTES.length])
       groupe.position.copy(repos)
       this.scene.add(groupe)
@@ -155,7 +191,10 @@ export class SceneObjet {
       if (o instanceof THREE.Mesh) {
         o.geometry.dispose()
         for (const m of [o.material].flat()) {
-          ;(m as THREE.MeshStandardMaterial).map?.dispose()
+          const s = m as THREE.MeshStandardMaterial
+          s.map?.dispose()
+          s.emissiveMap?.dispose()
+          s.bumpMap?.dispose()
           m.dispose()
         }
       }
@@ -174,44 +213,44 @@ export class SceneObjet {
     this.envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
     pmrem.dispose()
     this.scene.environment = this.envMap
-    this.scene.environmentIntensity = 0.3
+    this.scene.environmentIntensity = 0.35
 
     // Fond = token --couleur-scene du thème (theme.css) ; le brouillard efface la limite du sol
     const fond = new THREE.Color(couleurTheme(this.conteneur, '--couleur-scene', '#1f1d1c'))
     this.scene.background = fond
     this.scene.fog = new THREE.Fog(fond, 12, 26)
 
-    // Lumière principale : grande source douce en haut à gauche
-    const principale = new THREE.DirectionalLight('#fff4e8', 1.2)
-    principale.position.set(-5, 9, 6)
+    // Lumière principale : grande source douce en haut à gauche, comme sur les rendus
+    const principale = new THREE.DirectionalLight('#fff6ee', 1.3)
+    principale.position.set(-4, 11, 6)
     principale.castShadow = true
     principale.shadow.mapSize.set(2048, 2048)
     for (const cote of ['left', 'bottom'] as const) principale.shadow.camera[cote] = -6
     for (const cote of ['right', 'top'] as const) principale.shadow.camera[cote] = 6
     principale.shadow.bias = -0.0004
     principale.shadow.normalBias = 0.02
-    principale.shadow.radius = 8
+    principale.shadow.radius = 14
     this.scene.add(principale)
 
     // Contre-jour : détache la silhouette du fond
-    const contre = new THREE.DirectionalLight('#dfe8ff', 0.7)
-    contre.position.set(4, 5, -7)
+    const contre = new THREE.DirectionalLight('#e6ecff', 1.1)
+    contre.position.set(5, 5, -7)
     this.scene.add(contre)
 
     // Sol de studio, de la couleur du fond
     const sol = new THREE.Mesh(
       new THREE.CircleGeometry(40, 64),
-      new THREE.MeshStandardMaterial({ color: fond.clone().multiplyScalar(0.7), roughness: 0.95, metalness: 0 }),
+      new THREE.MeshStandardMaterial({ color: fond.clone().multiplyScalar(0.7), roughness: 0.9, metalness: 0 }),
     )
     sol.rotation.x = -Math.PI / 2
     sol.receiveShadow = true
     this.scene.add(sol)
 
-    // Ombre de contact, très douce, juste sous l'objet
+    // Ombre de contact, sous la tranche qui touche le sol
     const ombre = new THREE.Mesh(
-      new THREE.PlaneGeometry(4.6, 4.6),
+      new THREE.PlaneGeometry(3.4, 2.2),
       new THREE.MeshBasicMaterial({
-        map: textureRadiale([[0, 'rgba(0,0,0,0.55)'], [0.45, 'rgba(0,0,0,0.25)'], [1, 'rgba(0,0,0,0)']]),
+        map: textureRadiale([[0, 'rgba(0,0,0,0.6)'], [0.4, 'rgba(0,0,0,0.25)'], [1, 'rgba(0,0,0,0)']]),
         transparent: true,
         depthWrite: false,
       }),
@@ -220,11 +259,11 @@ export class SceneObjet {
     ombre.position.y = 0.004
     this.scene.add(ombre)
 
-    // La couleur de la tâche se dépose sur le sol autour de l'objet
+    // La bande touche le sol : sa couleur s'y dépose, devant et derrière
     this.flaque = new THREE.Mesh(
-      new THREE.PlaneGeometry(9, 9),
+      new THREE.PlaneGeometry(2.8, 2.8),
       new THREE.MeshBasicMaterial({
-        map: textureRadiale([[0, 'rgba(255,255,255,0.9)'], [0.28, 'rgba(255,255,255,0.3)'], [1, 'rgba(255,255,255,0)']]),
+        map: textureRadiale([[0, 'rgba(255,255,255,0.95)'], [0.22, 'rgba(255,255,255,0.35)'], [1, 'rgba(255,255,255,0)']]),
         transparent: true,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
@@ -237,123 +276,156 @@ export class SceneObjet {
   }
 
   private construireObjet() {
-    const tourner = (profil: [number, number][], mat: THREE.Material) => {
-      const m = new THREE.Mesh(
-        new THREE.LatheGeometry(
-          profil.map(([x, y]) => new THREE.Vector2(x, y)),
-          128,
-        ),
-        mat,
-      )
-      m.castShadow = true
-      m.receiveShadow = true
-      this.scene.add(m)
+    this.objet.position.set(0, R, 0)
+    this.scene.add(this.objet)
+
+    // Pièce de révolution autour de l'axe du trou. Profil parcouru dans le sens trigonométrique en (r, h) :
+    // les normales pointent vers l'extérieur de la matière.
+    const tourner = (profil: [number, number][], mat: THREE.Material, ombre = true) => {
+      const m = new THREE.Mesh(new THREE.LatheGeometry(profil.map(([r, h]) => new THREE.Vector2(r, h)), 160), mat)
+      m.rotation.x = Math.PI / 2 // l'axe du tour (y) devient l'axe du trou (z)
+      // Les parties lumineuses ne portent ni ne reçoivent d'ombre (sinon des rayures apparaissent dans le trou)
+      m.castShadow = ombre
+      m.receiveShadow = ombre
+      this.objet.add(m)
       return m
     }
 
-    // Socle en chêne huilé, arêtes adoucies
-    const chene = new THREE.MeshPhysicalMaterial({
-      map: textureBois('#c9a27a', '#b08a62', 1),
-      roughness: 0.55,
-      clearcoat: 0.25,
-      clearcoatRoughness: 0.6,
-    })
+    // Coque avant : blanc mat, grand arrondi façon pneu jusqu'à la face avant plate
+    const coque = new THREE.MeshPhysicalMaterial({ color: COQUE, roughness: 0.5, clearcoat: 0.1, clearcoatRoughness: 0.6 })
     tourner(
       [
-        [0, 0],
-        [RAYON - 0.06, 0],
-        [RAYON, 0.05],
-        [RAYON, SOCLE_H - 0.03],
-        [RAYON - 0.04, SOCLE_H],
-        [0, SOCLE_H],
+        ...arc(R - 0.6, BANDE, 0.6, AVANT - BANDE, 0, Math.PI / 2, 32),
+        [R_PLATINE + 0.01, AVANT],
+        [R_PLATINE + 0.005, AVANT - 0.03], // fine rainure autour de la platine
       ],
-      chene,
+      coque,
     )
 
-    // Anneau lumineux : verre dépoli laiteux, légèrement en retrait ; sa lumière émise suit la LED
-    // Couleur de base sombre : éteint, l'anneau est gris fumé ; allumé, on ne voit que la couleur de la tâche
-    this.matAnneau = new THREE.MeshPhysicalMaterial({
-      color: '#2b2927',
-      roughness: 0.35,
-      emissive: 0x000000,
-      emissiveIntensity: 2.2,
+    // Dos en tissu gris chiné, arrondi vers l'extérieur et vers le trou
+    const tissu = new THREE.MeshStandardMaterial({
+      map: textureTissu(),
+      bumpMap: textureTissu(true),
+      bumpScale: 1.2,
+      roughness: 1,
     })
-    const anneau = tourner(
+    tissu.map!.repeat.set(14, 2)
+    tissu.bumpMap!.repeat.set(14, 2)
+    tourner(
       [
-        [0, SOCLE_H],
-        [RAYON - 0.07, SOCLE_H],
-        [RAYON - 0.07, Y_CORPS],
-        [0, Y_CORPS],
+        ...arc(R_TROU + 0.18, -0.42, 0.18, 0.18, Math.PI, Math.PI * 1.5, 12),
+        ...arc(R - 0.55, -BANDE, 0.55, -BANDE - ARRIERE, Math.PI * 1.5, Math.PI * 2, 28).slice(1),
       ],
-      this.matAnneau,
+      tissu,
     )
-    anneau.castShadow = false
 
-    this.lumiere = new THREE.PointLight(0x000000, 0, 8, 1.8)
-    this.lumiere.position.set(0, SOCLE_H + ANNEAU_H / 2, 0)
-    this.scene.add(this.lumiere)
+    // Bande lumineuse entre l'avant et le dos (diffuseur blanc, qui prend la couleur de la tâche)
+    this.matBande = new THREE.MeshStandardMaterial({ color: DIFFUSEUR, roughness: 0.4, emissiveIntensity: 1.8 })
+    tourner([[R - 0.004, -BANDE], [R - 0.004, BANDE]], this.matBande, false)
 
-    // Lueur dans la rainure de l'anneau, de la couleur de la tâche uniquement. Elle reste à l'intérieur de la
-    // silhouette de l'objet : un halo plus large dessinait des lignes sur les bords.
-    this.lueur = new THREE.Mesh(
-      new THREE.CylinderGeometry(RAYON - 0.02, RAYON - 0.02, ANNEAU_H + 0.06, 128, 1, true),
-      new THREE.MeshBasicMaterial({
-        map: textureLueur(),
-        transparent: true,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.FrontSide,
-        opacity: 0,
-      }),
+    // Platine avant, rapportée dans la coque
+    const platine = new THREE.MeshPhysicalMaterial({ color: PLATINE, roughness: 0.45, clearcoat: 0.1 })
+    tourner(
+      [
+        [R_PLATINE, AVANT - 0.03],
+        [R_PLATINE, AVANT - 0.003],
+        [R_PLATINE - 0.008, AVANT + 0.004],
+        [R_OUVERTURE + 0.015, AVANT + 0.004],
+        [R_OUVERTURE + 0.004, AVANT - 0.005],
+        [R_OUVERTURE, AVANT - 0.05],
+      ],
+      platine,
     )
-    this.lueur.position.y = SOCLE_H + ANNEAU_H / 2
-    this.scene.add(this.lueur)
 
-    // Corps en céramique mate : cylindre aux épaules arrondies, dessus plat
-    const ceramique = new THREE.MeshPhysicalMaterial({
-      color: CERAMIQUE,
-      roughness: 0.62,
-      clearcoat: 0.15,
-      clearcoatRoughness: 0.5,
+    // Lèvre lumineuse à l'entrée du trou, puis intérieur du trou éclairé (plus intense vers l'avant)
+    this.matLevre = new THREE.MeshStandardMaterial({ color: DIFFUSEUR, roughness: 0.5, emissiveIntensity: 1.6 })
+    tourner([[R_OUVERTURE, AVANT - 0.05], [R_OUVERTURE, AVANT - 0.15], [R_TROU, AVANT - 0.17]], this.matLevre, false)
+    this.matTrou = new THREE.MeshStandardMaterial({
+      color: DIFFUSEUR,
+      roughness: 0.6,
+      emissiveMap: textureDegrade(),
+      emissiveIntensity: 1.3,
     })
-    const epaule = 0.42
-    const profilCorps: [number, number][] = [
-      [0, Y_CORPS],
-      [RAYON - 0.04, Y_CORPS],
-      [RAYON, Y_CORPS + 0.04],
-      [RAYON, Y_DESSUS - epaule],
-    ]
-    for (let i = 1; i <= 12; i++) {
-      const a = (i / 12) * (Math.PI / 2)
-      profilCorps.push([RAYON - epaule + Math.cos(a) * epaule, Y_DESSUS - epaule + Math.sin(a) * epaule])
-    }
-    profilCorps.push([0, Y_DESSUS])
-    tourner(profilCorps, ceramique)
+    tourner([[R_TROU, AVANT - 0.17], [R_TROU, -0.42]], this.matTrou, false)
 
-    // Boutons tactiles affleurants, même céramique, pictogrammes gris
-    const boutons: [number, 'precedent' | 'annoncer' | 'suivant'][] = [
-      [-0.5, 'precedent'],
-      [0, 'annoncer'],
-      [0.5, 'suivant'],
-    ]
-    for (const [x, action] of boutons) {
-      const dessus = new THREE.MeshPhysicalMaterial({ map: textureBouton(action), roughness: 0.5 })
-      const cote = new THREE.MeshPhysicalMaterial({ color: '#ddd7cf', roughness: 0.5 })
-      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.03, 48), [cote, dessus, cote])
-      mesh.position.set(x, Y_BOUTON, 0.42)
-      mesh.rotation.y = Math.PI / 2 // oriente le dessin du dessus face à l'utilisateur
-      this.scene.add(mesh)
-      this.boutons.push({ mesh, action: () => this.actions[action]() })
-    }
-
-    // Lecteur NFC : pictogramme gravé sur le dessus
-    const lecteur = new THREE.Mesh(
-      new THREE.CircleGeometry(0.42, 48),
-      new THREE.MeshStandardMaterial({ map: textureNfc(), transparent: true, roughness: 0.6 }),
+    // Pictogramme NFC gravé en bas de la platine
+    const decor = new THREE.Mesh(
+      new THREE.RingGeometry(R_OUVERTURE + 0.02, R_PLATINE - 0.012, 128),
+      new THREE.MeshStandardMaterial({ map: texturePlatine(), transparent: true, roughness: 0.45, depthWrite: false }),
     )
-    lecteur.rotation.x = -Math.PI / 2
-    lecteur.position.copy(NFC).add(new THREE.Vector3(0, 0.003, 0))
-    this.scene.add(lecteur)
+    decor.position.z = AVANT + 0.005
+    this.objet.add(decor)
+
+    // Jauge : 6 points répartis autour de la platine (tous les 60°, en partant de 30° de part et d'autre du haut)
+    const angles = [-30, 30, 90, 150, 210, 270]
+    for (const deg of angles) {
+      const a = (deg * Math.PI) / 180
+      const x = R_JAUGE * Math.sin(a)
+      const y = R_JAUGE * Math.cos(a)
+      const point = new THREE.Mesh(new THREE.CircleGeometry(0.016, 20), new THREE.MeshBasicMaterial({ color: POINT_ETEINT }))
+      point.position.set(x, y, AVANT + 0.006)
+      const halo = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.16, 0.16),
+        new THREE.MeshBasicMaterial({
+          map: textureRadiale([[0, 'rgba(98,245,154,0.9)'], [0.35, 'rgba(98,245,154,0.25)'], [1, 'rgba(98,245,154,0)']]),
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      )
+      halo.position.set(x, y, AVANT + 0.007)
+      halo.visible = false
+      this.objet.add(point, halo)
+      this.points.push(point)
+      this.halos.push(halo)
+    }
+
+    // Trois boutons sur le dessus, dans la coque : ◀ reculer, 🔊 annoncer, ▶ avancer
+    this.creerBouton(-0.33, 'precedent')
+    this.creerBouton(0, 'annoncer')
+    this.creerBouton(0.33, 'suivant')
+
+    // La bande éclaire le sol là où elle le touche
+    this.lumiere = new THREE.PointLight(0x000000, 0, 3.5, 1.6)
+    this.lumiere.position.set(0, 0.12, 0)
+    this.scene.add(this.lumiere)
+  }
+
+  /**
+   * Bouton affleurant sur le dessus de la coque avant. `phi` = angle autour du trou depuis le haut (vers la droite
+   * si positif). Il suit l'inclinaison de la surface ; son pictogramme est lisible depuis l'avant.
+   */
+  private creerBouton(phi: number, action: 'precedent' | 'annoncer' | 'suivant') {
+    const h = 0.3 // profondeur : au milieu de la coque avant
+    const t = Math.asin((h - BANDE) / (AVANT - BANDE))
+    const r = R - 0.6 + 0.6 * Math.cos(t) - 0.007 // distance à l'axe de la surface, bouton légèrement enfoncé
+    const normale = new THREE.Vector3(Math.sin(phi) * Math.cos(t), Math.cos(phi) * Math.cos(t), Math.sin(t))
+    const base = new THREE.Vector3(r * Math.sin(phi), r * Math.cos(phi), h)
+
+    const bouton = new THREE.Group()
+    bouton.position.copy(base)
+    bouton.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normale)
+    const corps = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.13, 0.13, 0.02, 48),
+      new THREE.MeshPhysicalMaterial({ color: COQUE, roughness: 0.4, clearcoat: 0.2 }),
+    )
+    const picto = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.2, 0.2),
+      new THREE.MeshStandardMaterial({ map: texturePicto(action), transparent: true, roughness: 0.5, depthWrite: false }),
+    )
+    picto.rotation.x = -Math.PI / 2 // à plat sur le dessus du bouton, le haut du dessin vers l'arrière
+    picto.position.y = 0.0105
+    bouton.add(corps, picto)
+    this.objet.add(bouton)
+
+    for (const mesh of [corps, picto]) {
+      this.cliquables.push({
+        mesh,
+        action: () => this.actions[action](),
+        enfoncer: () =>
+          this.tween(160, (k) => bouton.position.copy(base).addScaledVector(normale, -0.012 * Math.sin(k * Math.PI))),
+      })
+    }
   }
 
   private creerCarte(m: CarteMembre, couleur: string): THREE.Group {
@@ -380,7 +452,7 @@ export class SceneObjet {
     const dt = Math.min(this.horloge.getDelta(), 0.1)
     const maintenant = performance.now()
 
-    // Tweens (boutons enfoncés, trajet des cartes)
+    // Tweens (bouton enfoncé, trajet des cartes)
     this.tweens = this.tweens.filter((tw) => {
       const t = Math.min((maintenant - tw.debut) / tw.duree, 1)
       tw.maj(t)
@@ -393,13 +465,13 @@ export class SceneObjet {
     this.couleurActuelle.lerp(cible, 1 - Math.exp(-dt * 7))
     const c = this.couleurActuelle
     const allumee = Math.min(c.r + c.g + c.b, 1) // 0 = éteinte
-    this.matAnneau.emissive.copy(c)
+    this.matBande.emissive.copy(c)
+    this.matLevre.emissive.copy(c)
+    this.matTrou.emissive.copy(c)
     this.lumiere.color.copy(c)
-    this.lumiere.intensity = allumee * 9
+    this.lumiere.intensity = allumee * 6
     this.flaque.material.color.copy(c)
-    this.flaque.material.opacity = allumee * 0.6
-    this.lueur.material.color.copy(c)
-    this.lueur.material.opacity = allumee * 0.6
+    this.flaque.material.opacity = allumee * 0.55
 
     this.controls.update()
     this.composer.render()
@@ -428,17 +500,18 @@ export class SceneObjet {
   /** Un clic = pointeur relâché sans avoir bougé (sinon c'est une rotation de la caméra). */
   private surPointerUp = (e: PointerEvent) => {
     if (Math.hypot(e.clientX - this.depart.x, e.clientY - this.depart.y) > 6) return
-    const cible = this.viser(e)
-    if (!cible) return
+    const touche = this.viser(e)
+    if (!touche) return
 
-    const bouton = this.boutons.find((b) => b.mesh === cible)
-    if (bouton) {
-      this.enfoncer(bouton.mesh)
-      bouton.action()
+    const membreId = touche.object.userData['membreId']
+    if (typeof membreId === 'number') {
+      this.scannerCarte(membreId)
       return
     }
-    const membreId = cible.userData['membreId']
-    if (typeof membreId === 'number') this.scannerCarte(membreId)
+    const c = this.cliquables.find((c) => c.mesh === touche.object)
+    if (!c) return
+    c.enfoncer?.()
+    c.action()
   }
 
   private surPointerMove = (e: PointerEvent) => {
@@ -446,49 +519,51 @@ export class SceneObjet {
     this.renderer.domElement.style.cursor = this.viser(e) ? 'pointer' : 'grab'
   }
 
-  private viser(e: PointerEvent): THREE.Object3D | null {
+  private viser(e: PointerEvent): THREE.Intersection | null {
     const rect = this.renderer.domElement.getBoundingClientRect()
     this.pointeur.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1)
     this.raycaster.setFromCamera(this.pointeur, this.camera)
-    const cliquables: THREE.Object3D[] = [...this.boutons.map((b) => b.mesh), ...this.cartes.flatMap((c) => c.groupe.children)]
-    return this.raycaster.intersectObjects(cliquables, false)[0]?.object ?? null
+    const cibles: THREE.Object3D[] = [...this.cliquables.map((c) => c.mesh), ...this.cartes.flatMap((c) => c.groupe.children)]
+    return this.raycaster.intersectObjects(cibles, false)[0] ?? null
   }
 
-  private enfoncer(mesh: THREE.Object3D) {
-    this.tween(140, (t) => (mesh.position.y = Y_BOUTON - 0.02 * Math.sin(t * Math.PI)))
-  }
-
-  /** La carte que l'on touche vient se poser sur le lecteur NFC, puis retourne à sa place. */
+  /** La carte que l'on touche se lève, se redresse et passe devant le lecteur NFC, puis retourne à sa place. */
   private async scannerCarte(membreId: number) {
     const carte = this.cartes.find((c) => c.membreId === membreId)
     if (!carte || this.scanEnCours) return
     this.scanEnCours = true
     const g = carte.groupe
-    const auDessus = NFC.clone().add(new THREE.Vector3(0, 0.8, 0))
-    const posee = NFC.clone().add(new THREE.Vector3(0, 0.02, 0))
-    const leve = carte.repos.clone().add(new THREE.Vector3(0, 1.0, -0.3))
+    const nfc = NFC.clone().add(new THREE.Vector3(0, 0.05, 0))
+    const approche = nfc.clone().add(new THREE.Vector3(0, 0, 0.8))
+    const contre = nfc.clone().add(new THREE.Vector3(0, 0, 0.07))
+    const leve = carte.repos.clone().add(new THREE.Vector3(0, 0.9, -0.2))
+    const debout = Math.PI / 2 // face de la carte tournée vers l'utilisateur
 
     await this.deplacer(g, leve, 300)
-    await this.deplacer(g, auDessus, 500)
-    await this.deplacer(g, posee, 250)
+    await this.deplacer(g, approche, 500, debout)
+    await this.deplacer(g, contre, 250)
     try {
       await this.actions.scanner(membreId)
     } finally {
       await this.pause(450)
-      await this.deplacer(g, leve, 450)
+      await this.deplacer(g, approche, 300)
+      await this.deplacer(g, leve, 450, 0)
       await this.deplacer(g, carte.repos, 300)
       this.scanEnCours = false
     }
   }
 
-  private deplacer(objet: THREE.Object3D, vers: THREE.Vector3, duree: number) {
+  private deplacer(objet: THREE.Object3D, vers: THREE.Vector3, duree: number, rotationX?: number) {
     const de = objet.position.clone()
+    const rDe = objet.rotation.x
+    const rVers = rotationX ?? rDe
     return new Promise<void>((fin) =>
       this.tween(
         duree,
         (t) => {
           const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2 // ease in-out
           objet.position.lerpVectors(de, vers, e)
+          objet.rotation.x = rDe + (rVers - rDe) * e
         },
         fin,
       ),
@@ -513,66 +588,93 @@ function canvas(l: number, h: number): [HTMLCanvasElement, CanvasRenderingContex
   return [c, c.getContext('2d')!]
 }
 
-function texture(c: HTMLCanvasElement) {
+function texture(c: HTMLCanvasElement, couleur = true) {
   const t = new THREE.CanvasTexture(c)
-  t.colorSpace = THREE.SRGBColorSpace
+  if (couleur) t.colorSpace = THREE.SRGBColorSpace
   t.anisotropy = 8
   return t
 }
 
-function textureBouton(action: 'precedent' | 'annoncer' | 'suivant') {
-  const [c, ctx] = canvas(256, 256)
-  ctx.fillStyle = '#e4dfd8'
-  ctx.fillRect(0, 0, 256, 256)
-  ctx.fillStyle = GRIS_ICONE
-  ctx.strokeStyle = GRIS_ICONE
-  ctx.lineWidth = 12
+/** Décor de la platine (vue de face, centre = axe du trou) : pictogramme sans contact en bas, discret. */
+function texturePlatine() {
+  const [c, ctx] = canvas(1024, 1024)
+  const echelle = 512 / (R_PLATINE - 0.012) // pixels par unité (la texture couvre le disque extérieur de l'anneau)
+  const x = 512
+  const y = 512 + (R - NFC.y) * echelle
+  ctx.strokeStyle = GRIS_PICTO
   ctx.lineCap = 'round'
-  ctx.lineJoin = 'round'
-  // Le dessus du cylindre est vu depuis +y avec le haut de la texture vers -z (l'arrière de l'objet)
-  if (action === 'precedent' || action === 'suivant') {
-    const s = action === 'suivant' ? 1 : -1
+  ctx.lineWidth = 0.011 * echelle
+  for (const r of [0.022, 0.042, 0.062]) {
     ctx.beginPath()
-    ctx.moveTo(128 + s * 40, 128)
-    ctx.lineTo(128 - s * 28, 84)
-    ctx.lineTo(128 - s * 28, 172)
-    ctx.closePath()
-    ctx.fill()
-  } else {
-    // Haut-parleur + ondes
-    ctx.fillRect(76, 110, 26, 36)
-    ctx.beginPath()
-    ctx.moveTo(102, 110)
-    ctx.lineTo(132, 86)
-    ctx.lineTo(132, 170)
-    ctx.lineTo(102, 146)
-    ctx.closePath()
-    ctx.fill()
-    for (const r of [24, 44]) {
-      ctx.beginPath()
-      ctx.arc(138, 128, r, -Math.PI / 4, Math.PI / 4)
-      ctx.stroke()
-    }
+    ctx.arc(x - 0.03 * echelle, y, r * echelle, -Math.PI / 3.2, Math.PI / 3.2)
+    ctx.stroke()
   }
   return texture(c)
 }
 
-function textureNfc() {
+/** Pictogramme gris sur fond transparent (dessus d'un bouton) : triangle ◀ / ▶ ou haut-parleur. */
+function texturePicto(action: 'precedent' | 'annoncer' | 'suivant') {
   const [c, ctx] = canvas(256, 256)
-  ctx.strokeStyle = GRIS_ICONE
-  ctx.globalAlpha = 0.7
-  ctx.lineWidth = 4
-  ctx.beginPath()
-  ctx.arc(128, 128, 122, 0, Math.PI * 2)
-  ctx.stroke()
-  // Ondes « sans contact »
-  ctx.lineWidth = 11
+  ctx.fillStyle = GRIS_PICTO
+  ctx.strokeStyle = GRIS_PICTO
+  ctx.lineWidth = 14
   ctx.lineCap = 'round'
-  for (const r of [26, 50, 74]) {
+  ctx.lineJoin = 'round'
+  if (action === 'annoncer') {
+    ctx.fillRect(70, 108, 30, 40)
     ctx.beginPath()
-    ctx.arc(92, 128, r, -Math.PI / 3.4, Math.PI / 3.4)
-    ctx.stroke()
+    ctx.moveTo(100, 108)
+    ctx.lineTo(136, 80)
+    ctx.lineTo(136, 176)
+    ctx.lineTo(100, 148)
+    ctx.closePath()
+    ctx.fill()
+    for (const r of [26, 50]) {
+      ctx.beginPath()
+      ctx.arc(142, 128, r, -Math.PI / 4, Math.PI / 4)
+      ctx.stroke()
+    }
+  } else {
+    const s = action === 'suivant' ? 1 : -1
+    ctx.beginPath()
+    ctx.moveTo(128 + s * 48, 128)
+    ctx.lineTo(128 - s * 34, 76)
+    ctx.lineTo(128 - s * 34, 180)
+    ctx.closePath()
+    ctx.fill()
   }
+  return texture(c)
+}
+
+/** Tissu chiné gris clair : fils clairs et foncés mêlés. En `relief`, une version en niveaux de gris pour le bumpMap. */
+function textureTissu(relief = false) {
+  const [c, ctx] = canvas(256, 256)
+  let graine = relief ? 11 : 5
+  const alea = () => (graine = (graine * 16807) % 2147483647) / 2147483647
+  ctx.fillStyle = relief ? '#808080' : '#b9b8b6'
+  ctx.fillRect(0, 0, 256, 256)
+  // Petits brins de 2 à 5 px, clairs ou foncés, dans les deux sens de la trame
+  for (let i = 0; i < 9000; i++) {
+    const v = alea() < 0.5 ? (relief ? 40 : 120) + alea() * 40 : (relief ? 190 : 205) + alea() * 40
+    ctx.fillStyle = `rgb(${v},${v},${v})`
+    const long = 2 + alea() * 3
+    if (alea() < 0.5) ctx.fillRect(alea() * 256, alea() * 256, long, 1.4)
+    else ctx.fillRect(alea() * 256, alea() * 256, 1.4, long)
+  }
+  const t = texture(c, !relief)
+  t.wrapS = t.wrapT = THREE.RepeatWrapping
+  return t
+}
+
+/** Intérieur du trou : lumineux à l'avant (v = 0), plus doux vers l'arrière (v = 1). */
+function textureDegrade() {
+  const [c, ctx] = canvas(4, 128)
+  const g = ctx.createLinearGradient(0, 128, 0, 0) // bas du canvas = v 0
+  g.addColorStop(0, 'rgb(255,255,255)')
+  g.addColorStop(0.5, 'rgb(150,150,150)')
+  g.addColorStop(1, 'rgb(60,60,60)')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, 4, 128)
   return texture(c)
 }
 
@@ -610,48 +712,6 @@ function textureCarte(m: CarteMembre, couleur: string) {
     ctx.arc(c.width / 2 - 20, 466, r, -Math.PI / 3.2, Math.PI / 3.2)
     ctx.stroke()
   }
-  return texture(c)
-}
-
-/** Bois procédural : fond + veines ondulées, discrètes. `rep` = répétitions de la texture. */
-function textureBois(clair: string, fonce: string, rep: number) {
-  const [c, ctx] = canvas(1024, 256)
-  ctx.fillStyle = clair
-  ctx.fillRect(0, 0, c.width, c.height)
-  let graine = 7
-  const alea = () => (graine = (graine * 16807) % 2147483647) / 2147483647
-  ctx.strokeStyle = fonce
-  for (let i = 0; i < 70; i++) {
-    const y0 = alea() * c.height
-    const amp = 1 + alea() * 3
-    const freq = 0.002 + alea() * 0.006
-    const phase = alea() * 10
-    ctx.globalAlpha = 0.05 + alea() * 0.18
-    ctx.lineWidth = 0.5 + alea() * 1.8
-    ctx.beginPath()
-    for (let x = 0; x <= c.width; x += 8) {
-      const y = y0 + Math.sin(x * freq + phase) * amp
-      if (x === 0) ctx.moveTo(x, y)
-      else ctx.lineTo(x, y)
-    }
-    ctx.stroke()
-  }
-  ctx.globalAlpha = 1
-  const t = texture(c)
-  t.wrapS = t.wrapT = THREE.RepeatWrapping
-  t.repeat.set(rep, rep)
-  return t
-}
-
-/** Bande verticale : opaque au centre, transparente en haut et en bas (lueur de l'anneau). */
-function textureLueur() {
-  const [c, ctx] = canvas(4, 128)
-  const g = ctx.createLinearGradient(0, 0, 0, 128)
-  g.addColorStop(0, 'rgba(255,255,255,0)')
-  g.addColorStop(0.5, 'rgba(255,255,255,1)')
-  g.addColorStop(1, 'rgba(255,255,255,0)')
-  ctx.fillStyle = g
-  ctx.fillRect(0, 0, 4, 128)
   return texture(c)
 }
 

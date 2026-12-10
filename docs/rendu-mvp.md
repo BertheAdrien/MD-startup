@@ -330,10 +330,12 @@ Points notables :
 
 ### 6.7 Le simulateur de l'objet
 
-- `objet3d/scene-objet.ts` : l'objet dessiné en code avec Three.js, rendu façon photo produit (studio, ombres douces).
-  Socle en chêne, anneau lumineux qui prend la couleur de la tâche, corps en céramique, boutons ◀ 🔊 ▶ et un lecteur NFC
-  sur le dessus.
-- On tourne autour de l'objet à la souris ou au doigt. On valide en touchant la carte d'un membre, posée devant l'objet : elle vient se poser sur le lecteur NFC.
+- `objet3d/scene-objet.ts` : l'objet dessiné en code avec Three.js d'après les rendus 3D de la DA, façon photo produit
+  (studio, ombres douces). Un anneau posé sur la tranche : coque avant blanche, dos en tissu gris, et entre les deux une
+  bande lumineuse de la couleur de la tâche, qui éclaire aussi l'intérieur du trou. Sur la face avant, une platine avec le
+  lecteur NFC et une **jauge de 6 points verts** (part des tâches faites) ; sur le dessus, les boutons ◀ 🔊 ▶.
+- On tourne autour de l'objet à la souris ou au doigt. On valide en touchant la carte d'un membre, posée devant l'objet :
+  elle se redresse et passe devant le lecteur NFC.
 - Changement de couleur en fondu, flash vert et **carillon** (Web Audio) à chaque validation, **annonce vocale** avec la
   synthèse vocale du navigateur.
 - La page `/demo` affiche l'appli dans un cadre de téléphone (taille réelle, réduite à l'écran) à côté de l'objet. Les
