@@ -6,6 +6,7 @@ import { api } from './api'
 import { moiCourant } from './foyer-courant'
 import { jeton } from './session'
 import { Icone } from './ui/icone'
+import { Logo } from './ui/logo'
 import { pageCourante } from './page-courante'
 
 /**
@@ -15,7 +16,7 @@ import { pageCourante } from './page-courante'
  */
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icone],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icone, Logo],
   host: { '[class.avec-nav]': 'nav()', '[class.avec-entete]': 'entete()' },
   template: `
     @if (entete()) {
@@ -24,6 +25,7 @@ import { pageCourante } from './page-courante'
           @if (page().retour; as r) {
             <a class="retour" [routerLink]="r" aria-label="Retour"><ui-icone nom="retour" [taille]="26" [trait]="1.6" /></a>
           }
+          <a class="logo-entete" routerLink="/app/taches" aria-label="Accueil"><ui-logo [petit]="true" /></a>
         </div>
         <span class="titre-compact" aria-hidden="true">{{ page().titre }}</span>
         <div class="droite">
