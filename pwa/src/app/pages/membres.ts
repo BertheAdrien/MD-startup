@@ -15,7 +15,7 @@ import { Icone } from '../ui/icone'
       <ui-entete titre="membres" [sous]="f.nom + ' · ' + f.membres.length + ' membre(s)'" retour="/app/parametres" />
 
       @if (moi()?.role === 'gerant') {
-        <div class="label"><span>Ajouter un membre</span></div>
+        <div class="label" role="heading" aria-level="2"><span>Ajouter un membre</span></div>
         <div class="ligne">
           <input #champ [(ngModel)]="prenom" placeholder="Prénom" aria-label="Prénom du nouveau membre" (keyup.enter)="ajouter()" />
           <button class="petit" (click)="ajouter()" [disabled]="envoi() || !prenom.trim()">Ajouter</button>
@@ -23,7 +23,7 @@ import { Icone } from '../ui/icone'
         <p class="note"><ui-icone nom="qr" [taille]="14" /> Il reçoit un QR code personnel pour relier son téléphone.</p>
       }
 
-      <div class="label"><span>Le foyer</span><span>{{ f.membres.length }} membre(s)</span></div>
+      <div class="label" role="heading" aria-level="2"><span>Le foyer</span><span>{{ f.membres.length }} membre(s)</span></div>
       <div class="liste">
         @for (m of f.membres; track m.id) {
           @if (moi()?.role === 'gerant') {
@@ -47,7 +47,7 @@ import { Icone } from '../ui/icone'
     }
 
     @if (erreur()) {
-      <p class="erreur">{{ erreur() }}</p>
+      <p class="erreur" role="alert">{{ erreur() }}</p>
     }
   `,
 })

@@ -19,7 +19,7 @@ import { Simulateur } from './simulateur'
           <button class="secondaire petit" (click)="nouveauFoyer()" [disabled]="envoi()">Repartir d'un foyer de démo neuf</button>
         </p>
         @if (erreur()) {
-          <p class="erreur">{{ erreur() }}</p>
+          <p class="erreur" role="alert">{{ erreur() }}</p>
         }
       </div>
 

@@ -19,7 +19,7 @@ import { Invitation } from '../ui/invitation'
       }
       <ui-invitation [membre]="m" />
 
-      <div class="label"><span>Gérer</span></div>
+      <div class="label" role="heading" aria-level="2"><span>Gérer</span></div>
       <div class="bloc">
         <div class="l">
           <span class="tx"><b>{{ m.nbTaches }} tâche(s) faite(s)</b><small>{{ m.points }} points gagnés</small></span>
@@ -52,7 +52,7 @@ import { Invitation } from '../ui/invitation'
     }
 
     @if (erreur()) {
-      <p class="erreur">{{ erreur() }}</p>
+      <p class="erreur" role="alert">{{ erreur() }}</p>
     }
   `,
 })

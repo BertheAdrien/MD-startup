@@ -24,7 +24,7 @@ import { Pastille } from '../ui/pastille'
           <p>La lumière de l'objet est blanche : plus rien à faire pour l'instant.</p>
         </div>
       } @else {
-        <div class="label"><span>À faire</span><span>{{ aFaire().length }}</span></div>
+        <div class="label" role="heading" aria-level="2"><span>À faire</span><span>{{ aFaire().length }}</span></div>
         @for (t of aFaire(); track t.id) {
           <div class="tache" [class.active]="t.id === f.tacheCouranteId">
             <ui-pastille [couleur]="t.couleur" [grosse]="true" />
@@ -49,7 +49,7 @@ import { Pastille } from '../ui/pastille'
       }
 
       @if (faites().length > 0) {
-        <div class="label"><span>Déjà fait</span><span>{{ faites().length }}</span></div>
+        <div class="label" role="heading" aria-level="2"><span>Déjà fait</span><span>{{ faites().length }}</span></div>
         <div class="liste">
           @for (t of faites(); track t.id) {
             <div class="l faite">
@@ -74,7 +74,7 @@ import { Pastille } from '../ui/pastille'
     }
 
     @if (erreur()) {
-      <p class="erreur">{{ erreur() }}</p>
+      <p class="erreur" role="alert">{{ erreur() }}</p>
     }
   `,
   styles: `

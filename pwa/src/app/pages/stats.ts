@@ -19,11 +19,11 @@ import { Repartition } from '../ui/repartition'
         <div><span class="chiffre">{{ totalPoints() }} points</span><p>de tâches faites par le foyer</p></div>
       </div>
 
-      <div class="label"><span>Part de la charge</span></div>
+      <div class="label" role="heading" aria-level="2"><span>Part de la charge</span></div>
       <ui-repartition [membres]="f.membres" [moiId]="moi()?.id ?? null" />
 
       @if (tempsGagne() > 0) {
-        <div class="label"><span>Temps gagné</span></div>
+        <div class="label" role="heading" aria-level="2"><span>Temps gagné</span></div>
         <div class="carte-d horizontale">
           <span class="rond"><ui-icone nom="horloge" [taille]="20" /></span>
           <div>
@@ -33,7 +33,7 @@ import { Repartition } from '../ui/repartition'
         </div>
       }
 
-      <div class="label"><span>Comment sont comptés les points</span></div>
+      <div class="label" role="heading" aria-level="2"><span>Comment sont comptés les points</span></div>
       <div class="ligne">
         @for (d of difficultes; track d.id) {
           <span class="etiquette">{{ d.libelle }} ×{{ coef(d.coef) }}</span>
@@ -45,7 +45,7 @@ import { Repartition } from '../ui/repartition'
     }
 
     @if (erreur()) {
-      <p class="erreur">{{ erreur() }}</p>
+      <p class="erreur" role="alert">{{ erreur() }}</p>
     }
   `,
 })

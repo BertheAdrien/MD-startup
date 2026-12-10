@@ -30,6 +30,13 @@ import {
 const app = express()
 app.use(cors()) // ouvert : proto
 app.use(express.json())
+// Réponses propres à chaque membre : jamais servies depuis un cache partagé, toujours revalidées (ETag → 304 si
+// rien n'a changé, c'est ce qui rend le rafraîchissement régulier de l'appli presque gratuit).
+app.use((_req, res, next) => {
+  res.set('Cache-Control', 'private, no-cache')
+  res.vary('X-Membre')
+  next()
+})
 
 // Avant chaque requête : les tâches répétitives dont la période est passée redeviennent « à faire ».
 app.use((_req, _res, next) => {

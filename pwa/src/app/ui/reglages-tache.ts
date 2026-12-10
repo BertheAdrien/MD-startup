@@ -65,7 +65,7 @@ export function versReglages(f: FormTache): ReglagesTache {
   selector: 'ui-reglages-tache',
   imports: [FormsModule],
   template: `
-    <div class="label"><span>Fréquence</span></div>
+    <div class="label" role="heading" aria-level="2"><span>Fréquence</span></div>
     <div class="seg" role="radiogroup" aria-label="Fréquence">
       @for (t of types; track t.id) {
         <button type="button" role="radio" [attr.aria-checked]="form().type === t.id" (click)="form().type = t.id">{{ t.libelle }}</button>
@@ -88,7 +88,7 @@ export function versReglages(f: FormTache): ReglagesTache {
     }
 
     <div class="sep"></div>
-    <div class="label">
+    <div class="label" role="heading" aria-level="2">
       <span>Couleur sur l'objet</span>
       @if (!hexPalette.includes(form().couleur) || prises().includes(form().couleur)) {
         <span class="erreur">À choisir</span>
@@ -113,7 +113,7 @@ export function versReglages(f: FormTache): ReglagesTache {
     <p class="note">Une couleur par tâche. Couleurs choisies pour rester distinguables avec un daltonisme.</p>
 
     <div class="sep"></div>
-    <div class="label"><span>Pénibilité</span></div>
+    <div class="label" role="heading" aria-level="2"><span>Pénibilité</span></div>
     <div class="seg" role="radiogroup" aria-label="Pénibilité">
       @for (d of difficultes; track d.id) {
         <button type="button" role="radio" [attr.aria-checked]="form().difficulte === d.id" (click)="form().difficulte = d.id">

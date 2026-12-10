@@ -14,7 +14,7 @@ import { QrCode } from './qr-code'
           <span class="rond"><ui-icone nom="qr" [taille]="18" /></span>
           <span class="etiquette">QR code de {{ membre().nom }}</span>
         </div>
-        <div class="qr"><ui-qr-code [texte]="lien()" /></div>
+        <div class="qr"><ui-qr-code [texte]="lien()" [description]="'QR code personnel de ' + membre().nom + ' pour rejoindre le foyer'" /></div>
         <p class="centre-texte">{{ membre().nom }} le scanne avec l'appareil photo de son téléphone. Aucun compte à créer.</p>
       </div>
       <button class="secondaire large partager" (click)="partager()">

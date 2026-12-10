@@ -15,7 +15,7 @@ import { suivreFoyer } from '../foyer-courant'
   template: `
     <ui-entete titre="réglages" [sous]="sousTitre()" [retour]="relie() ? null : '/app'" />
 
-    <div class="label"><span>Apparence</span></div>
+    <div class="label" role="heading" aria-level="2"><span>Apparence</span></div>
     <div class="seg" role="radiogroup" aria-label="Thème">
       @for (t of themes; track t.id) {
         <button type="button" role="radio" [attr.aria-checked]="theme() === t.id" (click)="choisirTheme(t.id)">{{ t.libelle }}</button>
@@ -24,7 +24,7 @@ import { suivreFoyer } from '../foyer-courant'
     <p class="note">« Système » suit le réglage du téléphone.</p>
 
     @if (relie()) {
-      <div class="label"><span>Foyer</span></div>
+      <div class="label" role="heading" aria-level="2"><span>Foyer</span></div>
       <div class="bloc">
         <a class="l" routerLink="/app/membres">
           <span class="rond"><ui-icone nom="gens" [taille]="18" /></span>
@@ -40,7 +40,7 @@ import { suivreFoyer } from '../foyer-courant'
         }
       </div>
 
-      <div class="label"><span>Objet</span></div>
+      <div class="label" role="heading" aria-level="2"><span>Objet</span></div>
       <div class="bloc">
         <a class="l" routerLink="/app/objet">
           <span class="rond"><ui-icone nom="ampoule" [taille]="18" /></span>
@@ -50,7 +50,7 @@ import { suivreFoyer } from '../foyer-courant'
       </div>
     }
 
-    <div class="label"><span>Informations</span></div>
+    <div class="label" role="heading" aria-level="2"><span>Informations</span></div>
     <div class="bloc">
       <a class="l" routerLink="/app/mentions-legales">
         <span class="tx"><b>Mentions légales et données personnelles</b></span>

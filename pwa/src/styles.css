@@ -476,8 +476,7 @@ textarea::placeholder {
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: none;
-  border-color: var(--couleur-accent);
+  border-color: var(--couleur-focus); /* + le contour de focus commun (:focus-visible) */
 }
 input.nombre {
   width: calc(var(--hauteur-bouton) * 2);
@@ -890,23 +889,14 @@ button.l {
 .logo-petit {
   height: var(--hauteur-logo-petit);
 }
-/* Mode sombre : logo au texte blanc (choix de l'utilisateur, ou réglage du téléphone en « Système ») */
-.logo-sombre {
-  display: none;
+/* Accueil : le logo est le titre de la page (h1, son texte = l'alternative de l'image) */
+.titre-logo {
+  margin: 0;
+  line-height: 0;
 }
-:root[data-theme='sombre'] .logo-clair {
-  display: none;
-}
-:root[data-theme='sombre'] .logo-sombre {
-  display: block;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='clair']) .logo-clair {
-    display: none;
-  }
-  :root:not([data-theme='clair']) .logo-sombre {
-    display: block;
-  }
+/* Titre de page : il reçoit le focus à chaque changement de page (lecteur d'écran), sans contour visible */
+h1[tabindex='-1']:focus {
+  outline: none;
 }
 
 /* ---------- QR codes ---------- */

@@ -12,8 +12,17 @@
           "/index.html",
           "/manifest.webmanifest",
           "/*.css",
-          "/*.js"
+          "/main-*.js",
+          "/polyfills-*.js"
         ]
+      }
+    },
+    {
+      "name": "morceaux",
+      "installMode": "lazy",
+      "updateMode": "lazy",
+      "resources": {
+        "files": ["/chunk-*.js"]
       }
     },
     {

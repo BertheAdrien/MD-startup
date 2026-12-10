@@ -25,7 +25,7 @@ chacun à participer, sans esprit de compétition.
 
 **Deux engagements tenus tout au long du projet** : l'**accessibilité** (un outil pour tout le foyer doit être
 utilisable par tous, y compris les personnes daltoniennes) et l'**éco-conception** (une LED plutôt qu'un écran, une
-appli d'environ 220 Ko, aucun service tiers). Ils ont chacun leur section : 4 et 5.
+appli d'environ 275 Ko, aucun service tiers). Ils ont chacun leur section : 4 et 5.
 
 ---
 
@@ -169,8 +169,11 @@ L'appli contient une **page Accessibilité** (Réglages → Accessibilité), sur
 
 ### 4.4 Ce qu'il reste à faire
 
-- Un **audit RGAA** (référentiel français, basé sur les WCAG 2.1 niveau AA), avec tests réels au lecteur d'écran
-  (VoiceOver, TalkBack) et vérification outillée des contrastes.
+- Un premier audit, pensé pour un usage **mobile** (lecteur d'écran au doigt, taille du texte, cibles tactiles), a été
+  fait et ses points bloquants corrigés : changement de page annoncé, fenêtre « ajouter » modale, erreurs lues à voix
+  haute, titres de section, focus visible (`docs/audit-accessibilite-eco.md`).
+- Reste un **audit RGAA** complet (référentiel français, basé sur les WCAG niveau AA), avec tests réels au lecteur
+  d'écran (VoiceOver, TalkBack).
 - Un **autre moyen de rejoindre un foyer** que le QR code (code à saisir ou lien à envoyer).
 - Pour l'objet physique : un **signal sonore ou vibrant** optionnel, et des boutons en relief reconnaissables au toucher.
 
@@ -197,19 +200,24 @@ Mesures faites sur le build de production du 10 décembre (poids réellement tra
 
 | Ressource | Poids |
 |---|---|
-| Premier chargement de l'appli (HTML, JavaScript, CSS, police, logo) | **≈ 220 Ko** |
-| Module 3D (Three.js), chargé **uniquement** sur les pages Objet et Démo | ≈ 140 Ko de plus |
-| Rafraîchissement du foyer (une requête de polling) | quelques Ko de JSON |
+| Premier affichage de l'appli (HTML, JavaScript, CSS, polices, logo) | **≈ 275 Ko** |
+| Première visite complète (avec l'installation du service worker) | ≈ 300 Ko |
+| Module 3D (Three.js), téléchargé **uniquement** si on ouvre la page Objet ou Démo | ≈ 140 Ko de plus |
+| Rafraîchissement du foyer quand rien n'a changé (réponse « 304 ») | ≈ 0,5 Ko, en-têtes seulement |
 
 Pour comparaison, une page web moyenne pèse plus de 2 Mo. Ce qui permet d'en arriver là :
 - **Chargement à la demande** : la 3D, de loin la partie la plus lourde, n'est jamais téléchargée par un membre qui
-  regarde seulement ses tâches.
+  regarde seulement ses tâches (ni par le service worker, qui ne précharge que l'appli).
+- **Rien en arrière-plan** : quand l'appli n'est pas à l'écran, elle n'interroge plus le serveur ; elle se met à jour dès
+  qu'on y revient.
+- **Un seul logo téléchargé**, celui du thème affiché.
 - **Service worker** (PWA) : les fichiers de l'appli sont gardés sur le téléphone ; aux visites suivantes, seules les
   données changent sur le réseau.
 - **Police hébergée chez nous** (Inter, format woff2) et découpée par alphabet : le téléphone ne télécharge que la partie
   latine. Aucun appel à Google Fonts ou à un autre service.
 - **Aucun service tiers** : ni traceur, ni outil de statistiques, ni publicité, ni bibliothèque chargée depuis un CDN.
-- **Fichiers compressés** (gzip) par le serveur web.
+- **Fichiers compressés** (zstd ou gzip) par le serveur web, et **gardés un an** par le navigateur quand leur nom
+  change à chaque version.
 - **Thème sombre** disponible, moins gourmand sur les écrans OLED de la plupart des téléphones récents.
 - **QR codes générés sur le téléphone** : aucune image à stocker ni à transférer.
 
@@ -230,9 +238,10 @@ Pour comparaison, une page web moyenne pèse plus de 2 Mo. Ce qui permet d'en ar
 On a mesuré nos propres limites :
 - La vue 3D recalcule l'image **en continu** tant qu'elle est ouverte (le navigateur la met en pause quand l'onglet est
   caché). Il faudrait ne redessiner que lorsque quelque chose change.
-- Le polling continue quand l'appli est en arrière-plan. Il faudrait le suspendre quand l'écran n'est pas visible, et
-  espacer les requêtes quand rien ne change.
-- Le logo est une image PNG (≈ 40 Ko) ; en SVG il pèserait quelques Ko.
+- Au premier plan, l'appli interroge le serveur toutes les 3 à 5 s (utile pour la démo, où l'objet et le téléphone sont
+  côte à côte) ; 10 à 15 s suffiraient au quotidien.
+- Le logo est une image PNG (≈ 40 Ko) ; en SVG il pèserait quelques Ko. La police italique (≈ 50 Ko) ne sert qu'aux titres.
+- Détail et suivi des corrections : `docs/audit-accessibilite-eco.md`.
 - Mesurer avec un outil reconnu (**EcoIndex**, Lighthouse) et suivre le **Référentiel général d'écoconception de services
   numériques (RGESN)**.
 - Pour l'objet physique : privilégier un microcontrôleur basse consommation (type ESP32) plutôt qu'un Raspberry Pi complet,

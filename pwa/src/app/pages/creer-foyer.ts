@@ -83,7 +83,7 @@ import { ReglagesTacheForm, formDepuisPredefinie, formValide, versReglages, type
     }
 
     @if (erreur()) {
-      <p class="erreur">{{ erreur() }}</p>
+      <p class="erreur" role="alert">{{ erreur() }}</p>
     }
   `,
   styles: `

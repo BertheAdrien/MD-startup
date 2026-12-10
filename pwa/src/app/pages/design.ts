@@ -39,7 +39,7 @@ import { Icone } from '../ui/icone'
     }
     <p class="discret">Texte discret</p>
     <p class="ok">Message de succès</p>
-    <p class="erreur">Message d'erreur</p>
+    <p class="erreur" role="alert">Message d'erreur</p>
 
     <h2>Boutons</h2>
     <div class="pile">
@@ -56,7 +56,7 @@ import { Icone } from '../ui/icone'
     <h2>Champs</h2>
     <label>Nom du foyer <input placeholder="Famille Martin" /></label>
     <label>Tâche <select><option>Faire la vaisselle</option></select></label>
-    <div class="label"><span>Choix segmenté</span></div>
+    <div class="label" role="heading" aria-level="2"><span>Choix segmenté</span></div>
     <div class="seg" role="radiogroup" aria-label="Exemple">
       <button role="radio" aria-checked="false">Facile ×1</button>
       <button role="radio" aria-checked="true">Moyen ×1,25</button>

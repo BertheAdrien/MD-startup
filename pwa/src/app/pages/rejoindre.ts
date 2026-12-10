@@ -35,7 +35,7 @@ import { Icone } from '../ui/icone'
       </div>
     } @else if (erreur()) {
       <ui-entete titre="oups" />
-      <p class="erreur">{{ erreur() }}</p>
+      <p class="erreur" role="alert">{{ erreur() }}</p>
       <div class="pile">
         <button class="secondaire large" (click)="accueil()">Retour à l'accueil</button>
       </div>

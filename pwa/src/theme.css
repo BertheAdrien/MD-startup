@@ -118,7 +118,10 @@
   --ombre-s: 0 1px 3px rgb(0 0 0 / 0.12);
   --ombre-m: 0 8px 30px -8px rgb(0 0 0 / 0.18);
   --ombre-halo: 0 14px 34px -10px; /* lueur sous la LED (la couleur s'ajoute dynamiquement) */
-  --contour-focus: 2px solid var(--couleur-accent);
+  /* Focus visible (clavier externe, contrôle de sélection) : noir sur clair (17:1), orange sur sombre (9:1).
+     L'orange sur blanc ne fait que 2:1, sous le minimum de 3:1. */
+  --couleur-focus: light-dark(#1d1b1a, #fba246);
+  --contour-focus: 2px solid var(--couleur-focus);
 
   /* ---------- Mise en page ---------- */
   --largeur-contenu: 480px; /* pages de l'application */

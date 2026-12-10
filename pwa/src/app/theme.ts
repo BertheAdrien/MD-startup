@@ -1,6 +1,6 @@
 // Thème clair / sombre. « auto » = celui du téléphone. Le choix est mémorisé dans le navigateur.
 // Les couleurs elles-mêmes sont dans theme.css (light-dark) : ici on ne fait que poser <html data-theme="…">.
-import { signal } from '@angular/core'
+import { computed, signal } from '@angular/core'
 
 export type Theme = 'auto' | 'clair' | 'sombre'
 const CLE = 'theme'
@@ -33,6 +33,10 @@ export function choisirTheme(t: Theme) {
   }
 }
 
+/** Réglage clair / sombre du téléphone, suivi s'il change pendant l'utilisation. */
+const requeteSombre = matchMedia('(prefers-color-scheme: dark)')
+const telephoneSombre = signal(requeteSombre.matches)
+requeteSombre.addEventListener('change', (e) => telephoneSombre.set(e.matches))
+
 /** Le thème réellement affiché (auto résolu avec le réglage du téléphone). */
-export const estSombre = () =>
-  theme() === 'sombre' || (theme() === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)
+export const estSombre = computed(() => theme() === 'sombre' || (theme() === 'auto' && telephoneSombre()))

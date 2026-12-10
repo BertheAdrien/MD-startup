@@ -34,9 +34,9 @@ import { QrCode } from '../ui/qr-code'
       @if (gerant()) {
         <p class="note pas-imprime">Pour modifier ces conseils : ouvre la tâche dans « Tâches du foyer ».</p>
 
-        <div class="label pas-imprime"><span>QR code à coller sur l'appareil</span></div>
+        <div class="label pas-imprime" role="heading" aria-level="2"><span>QR code à coller sur l'appareil</span></div>
         <div class="carte-d sticker">
-          <div class="qr"><ui-qr-code [texte]="lien()" /></div>
+          <div class="qr"><ui-qr-code [texte]="lien()" [description]="'QR code vers les conseils : ' + t.nom" /></div>
           <h3>{{ t.nom }}</h3>
           <p>Scanne-moi pour les conseils</p>
         </div>
@@ -52,7 +52,7 @@ import { QrCode } from '../ui/qr-code'
     }
 
     @if (erreur()) {
-      <p class="erreur">{{ erreur() }}</p>
+      <p class="erreur" role="alert">{{ erreur() }}</p>
     }
   `,
 })

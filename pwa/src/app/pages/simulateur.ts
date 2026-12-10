@@ -20,7 +20,7 @@ import { Icone } from '../ui/icone'
   template: `
     <div class="hors-demo">
       <ui-entete titre="l’objet" [sous]="foyer() ? 'objet du foyer ' + foyer()!.nom : 'simulateur des boutons et du lecteur'" retour="/app/taches" [etiquette]="'Simulateur'" />
-      <div class="label">
+      <div class="label" role="heading" aria-level="2">
         <span>Lumière</span>
         <span>{{ position() }}</span>
       </div>
@@ -37,11 +37,11 @@ import { Icone } from '../ui/icone'
     }
 
     @if (erreur()) {
-      <p class="erreur">{{ erreur() }}</p>
+      <p class="erreur" role="alert">{{ erreur() }}</p>
     }
 
     <div class="hors-demo">
-      <div class="label"><span>Boutons de l'objet</span></div>
+      <div class="label" role="heading" aria-level="2"><span>Boutons de l'objet</span></div>
       <div class="liste">
         <button class="l" (click)="bouton('precedent')">
           <span class="rond"><ui-icone nom="prec" [taille]="17" /></span>

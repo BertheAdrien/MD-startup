@@ -39,7 +39,7 @@ import {
       @if (predefinies().length > 0 && disponibles().length === 0) {
         <p class="discret">Toutes les tâches de base sont déjà dans le foyer.</p>
       } @else {
-        <div class="label"><span>Tâche</span>@if (choix()) { <button class="lien changer" (click)="choisir('')">Changer</button> }</div>
+        <div class="label" role="heading" aria-level="2"><span>Tâche</span>@if (choix()) { <button class="lien changer" (click)="choisir('')">Changer</button> }</div>
         <div class="liste" role="radiogroup" aria-label="Tâche">
           @for (p of disponibles(); track p.id) {
             @if (!choix() || choix() === p.id) {
@@ -68,7 +68,7 @@ import {
         <span class="etiquette">{{ libelleDifficulte(t.difficulte) }} · {{ t.pointsGagnes }} pts</span>
       </ui-entete>
 
-      <div class="label"><span>Aujourd'hui</span><span>{{ t.statut === 'faite' ? 'Faite' : 'À faire' }}</span></div>
+      <div class="label" role="heading" aria-level="2"><span>Aujourd'hui</span><span>{{ t.statut === 'faite' ? 'Faite' : 'À faire' }}</span></div>
       @if (t.statut === 'faite') {
         <div class="bloc">
           <div class="l">
@@ -113,7 +113,7 @@ import {
     }
 
     @if (erreur()) {
-      <p class="erreur">{{ erreur() }}</p>
+      <p class="erreur" role="alert">{{ erreur() }}</p>
     }
   `,
 })

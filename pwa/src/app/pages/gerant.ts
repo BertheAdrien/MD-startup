@@ -25,7 +25,7 @@ import { LigneTache } from '../ui/ligne-tache'
         </ui-entete>
 
         @if (routines().length > 0) {
-          <div class="label"><span>Routines</span><span>{{ routines().length }} tâche(s)</span></div>
+          <div class="label" role="heading" aria-level="2"><span>Routines</span><span>{{ routines().length }} tâche(s)</span></div>
           <div class="liste">
             @for (t of routines(); track t.id) {
               <a class="l" ui-ligne-tache [routerLink]="['/app/gerant/taches', t.id]" [tache]="t" [foyer]="f" [moiId]="moi()!.id"></a>
@@ -33,7 +33,7 @@ import { LigneTache } from '../ui/ligne-tache'
           </div>
         }
         @if (ponctuelles().length > 0) {
-          <div class="label"><span>Ponctuelles</span><span>{{ ponctuelles().length }} tâche(s)</span></div>
+          <div class="label" role="heading" aria-level="2"><span>Ponctuelles</span><span>{{ ponctuelles().length }} tâche(s)</span></div>
           <div class="liste">
             @for (t of ponctuelles(); track t.id) {
               <a class="l" ui-ligne-tache [routerLink]="['/app/gerant/taches', t.id]" [tache]="t" [foyer]="f" [moiId]="moi()!.id"></a>
@@ -54,7 +54,7 @@ import { LigneTache } from '../ui/ligne-tache'
     }
 
     @if (erreur()) {
-      <p class="erreur">{{ erreur() }}</p>
+      <p class="erreur" role="alert">{{ erreur() }}</p>
     }
   `,
 })

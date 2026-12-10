@@ -19,12 +19,12 @@ import { Logo } from '../ui/logo'
       <p class="discret">Chargement…</p>
     } @else {
       <div class="haut-accueil">
-        <ui-logo />
+        <h1 class="titre-logo"><ui-logo /></h1>
         <p class="sous">{{ marque.slogan }}</p>
       </div>
 
       @if (perdu) {
-        <p class="erreur">Ce QR code n'est plus valable. Demande un nouveau QR code au gérant de ton foyer.</p>
+        <p class="erreur" role="alert">Ce QR code n'est plus valable. Demande un nouveau QR code au gérant de ton foyer.</p>
       }
 
       <div class="carte-d">
@@ -32,7 +32,7 @@ import { Logo } from '../ui/logo'
           <span class="rond"><ui-icone nom="maison" [taille]="18" /></span>
           <span class="etiquette">Sans compte</span>
         </div>
-        <h3>Un foyer, un objet, des tâches</h3>
+        <h3 aria-level="2">Un foyer, un objet, des tâches</h3>
         <p>Le gérant crée le foyer et invite chacun avec un QR code personnel.</p>
       </div>
 
@@ -49,7 +49,7 @@ import { Logo } from '../ui/logo'
     }
 
     @if (erreur()) {
-      <p class="erreur">{{ erreur() }}</p>
+      <p class="erreur" role="alert">{{ erreur() }}</p>
     }
   `,
   styles: `

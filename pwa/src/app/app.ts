@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal } from '@angular/core'
+import { Component, afterNextRender, computed, effect, inject, Injector, signal } from '@angular/core'
 import { toSignal } from '@angular/core/rxjs-interop'
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router'
 import { filter, map } from 'rxjs'
@@ -17,10 +17,10 @@ import { pageCourante } from './page-courante'
 @Component({
   selector: 'app-root',
   imports: [RouterOutlet, RouterLink, RouterLinkActive, Icone, Logo],
-  host: { '[class.avec-nav]': 'nav()', '[class.avec-entete]': 'entete()' },
+  host: { '[class.avec-nav]': 'nav()', '[class.avec-entete]': 'entete()', '(document:keydown.escape)': 'fermer()' },
   template: `
     @if (entete()) {
-      <header class="entete-app" [class.defile]="defile()">
+      <header class="entete-app" [class.defile]="defile()" [inert]="feuille()">
         <div class="gauche">
           @if (page().retour; as r) {
             <a class="retour" [routerLink]="r" aria-label="Retour"><ui-icone nom="retour" [taille]="26" [trait]="1.6" /></a>
@@ -38,7 +38,7 @@ import { pageCourante } from './page-courante'
         </div>
       </header>
     }
-    <main>
+    <main [inert]="feuille()">
       <router-outlet />
     </main>
 
@@ -51,14 +51,15 @@ import { pageCourante } from './page-courante'
           [class.tiree]="decalage() > 0"
           [style.--decalage.px]="decalage()"
           role="dialog"
-          aria-label="Ajouter"
+          aria-modal="true"
+          aria-labelledby="titre-feuille"
           (pointerdown)="tirer($event)"
           (pointermove)="glisser($event)"
           (pointerup)="lacher()"
           (pointercancel)="lacher()"
         >
           <div class="poignee"></div>
-          <h2>ajouter</h2>
+          <h2 id="titre-feuille">ajouter</h2>
           <a class="choix" routerLink="/app/gerant/nouvelle" (click)="fermer()">
             <span class="rond"><ui-icone nom="liste" [taille]="18" /></span>
             <span class="tx"><b>Une tâche</b><small>Choisie dans la liste des tâches courantes</small></span>
@@ -137,17 +138,31 @@ export class App {
       if (!j) moiCourant.set(null)
       else if (!moiCourant()) api.moi().then((r) => moiCourant.set(r.membre)).catch(() => {})
     })
+    // Changement de page : le lecteur d'écran (VoiceOver, TalkBack) est placé sur le titre de la nouvelle page,
+    // sinon il reste sur le lien touché et rien n'annonce la page. Pas au premier chargement.
+    let premiere = true
     this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => {
       this.feuille.set(false)
       this.fermeture.set(false)
+      if (premiere) {
+        premiere = false
+        return
+      }
+      afterNextRender(() => document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true }), {
+        injector: this.injector,
+      })
     })
     addEventListener('scroll', () => this.defile.set(scrollY > 40), { passive: true })
   }
+
+  private injector = inject(Injector)
 
   ouvrir() {
     this.decalage.set(0)
     this.fermeture.set(false)
     this.feuille.set(true)
+    // Le focus entre dans la feuille (le reste de la page est inerte tant qu'elle est ouverte)
+    afterNextRender(() => document.querySelector<HTMLElement>('.feuille .choix')?.focus(), { injector: this.injector })
   }
 
   /** Fait redescendre la feuille, puis la retire (durée : --duree-feuille de theme.css). */
@@ -159,6 +174,10 @@ export class App {
       this.feuille.set(false)
       this.fermeture.set(false)
       this.decalage.set(0)
+      // Retour du focus sur le bouton « + », sauf si on a choisi une entrée (on change alors de page)
+      if (!document.activeElement || document.activeElement === document.body) {
+        document.querySelector<HTMLElement>('.nav .plus')?.focus()
+      }
     }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : duree)
   }
 

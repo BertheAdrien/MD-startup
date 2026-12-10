@@ -6,12 +6,14 @@ import QRCode from 'qrcode'
   selector: 'ui-qr-code',
   template: `
     @if (image(); as src) {
-      <img class="qr-image" [src]="src" [alt]="'QR code : ' + texte()" />
+      <img class="qr-image" [src]="src" [alt]="description()" />
     }
   `,
 })
 export class QrCode {
   texte = input.required<string>()
+  /** Alternative lue par le lecteur d'écran (jamais le lien lui-même : il peut contenir un jeton). */
+  description = input('QR code')
   image = signal('')
 
   constructor() {
