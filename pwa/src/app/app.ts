@@ -1,11 +1,10 @@
 import { Component } from '@angular/core'
 import { RouterLink, RouterOutlet } from '@angular/router'
-import { BoutonTheme } from './ui/bouton-theme'
 import { Logo } from './ui/logo'
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, Logo, BoutonTheme],
+  imports: [RouterOutlet, RouterLink, Logo],
   template: `
     <header class="barre">
       <a routerLink="/app"><ui-logo /></a>
@@ -13,9 +12,9 @@ import { Logo } from './ui/logo'
         <a routerLink="/app/taches">Ma page</a>
         <a routerLink="/app/objet">Objet</a>
         @if (!dansLeTelephone) {
-          <a routerLink="/demo">Démo</a>
+          <a routerLink="/demo" class="lien-demo">Démo</a>
         }
-        <ui-bouton-theme />
+        <a routerLink="/app/parametres" class="lien-parametres" aria-label="Paramètres" title="Paramètres">⚙</a>
       </nav>
     </header>
     <main>
