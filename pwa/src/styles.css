@@ -546,9 +546,12 @@ input.nombre {
   justify-items: center;
 }
 .couleurs button {
-  width: var(--taille-rond);
-  min-height: var(--taille-cible);
-  height: var(--taille-cible);
+  width: 100%;
+  max-width: var(--taille-cible); /* rond de 44 px max, plus petit sur un écran étroit */
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 1; /* toujours un cercle, jamais un ovale */
+  border-radius: var(--arrondi-rond);
   padding: 0;
   border: var(--epaisseur-bord) solid var(--couleur-bord);
 }
