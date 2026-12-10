@@ -1,7 +1,6 @@
 import { Component, computed, effect, inject, signal } from '@angular/core'
-import { FormsModule } from '@angular/forms'
 import { ActivatedRoute, Router, RouterLink } from '@angular/router'
-import { api, heure, messageErreur, nomMembre, versHex, type Tache, type TachePredefinie } from '../api'
+import { api, depuisHex, heure, messageErreur, nomMembre, versHex, type Tache, type TachePredefinie } from '../api'
 import { libelleDifficulte } from '../difficultes'
 import { PALETTE } from '../couleurs'
 import { suivreFoyer } from '../foyer-courant'
@@ -23,22 +22,39 @@ import {
  */
 @Component({
   selector: 'app-tache-edition',
-  imports: [FormsModule, RouterLink, Entete, Icone, Pastille, ReglagesTacheForm],
+  imports: [RouterLink, Entete, Icone, Pastille, ReglagesTacheForm],
+  styles: `
+    .changer {
+      min-height: auto;
+      padding: 0;
+    }
+    .coche {
+      background: var(--couleur-accent);
+      color: var(--couleur-sur-accent);
+    }
+  `,
   template: `
     @if (!id) {
-      <ui-entete titre="nouvelle tâche" sous="choisie dans la liste des tâches courantes" retour="/app/gerant" [etiquette]="'Gérant'" />
+      <ui-entete titre="nouvelle tâche" sous="choisie dans la liste des tâches courantes" retour="/app/gerant" />
       @if (predefinies().length > 0 && disponibles().length === 0) {
         <p class="discret">Toutes les tâches de base sont déjà dans le foyer.</p>
       } @else {
-        <label>
-          Tâche
-          <select [ngModel]="choix() ?? ''" (ngModelChange)="choisir($event)">
-            <option value="">Choisir…</option>
-            @for (p of disponibles(); track p.id) {
-              <option [value]="p.id">{{ p.nom }}</option>
+        <div class="label"><span>Tâche</span>@if (choix()) { <button class="lien changer" (click)="choisir('')">Changer</button> }</div>
+        <div class="liste" role="radiogroup" aria-label="Tâche">
+          @for (p of disponibles(); track p.id) {
+            @if (!choix() || choix() === p.id) {
+              <button class="l" role="radio" [attr.aria-checked]="choix() === p.id" (click)="choisir(p.id)">
+                <ui-pastille [couleur]="choix() === p.id && form() ? depuisHex(form()!.couleur) : p.couleurSuggeree" />
+                <span class="tx"><b>{{ p.nom }}</b><small>{{ libelleDifficulte(p.difficulteSuggeree) }} · {{ p.pointsSuggeres }} pts de base</small></span>
+                @if (choix() === p.id) {
+                  <span class="rond coche"><ui-icone nom="check" [taille]="16" [trait]="2.4" /></span>
+                } @else {
+                  <span class="chev"><ui-icone nom="plus" [taille]="14" /></span>
+                }
+              </button>
             }
-          </select>
-        </label>
+          }
+        </div>
         @if (form(); as f) {
           <ui-reglages-tache [form]="f" [prises]="prises()" />
           <div class="pile">
@@ -105,6 +121,7 @@ export class TacheEdition {
   private router = inject(Router)
   readonly id = Number(inject(ActivatedRoute).snapshot.paramMap.get('id')) || null
   readonly formValide = formValide
+  readonly depuisHex = depuisHex
   readonly heure = heure
   readonly nomMembre = nomMembre
   readonly libelleDifficulte = libelleDifficulte

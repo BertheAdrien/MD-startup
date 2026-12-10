@@ -13,8 +13,7 @@ import { Pastille } from '../ui/pastille'
   imports: [RouterLink, Entete, Icone, Pastille],
   template: `
     @if (foyer(); as f) {
-      <ui-entete [titre]="'salut ' + (moi()?.nom ?? '')" [sous]="date + ' · ' + aFaire().length + ' tâche(s) à faire'"
-        [etiquette]="moi()?.role === 'gerant' ? 'Gérant' : 'Membre'" />
+      <ui-entete [titre]="'salut ' + (moi()?.nom ?? '')" [sous]="date + ' · ' + aFaire().length + ' tâche(s) à faire'" />
 
       @if (f.taches.length === 0) {
         <p class="discret">Le gérant n'a pas encore ajouté de tâche.</p>

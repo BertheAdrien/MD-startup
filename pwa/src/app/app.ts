@@ -6,6 +6,8 @@ import { api } from './api'
 import { moiCourant } from './foyer-courant'
 import { jeton } from './session'
 import { Icone } from './ui/icone'
+import { Logo } from './ui/logo'
+import { pageCourante } from './page-courante'
 
 /**
  * Coquille de l'appli : la page courante et, une fois l'appareil relié à un foyer, la barre de navigation du bas
@@ -14,9 +16,29 @@ import { Icone } from './ui/icone'
  */
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icone],
-  host: { '[class.avec-nav]': 'nav()' },
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icone, Logo],
+  host: { '[class.avec-nav]': 'nav()', '[class.avec-entete]': 'entete()' },
   template: `
+    @if (entete()) {
+      <header class="entete-app" [class.defile]="defile()">
+        <div class="gauche">
+          @if (page().retour; as r) {
+            <a class="retour" [routerLink]="r" aria-label="Retour"><ui-icone nom="retour" [taille]="26" [trait]="1.6" /></a>
+          } @else {
+            <a routerLink="/app" aria-label="Accueil"><ui-logo [petit]="true" /></a>
+          }
+        </div>
+        <span class="titre-compact" aria-hidden="true">{{ page().titre }}</span>
+        <div class="droite">
+          @if (moi(); as m) {
+            <a class="compte" routerLink="/app/parametres" [attr.aria-label]="'Connecté : ' + m.nom + ', ' + (m.role === 'gerant' ? 'gérant' : 'membre') + '. Réglages'">
+              <span class="nom">{{ m.nom }}<small>{{ m.role === 'gerant' ? 'Gérant' : 'Membre' }}</small></span>
+              <span class="avatar" [class.gerant]="m.role === 'gerant'">{{ m.nom[0] }}</span>
+            </a>
+          }
+        </div>
+      </header>
+    }
     <main>
       <router-outlet />
     </main>
@@ -73,6 +95,16 @@ export class App {
     { initialValue: '' },
   )
   feuille = signal(false)
+  readonly page = pageCourante
+  /** Compte connecté sur cet appareil (affiché dans l'en-tête). */
+  moi = computed(() => (jeton() ? moiCourant() : null))
+  /** La page a défilé : l'en-tête prend un fond et affiche le titre en petit. */
+  defile = signal(false)
+  /** En-tête fixe partout, sauf l'accueil (grand logo) et la page démo (grand écran). */
+  entete = computed(() => {
+    const u = this.url()
+    return u !== '' && u !== '/app' && u !== '/demo'
+  })
   gerant = computed(() => moiCourant()?.role === 'gerant')
 
   /** Barre du bas : appareil relié, membre connu, dans l'appli (pas à l'accueil, ni pendant la création ou l'arrivée). */
@@ -91,5 +123,6 @@ export class App {
       else if (!moiCourant()) api.moi().then((r) => moiCourant.set(r.membre)).catch(() => {})
     })
     this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => this.feuille.set(false))
+    addEventListener('scroll', () => this.defile.set(scrollY > 40), { passive: true })
   }
 }

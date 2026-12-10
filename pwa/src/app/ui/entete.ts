@@ -1,27 +1,14 @@
-import { Component, input } from '@angular/core'
-import { RouterLink } from '@angular/router'
-import { Icone } from './icone'
+import { Component, DestroyRef, effect, inject, input } from '@angular/core'
+import { pageCourante } from '../page-courante'
 
 /**
- * En-tête d'une page, comme dans la maquette : bouton retour et étiquette sur la première ligne,
- * puis le titre (italique minuscule), sa ligne d'explication et, à droite, des étiquettes passées en contenu.
+ * Grand titre d'une page (italique minuscule, comme la maquette), sa ligne d'explication et, à droite,
+ * des étiquettes passées en contenu. Le bouton retour et le titre compact sont dans l'en-tête fixe de l'appli
+ * (app.ts) : la page les lui donne ici via `retour` et `titre`.
  */
 @Component({
   selector: 'ui-entete',
-  imports: [RouterLink, Icone],
   template: `
-    @if (retour() || etiquette()) {
-      <div class="haut">
-        @if (retour(); as r) {
-          <a class="retour" [routerLink]="r" aria-label="Retour"><ui-icone nom="retour" [taille]="22" [trait]="2" /></a>
-        } @else {
-          <span></span>
-        }
-        @if (etiquette()) {
-          <span class="etiquette">{{ etiquette() }}</span>
-        }
-      </div>
-    }
     <div class="titre">
       <div>
         <h1>{{ titre() }}</h1>
@@ -29,13 +16,31 @@ import { Icone } from './icone'
           <p class="sous">{{ sous() }}</p>
         }
       </div>
-      <div class="etiquettes"><ng-content /></div>
+      <div class="etiquettes">
+        @if (etiquette()) {
+          <span class="etiquette">{{ etiquette() }}</span>
+        }
+        <ng-content />
+      </div>
     </div>
   `,
 })
 export class Entete {
   titre = input.required<string>()
   sous = input('')
+  /** Page où mène le bouton retour de l'en-tête (aucun bouton si vide). */
   retour = input<string | null>(null)
   etiquette = input('')
+
+  constructor() {
+    let mien: object | null = null
+    effect(() => {
+      mien = { titre: this.titre(), retour: this.retour() }
+      pageCourante.set(mien as { titre: string; retour: string | null })
+    })
+    // On n'efface que si la page suivante n'a pas déjà donné les siens
+    inject(DestroyRef).onDestroy(() => {
+      if (pageCourante() === mien) pageCourante.set({ titre: '', retour: null })
+    })
+  }
 }

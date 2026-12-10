@@ -11,40 +11,40 @@
  *
  * MODE SOMBRE : chaque couleur s'écrit light-dark(<clair>, <sombre>). Le thème suit le réglage du téléphone,
  * ou le choix de l'utilisateur (Réglages → Apparence, voir src/app/theme.ts → <html data-theme="…">).
- * La maquette n'a pas de mode sombre : ses teintes sombres sont déduites de la version claire.
+ * La maquette n'a pas de mode sombre : gris neutres, l'orange de la charte pour l'action principale et les accents.
  * Exception : --couleur-scene est lu par Three.js, il doit rester une couleur simple.
  */
 :root {
   /* ---------- Couleurs ---------- */
-  --couleur-fond: light-dark(#ffffff, #1b1a19); /* fond de page */
-  --couleur-surface: light-dark(#ffffff, #242220); /* cartes bordées, barre de navigation */
-  --couleur-surface-alt: light-dark(#fff1e4, #33291f); /* pêche : champs, pastilles, zones secondaires */
-  --couleur-surface-alt-2: light-dark(#ffe6cf, #45341f); /* pêche plus soutenue : avatars */
-  --couleur-texte: light-dark(#1d1b1a, #ecebe8);
-  --couleur-texte-discret: light-dark(#73685f, #aaa196); /* contraste AA sur blanc et sur pêche */
-  --couleur-texte-vide: light-dark(#8a7d72, #8d847b); /* texte indicatif des champs */
-  --couleur-bord: light-dark(#ece5de, #3a3633); /* contour des cartes */
-  --couleur-trait: light-dark(#f1ebe5, #2f2c2a); /* séparateurs de listes */
+  --couleur-fond: light-dark(#ffffff, #111113); /* fond de page */
+  --couleur-surface: light-dark(#ffffff, #1c1c1f); /* cartes bordées, barre de navigation */
+  --couleur-surface-alt: light-dark(#fff1e4, #2a2a2f); /* pêche : champs, pastilles, zones secondaires */
+  --couleur-surface-alt-2: light-dark(#ffe6cf, #3a3a41); /* pêche plus soutenue : avatars */
+  --couleur-texte: light-dark(#1d1b1a, #f2f2f3);
+  --couleur-texte-discret: light-dark(#73685f, #a5a5ad); /* contraste AA sur blanc et sur pêche */
+  --couleur-texte-vide: light-dark(#8a7d72, #808088); /* texte indicatif des champs */
+  --couleur-bord: light-dark(#ece5de, #2f2f35); /* contour des cartes */
+  --couleur-trait: light-dark(#f1ebe5, #26262b); /* séparateurs de listes */
 
-  --couleur-primaire: light-dark(#1d1b1a, #ecebe8); /* action principale (bouton noir), tâche en cours */
-  --couleur-sur-primaire: light-dark(#ffffff, #1b1a19); /* texte posé sur la couleur primaire */
+  --couleur-primaire: light-dark(#1d1b1a, #fba246); /* action principale (bouton noir ; orange en sombre), tâche en cours */
+  --couleur-sur-primaire: light-dark(#ffffff, #1d1b1a); /* texte posé sur la couleur primaire */
   --couleur-accent: #fba246; /* orange : choix actif, interrupteurs, mise en avant */
   --couleur-sur-accent: #1d1b1a;
   --couleur-succes: light-dark(#1f7a45, #4cc27d);
   --couleur-erreur: light-dark(#c62828, #ff7b7b);
 
   /* Dégradé des cartes clés (accueil, QR code, tout est fait) */
-  --degrade-1: light-dark(#fbdfe6, #3b2a2f);
-  --degrade-2: light-dark(#fff3ec, #2a2421);
-  --degrade-3: light-dark(#ffca8d, #4a3320);
+  --degrade-1: light-dark(#fbdfe6, #3a2440);
+  --degrade-2: light-dark(#fff3ec, #222227);
+  --degrade-3: light-dark(#ffca8d, #c4661a);
   --degrade: linear-gradient(155deg, var(--degrade-1) 0%, var(--degrade-2) 48%, var(--degrade-3) 100%);
-  --couleur-sur-degrade: light-dark(rgb(255 255 255 / 0.85), rgb(0 0 0 / 0.28)); /* pastilles et ronds posés sur le dégradé */
+  --couleur-sur-degrade: light-dark(rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.12)); /* pastilles et ronds posés sur le dégradé */
   --couleur-voile: rgb(29 27 26 / 0.4); /* derrière la feuille « ajouter » */
 
   /* Difficulté des tâches (étiquettes) */
-  --couleur-facile: light-dark(#e3f3e8, #1d3a2a);
-  --couleur-moyen: light-dark(#ffe6cf, #45341f);
-  --couleur-difficile: light-dark(#fbdfe6, #44222a);
+  --couleur-facile: light-dark(#e3f3e8, #183a29);
+  --couleur-moyen: light-dark(#ffe6cf, #4d3510);
+  --couleur-difficile: light-dark(#fbdfe6, #4a1f33);
 
   /* Membres du foyer : anneau de répartition (le 9e membre reprend la 1re couleur) */
   --couleur-membre-1: #f7932e;
@@ -104,6 +104,7 @@
   --hauteur-champ: 46px;
   --taille-cible: 44px; /* zone tactile minimale */
   --taille-rond: 36px; /* icône ronde d'une ligne, avatar */
+  --taille-chevron: 5px; /* flèche des menus déroulants */
   --taille-pastille: 10px; /* point de couleur d'une tâche dans une liste */
   --taille-anneau: 130px; /* anneau de répartition (stats) */
   --hauteur-jauge: 6px;
@@ -121,6 +122,8 @@
   --largeur-large: 1100px; /* landing, scène 3D */
   --largeur-demo: 1400px; /* page démo : téléphone + objet côte à côte */
   --hauteur-nav: 62px; /* barre de navigation du bas */
+  --hauteur-entete: 56px; /* en-tête fixe du haut */
+  --flou-entete: blur(16px);
   /* Téléphone de la page démo : l'appli y est affichée à la taille d'un vrai écran (iPhone 15),
      puis tout le cadre est réduit pour tenir dans la fenêtre (--echelle, calculée par la page). */
   --largeur-ecran-telephone: 393px;
@@ -138,6 +141,8 @@
   /* ---------- Animations ---------- */
   --duree-rapide: 0.15s;
   --duree-normale: 0.4s;
+  --duree-page: 0.2s; /* transition entre deux pages */
+  --echelle-appui: 0.97; /* bouton enfoncé */
 
   color-scheme: light dark; /* suit le réglage du téléphone */
 }

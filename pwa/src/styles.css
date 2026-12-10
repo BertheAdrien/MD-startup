@@ -17,6 +17,8 @@
 
 body {
   margin: 0;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
   font-family: var(--police-texte);
   font-size: var(--texte-m);
   line-height: var(--interligne);
@@ -29,9 +31,116 @@ main {
   margin: 0 auto;
   padding: var(--espace-6) var(--espace-5) var(--espace-7);
 }
-/* Place pour la barre de navigation du bas */
+/* Place pour la barre de navigation du bas, et sous l'en-tête fixe */
 .avec-nav main {
-  padding-bottom: calc(var(--hauteur-nav) + var(--espace-8));
+  padding-bottom: calc(var(--hauteur-nav) + var(--espace-8) + env(safe-area-inset-bottom));
+}
+.avec-entete main {
+  padding-top: var(--espace-3);
+}
+
+/* ---------- en-tête fixe (façon appli) ---------- */
+
+.entete-app {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--espace-2);
+  height: calc(var(--hauteur-entete) + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) max(var(--espace-4), calc((100vw - var(--largeur-contenu)) / 2 + var(--espace-4))) 0;
+  view-transition-name: entete; /* reste en place pendant la transition entre pages */
+  transition: background var(--duree-rapide), box-shadow var(--duree-rapide);
+}
+.entete-app.defile {
+  background: color-mix(in srgb, var(--couleur-fond) 85%, transparent);
+  -webkit-backdrop-filter: var(--flou-entete);
+  backdrop-filter: var(--flou-entete);
+  box-shadow: 0 var(--epaisseur-bord) 0 var(--couleur-trait);
+}
+.entete-app .gauche {
+  display: flex;
+  align-items: center;
+}
+.entete-app .gauche a {
+  display: flex;
+}
+.entete-app .droite {
+  justify-self: end;
+}
+.titre-compact {
+  overflow: hidden;
+  max-width: 45vw;
+  font-style: var(--style-titre);
+  font-weight: var(--graisse-titre);
+  letter-spacing: var(--espacement-titre);
+  text-transform: lowercase;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity var(--duree-rapide);
+}
+.defile .titre-compact {
+  opacity: 1;
+}
+.compte {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-2);
+  padding: var(--espace-1) var(--espace-1) var(--espace-1) var(--espace-3);
+  border-radius: var(--arrondi-rond);
+  background: var(--couleur-surface-alt);
+  color: var(--couleur-texte);
+  text-decoration: none;
+}
+.compte .nom {
+  display: flex;
+  flex-direction: column;
+  max-width: 28vw;
+  overflow: hidden;
+  font-size: var(--texte-s);
+  font-weight: var(--graisse-forte);
+  line-height: var(--interligne-titre);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.compte .nom small {
+  color: var(--couleur-texte-discret);
+  font-size: var(--texte-xs);
+  font-weight: var(--graisse-normale);
+}
+.compte .avatar {
+  width: calc(var(--taille-rond) - var(--espace-1));
+  height: calc(var(--taille-rond) - var(--espace-1));
+}
+
+/* ---------- toucher : comme une appli ---------- */
+
+button,
+.bouton,
+.nav,
+.l,
+.choix,
+.compte {
+  -webkit-user-select: none;
+  user-select: none;
+}
+button:active:not(:disabled),
+.bouton:active,
+.choix:active,
+.compte:active {
+  scale: var(--echelle-appui);
+}
+a.l:active,
+button.l:active {
+  background: var(--couleur-surface-alt);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--duree-page);
 }
 
 .conteneur {
@@ -122,7 +231,7 @@ a {
   justify-content: center;
   width: var(--taille-cible);
   height: var(--taille-cible);
-  margin-left: calc(-1 * var(--espace-3));
+  margin-left: calc(-1 * var(--espace-2));
   border-radius: var(--arrondi-rond);
   color: var(--couleur-texte);
 }
@@ -333,6 +442,27 @@ textarea {
   border-radius: var(--arrondi-m);
   font-weight: var(--graisse-moyenne);
   resize: vertical;
+}
+/* Menu déroulant : même pilule que les champs, avec un chevron dessiné aux couleurs du thème */
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: calc(var(--espace-7) + var(--espace-1));
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--couleur-texte) 50%),
+    linear-gradient(135deg, var(--couleur-texte) 50%, transparent 50%),
+    linear-gradient(var(--couleur-sur-degrade), var(--couleur-sur-degrade));
+  background-position:
+    calc(100% - var(--espace-5) - var(--taille-chevron)) 50%,
+    calc(100% - var(--espace-5)) 50%,
+    calc(100% - var(--espace-2)) 50%;
+  background-size: var(--taille-chevron) var(--taille-chevron), var(--taille-chevron) var(--taille-chevron), var(--taille-rond) var(--taille-rond);
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+select option {
+  background: var(--couleur-surface);
+  color: var(--couleur-texte);
 }
 input::placeholder,
 textarea::placeholder {
@@ -612,8 +742,9 @@ button.l {
 .nav {
   position: fixed;
   left: 50%;
-  bottom: var(--espace-4);
+  bottom: calc(var(--espace-4) + env(safe-area-inset-bottom));
   z-index: 3;
+  view-transition-name: nav;
   translate: -50% 0;
   width: calc(min(100vw, var(--largeur-contenu)) - 2 * var(--espace-4));
   height: var(--hauteur-nav);
@@ -663,7 +794,7 @@ button.l {
   z-index: 2;
   translate: -50% 0;
   width: min(100vw, var(--largeur-contenu));
-  padding: var(--espace-3) var(--espace-4) calc(var(--hauteur-nav) + var(--espace-7));
+  padding: var(--espace-3) var(--espace-4) calc(var(--hauteur-nav) + var(--espace-7) + env(safe-area-inset-bottom));
   border-radius: var(--arrondi-feuille) var(--arrondi-feuille) 0 0;
   background: var(--degrade);
 }
@@ -726,6 +857,16 @@ button.l {
     padding: var(--espace-3) var(--espace-5);
     border-radius: var(--arrondi-xl);
     background: var(--fond-logo-sombre);
+  }
+}
+:root[data-theme='sombre'] .logo.petit {
+  padding: var(--espace-1) var(--espace-2);
+  border-radius: var(--arrondi-s);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='clair']) .logo.petit {
+    padding: var(--espace-1) var(--espace-2);
+    border-radius: var(--arrondi-s);
   }
 }
 
@@ -1007,5 +1148,10 @@ html.dans-telephone {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
