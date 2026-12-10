@@ -27,7 +27,6 @@ import { pageCourante } from './page-courante'
           }
           <a class="logo-entete" routerLink="/app/taches" aria-label="Accueil"><ui-logo [petit]="true" /></a>
         </div>
-        <span class="titre-compact" aria-hidden="true">{{ page().titre }}</span>
         <div class="droite">
           @if (moi(); as m) {
             <a class="compte" routerLink="/app/parametres" [attr.aria-label]="'Connecté : ' + m.nom + ', ' + (m.role === 'gerant' ? 'gérant' : 'membre') + '. Réglages'">
