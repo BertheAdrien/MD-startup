@@ -6,6 +6,7 @@ export const MARQUE = {
   nom: 'Loomi',
   slogan: 'La lumière qui dit ce qu’il reste à faire à la maison.',
   logo: 'logo.png', // logo de la maquette : à refaire (lisibilité, contraste) avant la mise en ligne publique
+  logoSombre: 'logo-sombre.png', // même logo, texte en blanc, pour le mode sombre
 }
 
 /**

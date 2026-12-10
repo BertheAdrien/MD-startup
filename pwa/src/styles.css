@@ -786,6 +786,11 @@ button.l {
   inset: 0;
   z-index: 2;
   background: var(--couleur-voile);
+  animation: fondu var(--duree-feuille) ease-out;
+}
+.voile.fermeture {
+  opacity: 0;
+  animation: fondu var(--duree-feuille) ease-in reverse;
 }
 .feuille {
   position: fixed;
@@ -797,6 +802,43 @@ button.l {
   padding: var(--espace-3) var(--espace-4) calc(var(--hauteur-nav) + var(--espace-7) + env(safe-area-inset-bottom));
   border-radius: var(--arrondi-feuille) var(--arrondi-feuille) 0 0;
   background: var(--degrade);
+  box-shadow: var(--ombre-m);
+  transform: translateY(var(--decalage, 0));
+  touch-action: none; /* on peut la tirer vers le bas au doigt */
+  animation: monter var(--duree-feuille) var(--courbe-feuille);
+}
+.feuille.tiree {
+  animation: none;
+}
+.feuille.fermeture {
+  transform: translateY(100%);
+  animation: descendre var(--duree-feuille) var(--courbe-feuille);
+}
+@keyframes monter {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes descendre {
+  from {
+    transform: translateY(var(--decalage, 0));
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes fondu {
+  from {
+    opacity: 0;
+  }
+}
+/* Le + tourne en × quand la feuille est ouverte */
+.icone-plus {
+  display: flex;
+  transition: rotate var(--duree-feuille) var(--courbe-feuille);
+}
+.icone-plus.ouvert {
+  rotate: 45deg;
 }
 .feuille .poignee {
   width: var(--espace-7);
@@ -844,29 +886,22 @@ button.l {
 .logo.petit {
   height: var(--hauteur-logo-petit);
 }
-/* Mode sombre : le texte du logo est noir, on le pose sur une pastille claire (logo à refaire) */
-:root[data-theme='sombre'] .logo {
-  box-sizing: content-box;
-  padding: var(--espace-3) var(--espace-5);
-  border-radius: var(--arrondi-xl);
-  background: var(--fond-logo-sombre);
+/* Mode sombre : logo au texte blanc (choix de l'utilisateur, ou réglage du téléphone en « Système ») */
+.logo-sombre {
+  display: none;
+}
+:root[data-theme='sombre'] .logo-clair {
+  display: none;
+}
+:root[data-theme='sombre'] .logo-sombre {
+  display: block;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='clair']) .logo {
-    box-sizing: content-box;
-    padding: var(--espace-3) var(--espace-5);
-    border-radius: var(--arrondi-xl);
-    background: var(--fond-logo-sombre);
+  :root:not([data-theme='clair']) .logo-clair {
+    display: none;
   }
-}
-:root[data-theme='sombre'] .logo.petit {
-  padding: var(--espace-1) var(--espace-2);
-  border-radius: var(--arrondi-s);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='clair']) .logo.petit {
-    padding: var(--espace-1) var(--espace-2);
-    border-radius: var(--arrondi-s);
+  :root:not([data-theme='clair']) .logo-sombre {
+    display: block;
   }
 }
 

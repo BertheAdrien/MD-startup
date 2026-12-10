@@ -136,12 +136,13 @@
   /* ---------- Logo ---------- */
   --hauteur-logo: 81px; /* accueil */
   --hauteur-logo-petit: 28px; /* en-têtes */
-  --fond-logo-sombre: #fff1e4; /* mode sombre : le logo (texte noir) est posé sur une pastille claire */
 
   /* ---------- Animations ---------- */
   --duree-rapide: 0.15s;
   --duree-normale: 0.4s;
   --duree-page: 0.2s; /* transition entre deux pages */
+  --duree-feuille: 0.3s; /* feuille « ajouter » qui monte ou redescend */
+  --courbe-feuille: cubic-bezier(0.32, 0.72, 0, 1); /* départ vif, arrivée douce (comme iOS) */
   --echelle-appui: 0.97; /* bouton enfoncé */
 
   color-scheme: light dark; /* suit le réglage du téléphone */

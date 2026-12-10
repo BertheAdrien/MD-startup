@@ -6,7 +6,6 @@ import { api } from './api'
 import { moiCourant } from './foyer-courant'
 import { jeton } from './session'
 import { Icone } from './ui/icone'
-import { Logo } from './ui/logo'
 import { pageCourante } from './page-courante'
 
 /**
@@ -16,7 +15,7 @@ import { pageCourante } from './page-courante'
  */
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icone, Logo],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icone],
   host: { '[class.avec-nav]': 'nav()', '[class.avec-entete]': 'entete()' },
   template: `
     @if (entete()) {
@@ -24,8 +23,6 @@ import { pageCourante } from './page-courante'
         <div class="gauche">
           @if (page().retour; as r) {
             <a class="retour" [routerLink]="r" aria-label="Retour"><ui-icone nom="retour" [taille]="26" [trait]="1.6" /></a>
-          } @else {
-            <a routerLink="/app" aria-label="Accueil"><ui-logo [petit]="true" /></a>
           }
         </div>
         <span class="titre-compact" aria-hidden="true">{{ page().titre }}</span>
@@ -45,16 +42,27 @@ import { pageCourante } from './page-courante'
 
     @if (nav()) {
       @if (feuille()) {
-        <div class="voile" (click)="feuille.set(false)"></div>
-        <div class="feuille" role="dialog" aria-label="Ajouter">
+        <div class="voile" [class.fermeture]="fermeture()" (click)="fermer()"></div>
+        <div
+          class="feuille"
+          [class.fermeture]="fermeture()"
+          [class.tiree]="decalage() > 0"
+          [style.--decalage.px]="decalage()"
+          role="dialog"
+          aria-label="Ajouter"
+          (pointerdown)="tirer($event)"
+          (pointermove)="glisser($event)"
+          (pointerup)="lacher()"
+          (pointercancel)="lacher()"
+        >
           <div class="poignee"></div>
           <h2>ajouter</h2>
-          <a class="choix" routerLink="/app/gerant/nouvelle" (click)="feuille.set(false)">
+          <a class="choix" routerLink="/app/gerant/nouvelle" (click)="fermer()">
             <span class="rond"><ui-icone nom="liste" [taille]="18" /></span>
             <span class="tx"><b>Une tâche</b><small>Choisie dans la liste des tâches courantes</small></span>
             <span class="chev"><ui-icone nom="chev" [taille]="14" /></span>
           </a>
-          <a class="choix" routerLink="/app/membres" [queryParams]="{ ajout: 1 }" (click)="feuille.set(false)">
+          <a class="choix" routerLink="/app/membres" [queryParams]="{ ajout: 1 }" (click)="fermer()">
             <span class="rond"><ui-icone nom="ajoutp" [taille]="18" /></span>
             <span class="tx"><b>Un membre</b><small>Prénom, puis QR code personnel</small></span>
             <span class="chev"><ui-icone nom="chev" [taille]="14" /></span>
@@ -69,8 +77,8 @@ import { pageCourante } from './page-courante'
           <a routerLink="/app/gerant" routerLinkActive="actif" ariaCurrentWhenActive="page" aria-label="Tâches du foyer">
             <ui-icone nom="taches" [taille]="22" />
           </a>
-          <button class="plus" (click)="feuille.set(!feuille())" [attr.aria-label]="feuille() ? 'Fermer' : 'Ajouter une tâche ou un membre'" [attr.aria-expanded]="feuille()">
-            <ui-icone [nom]="feuille() ? 'croix' : 'plus'" [taille]="22" [trait]="2.2" />
+          <button class="plus" (click)="feuille() ? fermer() : ouvrir()" [attr.aria-label]="feuille() ? 'Fermer' : 'Ajouter une tâche ou un membre'" [attr.aria-expanded]="feuille()">
+            <span class="icone-plus" [class.ouvert]="feuille() && !fermeture()"><ui-icone nom="plus" [taille]="22" [trait]="2.2" /></span>
           </button>
         }
         <a routerLink="/app/stats" routerLinkActive="actif" ariaCurrentWhenActive="page" aria-label="Stats">
@@ -95,6 +103,11 @@ export class App {
     { initialValue: '' },
   )
   feuille = signal(false)
+  /** La feuille « ajouter » est en train de redescendre (animation de fermeture). */
+  fermeture = signal(false)
+  /** De combien la feuille est tirée vers le bas avec le doigt (px). */
+  decalage = signal(0)
+  private depart: number | null = null
   readonly page = pageCourante
   /** Compte connecté sur cet appareil (affiché dans l'en-tête). */
   moi = computed(() => (jeton() ? moiCourant() : null))
@@ -122,7 +135,44 @@ export class App {
       if (!j) moiCourant.set(null)
       else if (!moiCourant()) api.moi().then((r) => moiCourant.set(r.membre)).catch(() => {})
     })
-    this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => this.feuille.set(false))
+    this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => {
+      this.feuille.set(false)
+      this.fermeture.set(false)
+    })
     addEventListener('scroll', () => this.defile.set(scrollY > 40), { passive: true })
+  }
+
+  ouvrir() {
+    this.decalage.set(0)
+    this.fermeture.set(false)
+    this.feuille.set(true)
+  }
+
+  /** Fait redescendre la feuille, puis la retire (durée : --duree-feuille de theme.css). */
+  fermer() {
+    if (!this.feuille() || this.fermeture()) return
+    this.fermeture.set(true)
+    const duree = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--duree-feuille')) * 1000 || 250
+    setTimeout(() => {
+      this.feuille.set(false)
+      this.fermeture.set(false)
+      this.decalage.set(0)
+    }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : duree)
+  }
+
+  // Tirer la feuille vers le bas pour la fermer, comme sur un téléphone
+  tirer(e: PointerEvent) {
+    if ((e.target as HTMLElement).closest('a')) return // un appui sur un choix reste un clic
+    this.depart = e.clientY
+    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+  }
+  glisser(e: PointerEvent) {
+    if (this.depart !== null) this.decalage.set(Math.max(0, e.clientY - this.depart))
+  }
+  lacher() {
+    if (this.depart === null) return
+    this.depart = null
+    if (this.decalage() > 80) this.fermer()
+    else this.decalage.set(0)
   }
 }
