@@ -1,14 +1,13 @@
 import { Component } from '@angular/core'
-import { RouterLink } from '@angular/router'
+import { Entete } from '../ui/entete'
 import { LEGAL, MARQUE } from '../marque'
 
 /** Mentions légales (LCEN, art. 6) et informations sur les données personnelles (RGPD). Textes dans marque.ts. */
 @Component({
   selector: 'app-mentions-legales',
-  imports: [RouterLink],
+  imports: [Entete],
   template: `
-    <a routerLink="/app/parametres">← Paramètres</a>
-    <h1>Mentions légales</h1>
+    <ui-entete titre="mentions légales" retour="/app/parametres" />
 
     <section class="texte-legal">
       <h2>Éditeur</h2>

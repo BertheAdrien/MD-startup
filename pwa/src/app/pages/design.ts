@@ -6,6 +6,8 @@ import { Logo } from '../ui/logo'
 import { Pastille } from '../ui/pastille'
 import { Repartition } from '../ui/repartition'
 import { BoutonTheme } from '../ui/bouton-theme'
+import { Entete } from '../ui/entete'
+import { Icone } from '../ui/icone'
 
 /**
  * Page de référence du design (/design) : tous les tokens de theme.css et les composants de base.
@@ -13,14 +15,13 @@ import { BoutonTheme } from '../ui/bouton-theme'
  */
 @Component({
   selector: 'app-design',
-  imports: [Logo, Pastille, LigneTache, Repartition, BoutonTheme],
+  imports: [Logo, Pastille, LigneTache, Repartition, BoutonTheme, Entete, Icone],
   template: `
-    <h1>Design</h1>
-    <p class="discret">Tokens de <code>src/theme.css</code> et composants de base. Modifier le thème met à jour toute l'app.</p>
+    <ui-entete titre="design" sous="tokens de src/theme.css et composants de base" [etiquette]="'Référence'" />
     <p class="ligne">Mode clair / sombre : <ui-bouton-theme /></p>
 
     <h2>Marque</h2>
-    <p><ui-logo /> — {{ marque.slogan }}</p>
+    <ui-logo [petit]="true" /><p class="discret">{{ marque.slogan }}</p>
 
     <h2>Couleurs</h2>
     <div class="nuancier">
@@ -41,41 +42,54 @@ import { BoutonTheme } from '../ui/bouton-theme'
     <p class="erreur">Message d'erreur</p>
 
     <h2>Boutons</h2>
-    <div class="ligne">
-      <button>Principal</button>
-      <button class="secondaire">Secondaire</button>
-      <button class="lien">Lien</button>
-      <button disabled>Désactivé</button>
+    <div class="pile">
+      <button class="large">Principal</button>
+      <button class="secondaire large">Secondaire</button>
     </div>
     <div class="ligne">
-      <button class="gros">Gros <span class="etiquette">Gérant</span></button>
       <button class="petit">Petit</button>
-      <a class="bouton secondaire" href="#">Lien en bouton</a>
+      <button class="secondaire petit">Petit secondaire</button>
+      <button class="lien">Lien</button>
+      <button disabled>Désactivé</button>
     </div>
 
     <h2>Champs</h2>
     <label>Nom du foyer <input placeholder="Famille Martin" /></label>
-    <label>Répétition <select><option>Tous les N jours</option></select></label>
+    <label>Tâche <select><option>Faire la vaisselle</option></select></label>
+    <div class="label"><span>Choix segmenté</span></div>
+    <div class="seg" role="radiogroup" aria-label="Exemple">
+      <button role="radio" aria-checked="false">Facile ×1</button>
+      <button role="radio" aria-checked="true">Moyen ×1,25</button>
+      <button role="radio" aria-checked="false">Difficile ×1,5</button>
+    </div>
 
-    <h2>Carte et étiquette</h2>
-    <div class="carte">Une carte <span class="etiquette">Acteur</span></div>
+    <h2>Cartes et étiquettes</h2>
+    <div class="carte-d">
+      <div class="tete"><span class="rond"><ui-icone nom="maison" [taille]="18" /></span><span class="etiquette">Sans compte</span></div>
+      <h3>Carte en dégradé</h3>
+      <p>Pour les moments clés : accueil, QR code, tout est fait.</p>
+    </div>
+    <div class="ligne">
+      <span class="etiquette">Étiquette</span>
+      <span class="etiquette noire">Sur l'objet</span>
+      <span class="etiquette" data-difficulte="facile">Facile</span>
+      <span class="etiquette" data-difficulte="moyen">Moyen</span>
+      <span class="etiquette" data-difficulte="difficile">Difficile</span>
+    </div>
+    <div class="total"><span>Mes points</span><b>30 pts</b></div>
 
     <h2>Pastilles et tâches</h2>
     <div class="ligne">
       <ui-pastille [couleur]="{ r: 0, g: 120, b: 255 }" />
       <ui-pastille [couleur]="{ r: 255, g: 140, b: 0 }" [grosse]="true" />
     </div>
-    <ul class="taches">
+    <div class="liste">
       @for (t of foyer.taches; track t.id) {
-        <li ui-ligne-tache [tache]="t" [foyer]="foyer" [moiId]="2">
-          @if (t.statut === 'faite') {
-            <div class="actions"><button class="secondaire petit">Remettre à faire</button></div>
-          }
-        </li>
+        <button class="l" ui-ligne-tache [tache]="t" [foyer]="foyer" [moiId]="2"></button>
       }
-    </ul>
+    </div>
 
-    <h2>Répartition (camembert)</h2>
+    <h2>Répartition (anneau)</h2>
     <ui-repartition [membres]="foyer.membres" [moiId]="2" />
   `,
   styles: `
@@ -108,11 +122,15 @@ export class Design {
     '--couleur-fond',
     '--couleur-surface',
     '--couleur-surface-alt',
+    '--couleur-surface-alt-2',
     '--couleur-texte',
     '--couleur-texte-discret',
     '--couleur-bord',
+    '--couleur-trait',
     '--couleur-primaire',
     '--couleur-sur-primaire',
+    '--couleur-accent',
+    '--degrade',
     '--couleur-succes',
     '--couleur-erreur',
     '--couleur-facile',

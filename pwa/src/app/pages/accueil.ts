@@ -3,6 +3,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router'
 import { ErreurApi, api, messageErreur } from '../api'
 import { MARQUE } from '../marque'
 import { enregistrerJeton, jeton } from '../session'
+import { Icone } from '../ui/icone'
+import { Logo } from '../ui/logo'
 
 /**
  * Entrée de l'application (/app).
@@ -11,39 +13,64 @@ import { enregistrerJeton, jeton } from '../session'
  */
 @Component({
   selector: 'app-accueil',
-  imports: [RouterLink],
+  imports: [RouterLink, Logo, Icone],
   template: `
     @if (chargement()) {
       <p class="discret">Chargement…</p>
     } @else {
-      <h1>{{ marque.nom }}</h1>
-      <p class="discret">{{ marque.slogan }}</p>
+      <div class="haut-accueil">
+        <ui-logo />
+        <p class="sous">{{ marque.slogan }}</p>
+      </div>
 
       @if (perdu) {
         <p class="erreur">Ce QR code n'est plus valable. Demande un nouveau QR code au gérant de ton foyer.</p>
       }
 
-      <div class="pile espace">
-        <a class="bouton gros" routerLink="/app/nouveau">Créer mon foyer</a>
-        <button class="secondaire" (click)="demo()" [disabled]="envoi()">Essayer avec un foyer de démo</button>
+      <div class="carte-d">
+        <div class="tete">
+          <span class="rond"><ui-icone nom="maison" [taille]="18" /></span>
+          <span class="etiquette">Sans compte</span>
+        </div>
+        <h3>Un foyer, un objet, des tâches</h3>
+        <p>Le gérant crée le foyer et invite chacun avec un QR code personnel.</p>
       </div>
 
-      <div class="carte espace">
-        <strong>Tu as reçu un QR code ?</strong>
-        <p class="discret">
-          Scanne-le avec l'appareil photo de ton téléphone : tu rejoins directement ton foyer, sans créer de compte.
-        </p>
+      <div class="pile">
+        <a class="bouton large" routerLink="/app/nouveau">Créer un nouveau foyer</a>
+        <button class="secondaire large" (click)="demo()" [disabled]="envoi()">Essayer avec un foyer de démo</button>
       </div>
+
+      <p class="note"><ui-icone nom="qr" [taille]="16" /> Tu as reçu un QR code ? Scanne-le avec l'appareil photo de ton téléphone : tu rejoins ton foyer, sans compte.</p>
+
+      @if (!dansLeTelephone) {
+        <div class="pile"><a class="lien lien-demo" routerLink="/demo">Démo sur grand écran : l'appli et l'objet côte à côte</a></div>
+      }
     }
 
     @if (erreur()) {
       <p class="erreur">{{ erreur() }}</p>
     }
   `,
+  styles: `
+    .haut-accueil {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding-top: var(--espace-7);
+      margin-bottom: var(--espace-6);
+    }
+    .haut-accueil .sous {
+      max-width: var(--largeur-sous-titre-accueil);
+      margin-top: var(--espace-4);
+    }
+  `,
 })
 export class Accueil {
   private router = inject(Router)
   readonly marque = MARQUE
+  readonly dansLeTelephone = window.self !== window.top
   readonly perdu = inject(ActivatedRoute).snapshot.queryParamMap.has('perdu')
   chargement = signal(!!jeton())
   envoi = signal(false)

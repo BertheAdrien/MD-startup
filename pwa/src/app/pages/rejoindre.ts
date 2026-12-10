@@ -2,6 +2,8 @@ import { Component, inject, signal } from '@angular/core'
 import { Router } from '@angular/router'
 import { ErreurApi, api, messageErreur, type Foyer, type Membre } from '../api'
 import { enregistrerJeton, jeton } from '../session'
+import { Entete } from '../ui/entete'
+import { Icone } from '../ui/icone'
 
 /**
  * Page ouverte par le QR code d'un membre : /app/rejoindre#<jeton>.
@@ -9,20 +11,54 @@ import { enregistrerJeton, jeton } from '../session'
  */
 @Component({
   selector: 'app-rejoindre',
+  imports: [Entete, Icone],
   template: `
     @if (bienvenue(); as b) {
-      <h1>Bienvenue {{ b.membre.nom }} !</h1>
-      <p>Tu fais maintenant partie du foyer <strong>{{ b.foyer.nom }}</strong>.</p>
-      <p class="discret">Ce téléphone s'en souviendra : pas de compte, pas de mot de passe.</p>
-      <div class="pile espace">
-        <button class="gros" (click)="continuer(b.membre)">Voir les tâches</button>
+      <ui-entete titre="rejoindre un foyer" sous="sur ton propre téléphone" [etiquette]="'Nouveau membre'" />
+      <div class="carte-d">
+        <div class="tete">
+          <span class="rond"><ui-icone nom="maison" [taille]="18" /></span>
+          <span class="etiquette">Foyer trouvé <ui-icone nom="check" [taille]="12" [trait]="2.4" /></span>
+        </div>
+        <h3>{{ b.foyer.nom }}</h3>
+        <p>Tu rejoins en tant que {{ b.membre.nom }}</p>
+        <span class="avatars">
+          @for (m of b.foyer.membres.slice(0, 5); track m.id) {
+            <span class="avatar" [class.gerant]="m.role === 'gerant'">{{ m.nom[0] }}</span>
+          }
+          {{ b.foyer.membres.length }} membre(s)
+        </span>
+      </div>
+      <p class="note"><ui-icone nom="bouclier" [taille]="14" /> Aucun compte : ce téléphone est relié à ton profil.</p>
+      <div class="pile">
+        <button class="large" (click)="continuer(b.membre)">Continuer</button>
       </div>
     } @else if (erreur()) {
-      <h1>Oups</h1>
+      <ui-entete titre="oups" />
       <p class="erreur">{{ erreur() }}</p>
-      <button class="secondaire" (click)="accueil()">Retour à l'accueil</button>
+      <div class="pile">
+        <button class="secondaire large" (click)="accueil()">Retour à l'accueil</button>
+      </div>
     } @else {
       <p class="discret">Connexion au foyer…</p>
+    }
+  `,
+  styles: `
+    .avatars {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--espace-1);
+      margin-top: var(--espace-3);
+      padding: var(--espace-1) var(--espace-3) var(--espace-1) var(--espace-1);
+      border-radius: var(--arrondi-rond);
+      background: var(--couleur-sur-degrade);
+      font-size: var(--texte-xs);
+      font-weight: var(--graisse-forte);
+    }
+    .avatars .avatar {
+      width: var(--espace-5);
+      height: var(--espace-5);
+      font-size: var(--texte-xs);
     }
   `,
 })

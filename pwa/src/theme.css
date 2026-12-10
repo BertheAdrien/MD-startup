@@ -1,42 +1,59 @@
 /*
- * THÈME : le seul fichier à modifier pour appliquer la charte graphique.
+ * THÈME : le seul fichier à modifier pour changer la charte graphique.
  *
  * Tout le reste du CSS (styles.css, composants) n'utilise que ces variables : aucune couleur,
- * police, taille, espacement ou arrondi en dur ailleurs. Valeurs actuelles = provisoires, neutres.
- * Le logo est dans public/logo.svg, le nom du produit dans src/app/marque.ts.
+ * police, taille, espacement ou arrondi en dur ailleurs.
+ * Charte actuelle : maquette « Loomi · écrans PWA » (docs/maquettes/pwa/loomi-ecrans.html) :
+ * blanc, pêche, orange, noir pour l'action principale, dégradé rose → orange pour les cartes clés,
+ * police Inter, titres en italique minuscule.
+ * Le logo est dans public/logo.png, le nom du produit dans src/app/marque.ts.
  * Aperçu de tous les tokens et composants : page /design de l'application.
  *
  * MODE SOMBRE : chaque couleur s'écrit light-dark(<clair>, <sombre>). Le thème suit le réglage du téléphone,
- * ou le choix de l'utilisateur (bouton ☀/☾ de la barre, voir src/app/theme.ts → <html data-theme="…">).
+ * ou le choix de l'utilisateur (Réglages → Apparence, voir src/app/theme.ts → <html data-theme="…">).
+ * La maquette n'a pas de mode sombre : ses teintes sombres sont déduites de la version claire.
  * Exception : --couleur-scene est lu par Three.js, il doit rester une couleur simple.
  */
 :root {
   /* ---------- Couleurs ---------- */
-  --couleur-fond: light-dark(#f6f5f2, #141417); /* fond de page */
-  --couleur-surface: light-dark(#ffffff, #1e1e23); /* cartes, barre, champs */
-  --couleur-surface-alt: light-dark(#efede8, #2a2a31); /* étiquettes, zones secondaires */
-  --couleur-texte: light-dark(#1d1d1f, #ececf1);
-  --couleur-texte-discret: light-dark(#6b6b70, #a3a3ad);
-  --couleur-bord: light-dark(#e2e0db, #34343c);
+  --couleur-fond: light-dark(#ffffff, #1b1a19); /* fond de page */
+  --couleur-surface: light-dark(#ffffff, #242220); /* cartes bordées, barre de navigation */
+  --couleur-surface-alt: light-dark(#fff1e4, #33291f); /* pêche : champs, pastilles, zones secondaires */
+  --couleur-surface-alt-2: light-dark(#ffe6cf, #45341f); /* pêche plus soutenue : avatars */
+  --couleur-texte: light-dark(#1d1b1a, #ecebe8);
+  --couleur-texte-discret: light-dark(#73685f, #aaa196); /* contraste AA sur blanc et sur pêche */
+  --couleur-texte-vide: light-dark(#8a7d72, #8d847b); /* texte indicatif des champs */
+  --couleur-bord: light-dark(#ece5de, #3a3633); /* contour des cartes */
+  --couleur-trait: light-dark(#f1ebe5, #2f2c2a); /* séparateurs de listes */
 
-  --couleur-primaire: light-dark(#2f6fed, #6b98f7); /* boutons, liens, tâche en cours */
-  --couleur-sur-primaire: light-dark(#ffffff, #0b1226); /* texte posé sur la couleur primaire */
-  --couleur-succes: light-dark(#1f8a4c, #4cc27d);
-  --couleur-erreur: light-dark(#c62828, #ff6b6b);
+  --couleur-primaire: light-dark(#1d1b1a, #ecebe8); /* action principale (bouton noir), tâche en cours */
+  --couleur-sur-primaire: light-dark(#ffffff, #1b1a19); /* texte posé sur la couleur primaire */
+  --couleur-accent: #fba246; /* orange : choix actif, interrupteurs, mise en avant */
+  --couleur-sur-accent: #1d1b1a;
+  --couleur-succes: light-dark(#1f7a45, #4cc27d);
+  --couleur-erreur: light-dark(#c62828, #ff7b7b);
+
+  /* Dégradé des cartes clés (accueil, QR code, tout est fait) */
+  --degrade-1: light-dark(#fbdfe6, #3b2a2f);
+  --degrade-2: light-dark(#fff3ec, #2a2421);
+  --degrade-3: light-dark(#ffca8d, #4a3320);
+  --degrade: linear-gradient(155deg, var(--degrade-1) 0%, var(--degrade-2) 48%, var(--degrade-3) 100%);
+  --couleur-sur-degrade: light-dark(rgb(255 255 255 / 0.85), rgb(0 0 0 / 0.28)); /* pastilles et ronds posés sur le dégradé */
+  --couleur-voile: rgb(29 27 26 / 0.4); /* derrière la feuille « ajouter » */
 
   /* Difficulté des tâches (étiquettes) */
-  --couleur-facile: light-dark(#d9f2e3, #1d3a2a);
-  --couleur-moyen: light-dark(#fdeccc, #3d3220);
-  --couleur-difficile: light-dark(#fbd9d9, #44222a);
+  --couleur-facile: light-dark(#e3f3e8, #1d3a2a);
+  --couleur-moyen: light-dark(#ffe6cf, #45341f);
+  --couleur-difficile: light-dark(#fbdfe6, #44222a);
 
-  /* Membres du foyer : camembert de répartition (le 9e membre reprend la 1re couleur) */
-  --couleur-membre-1: #3d7bf2;
-  --couleur-membre-2: #f08a3c;
-  --couleur-membre-3: #1fae83;
-  --couleur-membre-4: #9a64d6;
-  --couleur-membre-5: #e8507f;
-  --couleur-membre-6: #17a2b8;
-  --couleur-membre-7: #c9a400;
+  /* Membres du foyer : anneau de répartition (le 9e membre reprend la 1re couleur) */
+  --couleur-membre-1: #f7932e;
+  --couleur-membre-2: #d9638a;
+  --couleur-membre-3: #3d7bf2;
+  --couleur-membre-4: #1fae83;
+  --couleur-membre-5: #9a64d6;
+  --couleur-membre-6: #8a4b1f;
+  --couleur-membre-7: #17a2b8;
   --couleur-membre-8: #7d8590;
 
   /* Simulateur de l'objet */
@@ -44,22 +61,25 @@
   --couleur-led-eteinte: #282828;
 
   /* ---------- Typographie ---------- */
-  /* Charte : ajouter la police (Google Fonts ou fichiers dans public/) puis la nommer ici. */
-  --police-texte: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --police-texte: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --police-titre: var(--police-texte);
-  --interligne: 1.4;
+  --style-titre: italic; /* titres en italique minuscule */
+  --espacement-titre: -0.025em;
+  --interligne: 1.45;
+  --interligne-titre: 1.1;
 
-  --texte-xs: 0.75rem;
-  --texte-s: 0.875rem;
-  --texte-m: 1rem;
-  --texte-l: 1.1rem;
-  --texte-xl: 1.3rem;
-  --texte-2xl: 1.6rem;
-  --texte-3xl: 2.4rem;
+  --texte-xs: 0.75rem; /* 12px */
+  --texte-s: 0.8125rem; /* 13px */
+  --texte-m: 0.9375rem; /* 15px */
+  --texte-l: 1rem;
+  --texte-xl: 1.375rem; /* 22px */
+  --texte-2xl: 1.875rem; /* 30px : titre de page */
+  --texte-3xl: 2.5rem;
 
   --graisse-normale: 400;
+  --graisse-moyenne: 500;
   --graisse-forte: 600;
-  --graisse-titre: 700;
+  --graisse-titre: 600;
 
   /* ---------- Espacements ---------- */
   --espace-1: 4px;
@@ -72,20 +92,35 @@
   --espace-8: 80px;
 
   /* ---------- Formes ---------- */
-  --arrondi-s: 8px; /* champs */
-  --arrondi-m: 10px; /* boutons */
-  --arrondi-l: 12px; /* cartes */
-  --arrondi-rond: 999px; /* pastilles, étiquettes */
+  --arrondi-s: 12px; /* petits carrés de couleur */
+  --arrondi-m: 18px; /* zones de texte */
+  --arrondi-l: 20px; /* cartes */
+  --arrondi-xl: 24px; /* cartes en dégradé */
+  --arrondi-feuille: 30px; /* feuille « ajouter » */
+  --arrondi-rond: 999px; /* boutons, champs, pastilles */
   --epaisseur-bord: 1px;
 
-  --ombre-s: 0 1px 2px rgb(0 0 0 / 0.06);
-  --ombre-m: 0 4px 16px rgb(0 0 0 / 0.08);
-  --ombre-halo: 0 0 60px 10px; /* halo de la LED (la couleur s'ajoute dynamiquement) */
+  --hauteur-bouton: 50px;
+  --hauteur-champ: 46px;
+  --taille-cible: 44px; /* zone tactile minimale */
+  --taille-rond: 36px; /* icône ronde d'une ligne, avatar */
+  --taille-pastille: 10px; /* point de couleur d'une tâche dans une liste */
+  --taille-anneau: 130px; /* anneau de répartition (stats) */
+  --hauteur-jauge: 6px;
+  --largeur-qr: 200px; /* QR code affiché (le sticker imprimé garde sa taille) */
+  --largeur-sticker: 280px;
+  --largeur-sous-titre-accueil: 250px;
+
+  --ombre-s: 0 1px 3px rgb(0 0 0 / 0.12);
+  --ombre-m: 0 8px 30px -8px rgb(0 0 0 / 0.18);
+  --ombre-halo: 0 14px 34px -10px; /* lueur sous la LED (la couleur s'ajoute dynamiquement) */
+  --contour-focus: 2px solid var(--couleur-accent);
 
   /* ---------- Mise en page ---------- */
-  --largeur-contenu: 560px; /* pages de l'application */
+  --largeur-contenu: 480px; /* pages de l'application */
   --largeur-large: 1100px; /* landing, scène 3D */
   --largeur-demo: 1400px; /* page démo : téléphone + objet côte à côte */
+  --hauteur-nav: 62px; /* barre de navigation du bas */
   /* Téléphone de la page démo : l'appli y est affichée à la taille d'un vrai écran (iPhone 15),
      puis tout le cadre est réduit pour tenir dans la fenêtre (--echelle, calculée par la page). */
   --largeur-ecran-telephone: 393px;
@@ -94,6 +129,11 @@
   --bord-telephone: 12px;
   --arrondi-telephone: 48px;
   --couleur-telephone: #111114; /* coque du téléphone (identique en clair et en sombre) */
+
+  /* ---------- Logo ---------- */
+  --hauteur-logo: 81px; /* accueil */
+  --hauteur-logo-petit: 28px; /* en-têtes */
+  --fond-logo-sombre: #fff1e4; /* mode sombre : le logo (texte noir) est posé sur une pastille claire */
 
   /* ---------- Animations ---------- */
   --duree-rapide: 0.15s;

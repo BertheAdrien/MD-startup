@@ -1,14 +1,13 @@
 import { Component } from '@angular/core'
-import { RouterLink } from '@angular/router'
+import { Entete } from '../ui/entete'
 import { LEGAL, MARQUE } from '../marque'
 
 /** Déclaration et charte d'accessibilité (modèle RGAA). Coordonnées dans marque.ts. */
 @Component({
   selector: 'app-accessibilite',
-  imports: [RouterLink],
+  imports: [Entete],
   template: `
-    <a routerLink="/app/parametres">← Paramètres</a>
-    <h1>Accessibilité</h1>
+    <ui-entete titre="accessibilité" retour="/app/parametres" />
 
     <section class="texte-legal">
       <p>

@@ -49,7 +49,7 @@
                 "input": "public"
               }
             ],
-            "styles": ["src/theme.css", "src/styles.css"],
+            "styles": ["@fontsource-variable/inter/wght.css", "@fontsource-variable/inter/wght-italic.css", "src/theme.css", "src/styles.css"],
             "allowedCommonJsDependencies": ["qrcode"]
           },
           "configurations": {

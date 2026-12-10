@@ -5,52 +5,83 @@ import { rafraichir } from '../polling'
 import { ErreurApi } from '../api'
 import { enregistrerJeton, jeton } from '../session'
 import { debloquerSon, sonValidation } from '../son'
-import { Router, RouterLink } from '@angular/router'
+import { Router } from '@angular/router'
+import { Entete } from '../ui/entete'
+import { Icone } from '../ui/icone'
 
 /**
  * Simulateur de l'objet : rendu 3D (comme l'objet, on interroge /objet/etat chaque seconde),
  * boutons avancer / reculer / annoncer, cartes NFC des membres à poser sur le lecteur.
- * Les commandes classiques restent disponibles en dessous, en secours.
+ * Les mêmes commandes sont aussi en dessous, comme dans la maquette (masquées dans la page démo).
  */
 @Component({
   selector: 'app-simulateur',
-  imports: [RouterLink],
+  imports: [Entete, Icone],
   template: `
-    @if (foyer(); as f) {
-      <p class="discret centre-texte">Objet du foyer <strong>{{ f.nom }}</strong> · <a routerLink="/app">retour</a></p>
-    }
+    <div class="hors-demo">
+      <ui-entete titre="l’objet" [sous]="foyer() ? 'objet du foyer ' + foyer()!.nom : 'simulateur des boutons et du lecteur'" retour="/app/taches" [etiquette]="'Simulateur'" />
+      <div class="label">
+        <span>Lumière</span>
+        <span>{{ position() }}</span>
+      </div>
+    </div>
+
     @if (sans3d()) {
-      <div class="led" [class.eteinte]="!etat()" [style.background]="couleurLed()" [style.--halo]="couleurLed()"></div>
+      <div class="led" [style.background]="couleurLed()" [style.--halo]="couleurLed()"></div>
     } @else {
       <div class="scene3d" #scene></div>
     }
-    <p class="nom-tache">{{ flash() ? 'Validée !' : (tache()?.nom ?? 'Tout est fait') }}</p>
+    <p class="nom-tache">{{ flash() ? 'validée !' : (tache()?.nom ?? 'tout est fait') }}</p>
     @if (!sans3d()) {
-      <p class="discret centre-texte">
-        Fais tourner l'objet au doigt. Touche ses boutons ◀ 🔊 ▶, ou une carte pour la poser sur le lecteur NFC.
-      </p>
+      <p class="note centre">Fais tourner l'objet au doigt. Touche ses boutons, ou une carte pour la poser sur le lecteur.</p>
     }
 
     @if (erreur()) {
       <p class="erreur">{{ erreur() }}</p>
     }
 
-    <details class="secours" [open]="sans3d()">
-      <summary>Commandes sans 3D</summary>
-      <div class="ligne centre">
-        <button class="gros" (click)="bouton('precedent')" aria-label="Tâche précédente">◀</button>
-        <button class="gros" (click)="annoncer()">🔊 Annoncer</button>
-        <button class="gros" (click)="bouton('suivant')" aria-label="Tâche suivante">▶</button>
+    <div class="hors-demo">
+      <div class="label"><span>Boutons de l'objet</span></div>
+      <div class="liste">
+        <button class="l" (click)="bouton('precedent')">
+          <span class="rond"><ui-icone nom="prec" [taille]="17" /></span>
+          <span class="tx"><b>Tâche précédente</b></span>
+        </button>
+        <button class="l" (click)="bouton('suivant')">
+          <span class="rond"><ui-icone nom="suiv" [taille]="17" /></span>
+          <span class="tx"><b>Tâche suivante</b><small>Passe à la tâche suivante de la boucle</small></span>
+        </button>
+        <button class="l" (click)="annoncer()">
+          <span class="rond"><ui-icone nom="hp" [taille]="17" /></span>
+          <span class="tx"><b>Annoncer</b><small>Lit la tâche à voix haute</small></span>
+        </button>
       </div>
-      @if (tache()) {
-        <p class="discret">Badge NFC pour valider « {{ tache()!.nom }} » :</p>
-        <div class="ligne centre">
+
+      <div class="carte-d carte-nfc">
+        <div class="tete">
+          <span class="rond"><ui-icone nom="carte" [taille]="18" /></span>
+          <span class="etiquette">Passer sa carte</span>
+        </div>
+        <h3>{{ tache() ? 'Qui a fait « ' + tache()!.nom + ' » ?' : 'Plus rien à valider' }}</h3>
+        <p>Simule la carte passée devant le lecteur de l'objet</p>
+        <div class="membres">
           @for (m of foyer()?.membres ?? []; track m.id) {
-            <button class="secondaire" (click)="scanNfc(m.id)">📶 {{ m.nom }}</button>
+            <button (click)="scanNfc(m.id)" [disabled]="!tache()">
+              <span class="avatar" [class.gerant]="m.role === 'gerant'">{{ m.nom[0] }}</span>{{ m.nom }}
+            </button>
           }
         </div>
-      }
-    </details>
+      </div>
+    </div>
+  `,
+  styles: `
+    .centre {
+      justify-content: center;
+      text-align: center;
+    }
+    .carte-nfc {
+      margin-top: var(--espace-4);
+    }
   `,
 })
 export class Simulateur {
@@ -60,6 +91,12 @@ export class Simulateur {
   erreur = signal('')
   sans3d = signal(false)
 
+  /** « Tâche 2 sur 4 » : place de la tâche courante dans la boucle (tâches à faire, triées par id). */
+  position = computed(() => {
+    const boucle = (this.foyer()?.taches ?? []).filter((t) => t.statut === 'a_faire')
+    const i = boucle.findIndex((t) => t.id === this.etat()?.id)
+    return i < 0 ? 'Tout est fait' : `Tâche ${i + 1} sur ${boucle.length}`
+  })
   tache = computed(() => this.foyer()?.taches.find((t) => t.id === this.etat()?.id))
   couleurLed = computed(() => {
     if (this.flash()) return 'rgb(0, 255, 0)'

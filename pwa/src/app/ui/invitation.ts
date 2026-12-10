@@ -1,22 +1,30 @@
 import { Component, computed, input, signal } from '@angular/core'
 import { lienInvitation, type Membre } from '../api'
+import { Icone } from './icone'
 import { QrCode } from './qr-code'
 
 /** QR code personnel d'un membre + lien à partager : en le scannant, son téléphone est relié au foyer. */
 @Component({
   selector: 'ui-invitation',
-  imports: [QrCode],
+  imports: [QrCode, Icone],
   template: `
     @if (membre().jeton; as j) {
-      <div class="invitation">
-        <ui-qr-code [texte]="lien()" />
-        <p class="discret">
-          {{ membre().nom }} scanne ce QR code avec l'appareil photo de son téléphone. Aucun compte à créer.
-        </p>
-        <div class="ligne centre">
-          <button class="secondaire petit" (click)="partager()">{{ copie() ? 'Lien copié ✓' : 'Partager le lien' }}</button>
+      <div class="carte-d">
+        <div class="tete">
+          <span class="rond"><ui-icone nom="qr" [taille]="18" /></span>
+          <span class="etiquette">QR code de {{ membre().nom }}</span>
         </div>
+        <div class="qr"><ui-qr-code [texte]="lien()" /></div>
+        <p class="centre-texte">{{ membre().nom }} le scanne avec l'appareil photo de son téléphone. Aucun compte à créer.</p>
       </div>
+      <button class="secondaire large partager" (click)="partager()">
+        <ui-icone nom="partage" [taille]="18" /> {{ copie() ? 'Lien copié' : 'Partager le lien' }}
+      </button>
+    }
+  `,
+  styles: `
+    .partager {
+      margin-top: var(--espace-3);
     }
   `,
 })

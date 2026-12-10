@@ -1,5 +1,7 @@
 import { Component, computed, inject } from '@angular/core'
-import { ActivatedRoute, RouterLink } from '@angular/router'
+import { ActivatedRoute } from '@angular/router'
+import { libelleDifficulte } from '../difficultes'
+import { Entete } from '../ui/entete'
 import { lienConseils } from '../api'
 import { suivreFoyer } from '../foyer-courant'
 import { Pastille } from '../ui/pastille'
@@ -12,12 +14,12 @@ import { QrCode } from '../ui/qr-code'
  */
 @Component({
   selector: 'app-conseils-tache',
-  imports: [RouterLink, Pastille, QrCode],
+  imports: [Pastille, QrCode, Entete],
   template: `
-    <a class="pas-imprime" routerLink="/app/taches">← Tâches du jour</a>
-
     @if (tache(); as t) {
-      <h1 class="ligne"><ui-pastille [couleur]="t.couleur" [grosse]="true" /> {{ t.nom }}</h1>
+      <ui-entete [titre]="t.nom" sous="conseils pratiques" [retour]="gerant() ? '/app/gerant/taches/' + t.id : '/app/taches'">
+        <span class="etiquette"><ui-pastille [couleur]="t.couleur" /> {{ libelleDifficulte(t.difficulte) }} · {{ t.pointsGagnes }} pts</span>
+      </ui-entete>
 
       @if (t.conseils.length > 0) {
         <ul class="conseils">
@@ -30,23 +32,21 @@ import { QrCode } from '../ui/qr-code'
       }
 
       @if (gerant()) {
-        <p class="discret pas-imprime">Pour modifier ces conseils : espace gérant, « Modifier » sur la tâche.</p>
-        <div class="ligne pas-imprime">
-          <a class="bouton secondaire" routerLink="/app/gerant">Espace gérant</a>
-        </div>
+        <p class="note pas-imprime">Pour modifier ces conseils : ouvre la tâche dans « Tâches du foyer ».</p>
 
-        <h2 class="pas-imprime">Sticker à coller sur l'appareil</h2>
-        <div class="sticker carte">
-          <ui-qr-code [texte]="lien()" />
-          <strong>{{ t.nom }}</strong>
-          <small class="discret">Scanne-moi pour les conseils</small>
+        <div class="label pas-imprime"><span>QR code à coller sur l'appareil</span></div>
+        <div class="carte-d sticker">
+          <div class="qr"><ui-qr-code [texte]="lien()" /></div>
+          <h3>{{ t.nom }}</h3>
+          <p>Scanne-moi pour les conseils</p>
         </div>
-        <div class="ligne centre pas-imprime">
-          <button (click)="imprimer()">Imprimer le QR code</button>
+        <div class="pile pas-imprime">
+          <button class="large" (click)="imprimer()">Imprimer le QR code</button>
         </div>
       }
     } @else if (foyer() && !erreur()) {
-      <p class="erreur">Cette tâche n'existe plus dans le foyer.</p>
+      <ui-entete titre="tâche introuvable" retour="/app/taches" />
+      <p class="discret">Cette tâche n'existe plus dans le foyer.</p>
     } @else if (!erreur()) {
       <p class="discret">Chargement…</p>
     }
@@ -63,6 +63,7 @@ export class ConseilsTache {
   erreur = this.suivi.erreur
   tache = computed(() => this.foyer()?.taches.find((t) => t.id === this.id))
   gerant = computed(() => this.suivi.moi()?.role === 'gerant')
+  readonly libelleDifficulte = libelleDifficulte
   lien = computed(() => lienConseils(this.id))
 
   imprimer() {

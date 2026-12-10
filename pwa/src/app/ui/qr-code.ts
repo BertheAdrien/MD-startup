@@ -6,7 +6,7 @@ import QRCode from 'qrcode'
   selector: 'ui-qr-code',
   template: `
     @if (image(); as src) {
-      <img class="qr" [src]="src" [alt]="'QR code : ' + texte()" />
+      <img class="qr-image" [src]="src" [alt]="'QR code : ' + texte()" />
     }
   `,
 })

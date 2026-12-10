@@ -6,8 +6,8 @@ import { enregistrerJeton } from '../session'
 @Component({
   selector: 'ui-deconnexion',
   template: `
-    <div class="pile espace">
-      <button class="lien" (click)="quitter()">Délier cet appareil du foyer</button>
+    <div class="pile">
+      <button class="lien" (click)="quitter()">Délier cet appareil</button>
     </div>
   `,
 })
@@ -17,7 +17,7 @@ export class Deconnexion {
 
   quitter() {
     const message = this.gerant()
-      ? 'Délier cet appareil ? Pour revenir, il te faudra ton QR code de gérant (section Membres). Pense à le garder.'
+      ? 'Délier cet appareil ? Pour revenir, il te faudra ton QR code de gérant (Réglages → Membres). Pense à le garder.'
       : 'Délier cet appareil ? Pour revenir, il faudra scanner à nouveau ton QR code.'
     if (!confirm(message)) return
     enregistrerJeton(null)

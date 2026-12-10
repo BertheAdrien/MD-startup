@@ -1,43 +1,36 @@
 import { Component, input } from '@angular/core'
-import { RouterLink } from '@angular/router'
 import { heure, jourProchain, libelleRecurrence, nomMembre, type Foyer, type Tache } from '../api'
-import { libelleDifficulte, texteCoef } from '../difficultes'
+import { libelleDifficulte } from '../difficultes'
+import { Icone } from './icone'
 import { Pastille } from './pastille'
 
 /**
- * Une tâche dans une liste <ul class="taches"> : couleur, nom, statut, qui l'a faite.
- * Les boutons d'action éventuels se passent en contenu : <li ui-ligne-tache ...><button>…</button></li>
+ * Une tâche en ligne de liste (maquette « tâches du foyer ») : point de couleur, nom, réglages ou statut, chevron.
+ * À poser sur un lien ou un bouton : <a class="l" ui-ligne-tache [routerLink]="…" [tache]="t" [foyer]="f"></a>
  */
 @Component({
-  selector: 'li[ui-ligne-tache]',
-  imports: [Pastille, RouterLink],
-  host: {
-    '[class.faite]': 'tache().statut === "faite"',
-    '[class.courante]': 'tache().id === foyer().tacheCouranteId && tache().statut === "a_faire"',
-  },
+  selector: '[ui-ligne-tache]',
+  imports: [Pastille, Icone],
+  host: { '[class.faite]': 'tache().statut === "faite"' },
   template: `
-    <ui-pastille [couleur]="tache().couleur" [grosse]="true" />
-    <div class="infos">
-      <strong>
-        {{ tache().nom }}
-        <span class="etiquette" [attr.data-difficulte]="tache().difficulte">{{ libelleDifficulte(tache().difficulte) }} {{ texteCoef(tache().difficulte) }}</span>
-      </strong>
+    <ui-pastille [couleur]="tache().couleur" />
+    <span class="tx">
+      <b>{{ tache().nom }}</b>
       @if (tache().statut === 'faite') {
-        <small class="ok">✓ Faite par {{ auteur() }} à {{ heure(tache().faiteA) }}</small>
-        @if (tache().prochaineLe; as jour) {
-          <small>Revient {{ jourProchain(jour) }}</small>
-        }
-      } @else {
         <small>
-          À faire · {{ libelleRecurrence(tache().recurrence) }}
-          @if (tache().id === foyer().tacheCouranteId) { · <b>sur l'objet</b> }
+          Faite par {{ auteur() }} à {{ heure(tache().faiteA) }}
+          @if (tache().prochaineLe; as jour) { · revient {{ jourProchain(jour) }} }
         </small>
+      } @else {
+        <small>{{ libelleRecurrence(tache().recurrence) }} · {{ libelleDifficulte(tache().difficulte) }} · {{ tache().pointsGagnes }} pts</small>
       }
-      @if (tache().conseils.length > 0) {
-        <a class="lien-conseils" [routerLink]="['/app/taches', tache().id]">💡 Conseils</a>
-      }
-    </div>
-    <ng-content />
+    </span>
+    @if (tache().statut === 'a_faire' && tache().id === foyer().tacheCouranteId) {
+      <span class="etiquette noire">Sur l'objet</span>
+    }
+    @if (chevron()) {
+      <span class="chev"><ui-icone nom="chev" [taille]="14" /></span>
+    }
   `,
 })
 export class LigneTache {
@@ -45,12 +38,12 @@ export class LigneTache {
   foyer = input.required<Foyer>()
   /** Membre connecté : affiche « toi » au lieu de son prénom. */
   moiId = input<number | null>(null)
+  chevron = input(true)
 
   readonly heure = heure
   readonly jourProchain = jourProchain
   readonly libelleRecurrence = libelleRecurrence
   readonly libelleDifficulte = libelleDifficulte
-  readonly texteCoef = texteCoef
 
   auteur() {
     const t = this.tache()

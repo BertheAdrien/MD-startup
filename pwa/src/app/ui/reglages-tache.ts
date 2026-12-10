@@ -2,7 +2,7 @@ import { Component, input } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { HEX_PALETTE, PALETTE, couleurLibre } from '../couleurs'
 import { JOURS, depuisHex, versHex, type Difficulte, type ReglagesTache, type Tache, type TachePredefinie } from '../api'
-import { DIFFICULTES, pointsPonderes, texteCoef } from '../difficultes'
+import { DIFFICULTES, pointsPonderes } from '../difficultes'
 
 /** État du formulaire d'une tâche (modifié directement par les champs). */
 export type FormTache = {
@@ -65,16 +65,42 @@ export function versReglages(f: FormTache): ReglagesTache {
   selector: 'ui-reglages-tache',
   imports: [FormsModule],
   template: `
-    <div class="label">Couleur
-      @if (!hexPalette.includes(form().couleur) || prises().includes(form().couleur)) { <span class="erreur"> · à choisir</span> }
+    <div class="label"><span>Fréquence</span></div>
+    <div class="seg" role="radiogroup" aria-label="Fréquence">
+      @for (t of types; track t.id) {
+        <button type="button" role="radio" [attr.aria-checked]="form().type === t.id" (click)="form().type = t.id">{{ t.libelle }}</button>
+      }
     </div>
-    <div class="palette" role="radiogroup" aria-label="Couleur">
+    @if (form().type === 'intervalle') {
+      <div class="rangee-h">
+        <span>Tous les … jours</span>
+        <input type="number" min="1" max="365" [(ngModel)]="form().nbJours" aria-label="Nombre de jours" />
+      </div>
+    }
+    @if (form().type === 'semaine') {
+      <div class="jours" role="group" aria-label="Jours de la semaine">
+        @for (j of jours; track $index) {
+          <button type="button" [attr.aria-pressed]="form().jours.includes($index + 1)" [attr.aria-label]="j" (click)="basculer($index + 1)">
+            {{ j[0].toUpperCase() }}
+          </button>
+        }
+      </div>
+    }
+
+    <div class="sep"></div>
+    <div class="label">
+      <span>Couleur sur l'objet</span>
+      @if (!hexPalette.includes(form().couleur) || prises().includes(form().couleur)) {
+        <span class="erreur">À choisir</span>
+      } @else {
+        <span>Choisie : {{ nomCouleur() }}</span>
+      }
+    </div>
+    <div class="couleurs" role="radiogroup" aria-label="Couleur">
       @for (c of palette; track c.nom) {
         <button
           type="button"
           role="radio"
-          class="teinte"
-          [class.choisie]="hex(c.couleur) === form().couleur"
           [attr.aria-checked]="hex(c.couleur) === form().couleur"
           [disabled]="prises().includes(hex(c.couleur))"
           [style.background]="hex(c.couleur)"
@@ -84,72 +110,37 @@ export function versReglages(f: FormTache): ReglagesTache {
         ></button>
       }
     </div>
-    <div class="ligne">
-      <label class="large">
-        Répétition
-        <select [(ngModel)]="form().type">
-          <option value="aucune">Une fois</option>
-          <option value="intervalle">Tous les N jours</option>
-          <option value="semaine">Certains jours</option>
-        </select>
-      </label>
-    </div>
+    <p class="note">Une couleur par tâche. Couleurs choisies pour rester distinguables avec un daltonisme.</p>
 
-    @if (form().type === 'intervalle') {
-      <div class="ligne">
-        Tous les
-        <input type="number" min="1" max="365" class="nombre" [(ngModel)]="form().nbJours" />
-        jour(s)
-      </div>
-    }
-    @if (form().type === 'semaine') {
-      <div class="ligne jours">
-        @for (j of jours; track $index) {
-          <button type="button" class="petit" [class.secondaire]="!form().jours.includes($index + 1)" (click)="basculer($index + 1)">
-            {{ j.slice(0, 3) }}
-          </button>
-        }
-      </div>
-    }
-
-    <div class="label">Difficulté</div>
-    <div class="choix-segment" role="radiogroup" aria-label="Difficulté">
+    <div class="sep"></div>
+    <div class="label"><span>Pénibilité</span></div>
+    <div class="seg" role="radiogroup" aria-label="Pénibilité">
       @for (d of difficultes; track d.id) {
-        <button
-          type="button"
-          role="radio"
-          class="petit"
-          [class.secondaire]="form().difficulte !== d.id"
-          [attr.aria-checked]="form().difficulte === d.id"
-          (click)="form().difficulte = d.id"
-        >
-          {{ d.libelle }} {{ texteCoef(d.id) }}
+        <button type="button" role="radio" [attr.aria-checked]="form().difficulte === d.id" (click)="form().difficulte = d.id">
+          {{ d.libelle }} ×{{ coef(d.coef) }}
         </button>
       }
     </div>
-
-    <div class="ligne">
-      <label class="large">
-        Temps gagné (min, facultatif)
-        <input type="number" min="1" max="600" [(ngModel)]="form().minutes" placeholder="—" />
-      </label>
-      <label class="large">
-        Points de base
-        <input type="number" min="0" max="1000" [(ngModel)]="form().points" />
-      </label>
+    <div class="rangee-h">
+      <span>Points de base</span>
+      <input type="number" min="0" max="1000" [(ngModel)]="form().points" aria-label="Points de base" />
     </div>
-    @if (texteCoef(form().difficulte)) {
-      <p class="discret">
-        {{ form().points || 0 }} pts {{ texteCoef(form().difficulte) }} =
-        <strong>{{ pointsPonderes(+form().points || 0, form().difficulte) }} pts</strong> gagnés
-      </p>
-    }
+    <div class="rangee-h">
+      <span>Points gagnés</span>
+      <span class="valeur accent">{{ pointsPonderes(+form().points || 0, form().difficulte) }} pts</span>
+    </div>
+
+    <div class="sep"></div>
+    <div class="rangee-h">
+      <span>Temps gagné <small class="discret">(min, facultatif)</small></span>
+      <input type="number" min="1" max="600" [(ngModel)]="form().minutes" placeholder="—" aria-label="Temps gagné en minutes" />
+    </div>
 
     <label>
       Conseils (facultatif, un par ligne)
       <textarea [(ngModel)]="form().conseils" rows="4" placeholder="Blanc : 40 °C, 60 °C pour les draps"></textarea>
     </label>
-    <p class="discret">Visibles par tout le foyer sur la page de la tâche, avec un QR code à coller sur l'appareil.</p>
+    <p class="note">Visibles par tout le foyer sur la page de la tâche, avec un QR code à coller sur l'appareil.</p>
   `,
 })
 export class ReglagesTacheForm {
@@ -161,7 +152,15 @@ export class ReglagesTacheForm {
   readonly hexPalette = HEX_PALETTE
   readonly hex = versHex
   readonly difficultes = DIFFICULTES
-  readonly texteCoef = texteCoef
+  readonly types: { id: FormTache['type']; libelle: string }[] = [
+    { id: 'aucune', libelle: 'Une fois' },
+    { id: 'intervalle', libelle: 'Tous les…' },
+    { id: 'semaine', libelle: 'Certains jours' },
+  ]
+  coef = (c: number) => String(c).replace('.', ',')
+  nomCouleur() {
+    return this.palette.find((c) => this.hex(c.couleur) === this.form().couleur)?.nom.toLowerCase() ?? ''
+  }
   readonly pointsPonderes = pointsPonderes
 
   basculer(j: number) {

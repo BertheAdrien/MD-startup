@@ -1,11 +1,13 @@
-import { Component } from '@angular/core'
+import { Component, input } from '@angular/core'
 import { MARQUE } from '../marque'
 
-/** Logo + nom du produit (viennent de marque.ts et public/logo.svg). */
+/** Logo du produit (public/logo.png, nom dans marque.ts). Le texte noir s'éclaircit en mode sombre (styles.css). */
 @Component({
   selector: 'ui-logo',
-  template: `<span class="logo"><img [src]="marque.logo" alt="" />{{ marque.nom }}</span>`,
+  host: { style: 'display: contents' },
+  template: `<img class="logo" [class.petit]="petit()" [src]="marque.logo" [alt]="marque.nom" />`,
 })
 export class Logo {
   readonly marque = MARQUE
+  petit = input(false)
 }

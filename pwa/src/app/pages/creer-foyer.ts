@@ -1,8 +1,10 @@
 import { Component, inject, signal } from '@angular/core'
 import { FormsModule } from '@angular/forms'
-import { Router, RouterLink } from '@angular/router'
-import { api, messageErreur, type Membre, type TachePredefinie } from '../api'
+import { Router } from '@angular/router'
+import { api, depuisHex, messageErreur, type Membre, type TachePredefinie } from '../api'
 import { enregistrerJeton, jeton } from '../session'
+import { Entete } from '../ui/entete'
+import { Icone } from '../ui/icone'
 import { Invitation } from '../ui/invitation'
 import { Pastille } from '../ui/pastille'
 import { ReglagesTacheForm, formDepuisPredefinie, formValide, versReglages, type FormTache } from '../ui/reglages-tache'
@@ -15,13 +17,11 @@ import { ReglagesTacheForm, formDepuisPredefinie, formValide, versReglages, type
  */
 @Component({
   selector: 'app-creer-foyer',
-  imports: [FormsModule, RouterLink, Pastille, ReglagesTacheForm, Invitation],
+  imports: [FormsModule, Pastille, ReglagesTacheForm, Invitation, Entete, Icone],
   template: `
-    <p class="discret">Étape {{ etape() }} sur 3</p>
-
     @switch (etape()) {
       @case (1) {
-        <h1>Nouveau foyer</h1>
+        <ui-entete titre="créer le foyer" sous="le nom du foyer et le tien" retour="/app" [etiquette]="'Étape 1 sur 3'" />
         <label>
           Nom du foyer
           <input [(ngModel)]="nom" placeholder="Famille Martin, Coloc du 3e…" />
@@ -31,55 +31,53 @@ import { ReglagesTacheForm, formDepuisPredefinie, formValide, versReglages, type
           <input [(ngModel)]="gerant" placeholder="Claire" />
         </label>
         @if (dejaRelie) {
-          <p class="discret">Cet appareil est déjà relié à un foyer : il sera relié au nouveau à la place.</p>
+          <p class="note"><ui-icone nom="bouclier" [taille]="14" /> Cet appareil est déjà relié à un foyer : il sera relié au nouveau à la place.</p>
         }
-        <div class="pile espace">
-          <button class="gros" (click)="creer()" [disabled]="envoi() || !nom.trim() || !gerant.trim()">Continuer</button>
-          <a class="bouton lien" routerLink="/app">Annuler</a>
+        <div class="pile">
+          <button class="large" (click)="creer()" [disabled]="envoi() || !nom.trim() || !gerant.trim()">Continuer vers les tâches</button>
         </div>
       }
 
       @case (2) {
-        <h1>Les tâches du foyer</h1>
-        <p class="discret">Coche les tâches à confier au foyer. Tu pourras en ajouter ou en retirer plus tard.</p>
-        <ul class="taches">
+        <ui-entete titre="les tâches du foyer" sous="coche les tâches à confier au foyer" [etiquette]="'Étape 2 sur 3'" />
+        <ul class="liste">
           @for (p of predefinies(); track p.id) {
-            <li class="choix" [class.coche]="!!choix[p.id]">
-              <label class="case">
+            <li>
+              <label class="l case">
                 <input type="checkbox" [checked]="!!choix[p.id]" (change)="basculer(p)" />
-                <ui-pastille [couleur]="p.couleurSuggeree" />
-                <strong>{{ p.nom }}</strong>
+                <ui-pastille [couleur]="choix[p.id] ? depuisHex(choix[p.id]!.couleur) : p.couleurSuggeree" />
+                <span class="tx"><b>{{ p.nom }}</b></span>
               </label>
               @if (choix[p.id]; as f) {
-                <ui-reglages-tache [form]="f" [prises]="prisesSauf(p.id)" />
+                <div class="reglages">
+                  <ui-reglages-tache [form]="f" [prises]="prisesSauf(p.id)" />
+                </div>
               }
             </li>
           }
         </ul>
-        <div class="pile espace">
-          <button class="gros" (click)="ajouterTaches()" [disabled]="envoi() || !tachesValides()">
+        <p class="note">Tu pourras en ajouter ou en retirer plus tard.</p>
+        <div class="pile">
+          <button class="large" (click)="ajouterTaches()" [disabled]="envoi() || !tachesValides()">
             {{ nbChoisies() === 0 ? 'Passer cette étape' : 'Ajouter ' + nbChoisies() + ' tâche(s)' }}
           </button>
         </div>
       }
 
       @case (3) {
-        <h1>Les membres</h1>
-        <p class="discret">
-          Ajoute les personnes du foyer. Chacune reçoit un QR code : en le scannant, son téléphone rejoint le foyer.
-        </p>
+        <ui-entete titre="les membres" sous="chacun reçoit un QR code personnel" [etiquette]="'Étape 3 sur 3'" />
         <div class="ligne">
-          <input [(ngModel)]="prenom" placeholder="Prénom" (keyup.enter)="ajouterMembre()" />
-          <button (click)="ajouterMembre()" [disabled]="envoi() || !prenom.trim()">Ajouter</button>
+          <input [(ngModel)]="prenom" placeholder="Prénom" aria-label="Prénom du membre" (keyup.enter)="ajouterMembre()" />
+          <button class="petit" (click)="ajouterMembre()" [disabled]="envoi() || !prenom.trim()">Ajouter</button>
         </div>
+        <p class="note"><ui-icone nom="qr" [taille]="14" /> En scannant son QR code, le téléphone du membre rejoint le foyer. Aucun compte.</p>
         @for (m of membres(); track m.id) {
-          <div class="carte espace-petit">
-            <strong>{{ m.nom }}</strong>
+          <div class="espace">
             <ui-invitation [membre]="m" />
           </div>
         }
-        <div class="pile espace">
-          <button class="gros" (click)="terminer()">{{ membres().length === 0 ? 'Plus tard' : 'Terminer' }}</button>
+        <div class="pile">
+          <button class="large" (click)="terminer()">{{ membres().length === 0 ? 'Plus tard' : 'Terminer' }}</button>
         </div>
       }
     }
@@ -88,9 +86,31 @@ import { ReglagesTacheForm, formDepuisPredefinie, formValide, versReglages, type
       <p class="erreur">{{ erreur() }}</p>
     }
   `,
+  styles: `
+    label.case {
+      flex-direction: row;
+      margin: 0;
+      color: var(--couleur-texte);
+      font-size: var(--texte-m);
+      cursor: pointer;
+    }
+    label.case input {
+      width: var(--espace-5);
+      min-height: var(--espace-5);
+      accent-color: var(--couleur-accent);
+    }
+    .reglages {
+      padding: 0 0 var(--espace-5);
+      border-bottom: var(--epaisseur-bord) solid var(--couleur-trait);
+    }
+    .espace {
+      margin-top: var(--espace-5);
+    }
+  `,
 })
 export class CreerFoyer {
   private router = inject(Router)
+  readonly depuisHex = depuisHex
   readonly dejaRelie = !!jeton()
 
   etape = signal(1)

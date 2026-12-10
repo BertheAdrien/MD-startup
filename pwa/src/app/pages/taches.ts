@@ -1,68 +1,75 @@
 import { Component, computed } from '@angular/core'
 import { RouterLink } from '@angular/router'
-import { api, duree, messageErreur } from '../api'
+import { api, heure, libelleRecurrence, messageErreur, nomMembre, type Tache } from '../api'
+import { libelleDifficulte } from '../difficultes'
 import { suivreFoyer } from '../foyer-courant'
-import { Deconnexion } from '../ui/deconnexion'
-import { LigneTache } from '../ui/ligne-tache'
-import { Repartition } from '../ui/repartition'
+import { Entete } from '../ui/entete'
+import { Icone } from '../ui/icone'
+import { Pastille } from '../ui/pastille'
 
-/** Page de chaque membre (gérant compris) : ses points, les tâches du foyer, leur couleur et leur statut. */
+/** Accueil de chaque membre, gérant compris (maquette « salut lucas ») : tâches à faire, déjà faites, ses points. */
 @Component({
   selector: 'app-taches',
-  imports: [RouterLink, LigneTache, Repartition, Deconnexion],
+  imports: [RouterLink, Entete, Icone, Pastille],
   template: `
     @if (foyer(); as f) {
-      @if (moi(); as m) {
-        <h1>Bonjour {{ m.nom }}</h1>
-        <div class="score carte">
-          <div><strong>{{ m.points }}</strong><small>points</small></div>
-          <div><strong>{{ m.nbTaches }}</strong><small>tâche(s) faite(s)</small></div>
-          @if (m.minutes > 0) {
-            <div><strong>{{ duree(m.minutes) }}</strong><small>pour le foyer</small></div>
+      <ui-entete [titre]="'salut ' + (moi()?.nom ?? '')" [sous]="date + ' · ' + aFaire().length + ' tâche(s) à faire'"
+        [etiquette]="moi()?.role === 'gerant' ? 'Gérant' : 'Membre'" />
+
+      @if (f.taches.length === 0) {
+        <p class="discret">Le gérant n'a pas encore ajouté de tâche.</p>
+      } @else if (aFaire().length === 0) {
+        <div class="carte-d fini">
+          <span class="rond grand"><ui-icone nom="check" [taille]="24" [trait]="2.4" /></span>
+          <h2>tout est fait !</h2>
+          <p>La lumière de l'objet est blanche : plus rien à faire pour l'instant.</p>
+        </div>
+      } @else {
+        <div class="label"><span>À faire</span><span>{{ aFaire().length }}</span></div>
+        @for (t of aFaire(); track t.id) {
+          <div class="tache" [class.active]="t.id === f.tacheCouranteId">
+            <ui-pastille [couleur]="t.couleur" [grosse]="true" />
+            <div class="tx">
+              <b>{{ t.nom }}</b>
+              <small>{{ libelleRecurrence(t.recurrence) }} · {{ libelleDifficulte(t.difficulte) }} · {{ t.pointsGagnes }} points</small>
+              @if (t.id === f.tacheCouranteId) {
+                <span class="etiquette noire">Allumée sur l'objet en ce moment</span>
+              }
+              <div class="actions">
+                <!-- Seul le gérant valide depuis son téléphone ; les autres passent leur carte sur l'objet -->
+                @if (moi()?.role === 'gerant') {
+                  <button class="petit" (click)="faite(t)">C'est fait !</button>
+                }
+                @if (t.conseils.length > 0) {
+                  <a class="bouton secondaire petit" [routerLink]="['/app/taches', t.id]"><ui-icone nom="ampoule" [taille]="16" /> Conseils</a>
+                }
+              </div>
+            </div>
+          </div>
+        }
+      }
+
+      @if (faites().length > 0) {
+        <div class="label"><span>Déjà fait</span><span>{{ faites().length }}</span></div>
+        <div class="liste">
+          @for (t of faites(); track t.id) {
+            <div class="l faite">
+              <ui-pastille [couleur]="t.couleur" />
+              <span class="tx"><b>{{ t.nom }}</b><small>Fait par {{ auteur(t) }} à {{ heure(t.faiteA) }}</small></span>
+            </div>
           }
         </div>
       }
 
-      <h2>Tâches du jour</h2>
-      <p class="discret">{{ restantes() === 0 ? 'Tout est fait, bravo !' : restantes() + ' à faire' }}</p>
+      <p class="note"><ui-icone nom="carte" [taille]="14" /> On valide une tâche en passant sa carte sur l'objet.</p>
 
-      <ul class="taches">
-        @for (t of f.taches; track t.id) {
-          <li ui-ligne-tache [tache]="t" [foyer]="f" [moiId]="moi()?.id ?? null">
-            @if (t.statut === 'a_faire') {
-              <div class="actions">
-                <!-- Seul le gérant valide depuis son téléphone ; les autres passent leur carte sur l'objet -->
-                @if (moi()?.role === 'gerant') {
-                  <button class="secondaire petit" (click)="faite(t.id)">C'est fait !</button>
-                }
-                @if (t.pointsGagnes > 0) {
-                  <small class="discret">+{{ t.pointsGagnes }} pts</small>
-                }
-              </div>
-            }
-          </li>
-        } @empty {
-          <li class="discret">Le gérant n'a pas encore ajouté de tâche.</li>
-        }
-      </ul>
-      <p class="discret centre-texte">
-        Sur l'objet, pose ta carte NFC pour valider la tâche affichée.
-      </p>
-
-      @if (f.membres.length > 1) {
-        <h2>Qui porte quoi</h2>
-        <p class="discret">Part des points gagnés par chacun (les tâches difficiles comptent plus).</p>
-        <ui-repartition [membres]="f.membres" [moiId]="moi()?.id ?? null" />
+      @if (moi(); as m) {
+        <div class="total"><span>Mes points</span><b>{{ m.points }} pts</b></div>
       }
 
-      <div class="pile espace">
-        <a class="bouton secondaire" routerLink="/app/objet">Voir l'objet</a>
-        @if (moi()?.role === 'gerant') {
-          <a class="bouton secondaire" routerLink="/app/gerant">Espace gérant</a>
-        }
+      <div class="pile">
+        <a class="bouton secondaire large" routerLink="/app/objet"><ui-icone nom="ampoule" [taille]="18" /> Voir l'objet</a>
       </div>
-
-      <ui-deconnexion [gerant]="moi()?.role === 'gerant'" />
     } @else if (!erreur()) {
       <p class="discret">Chargement…</p>
     }
@@ -71,19 +78,44 @@ import { Repartition } from '../ui/repartition'
       <p class="erreur">{{ erreur() }}</p>
     }
   `,
+  styles: `
+    .fini {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: var(--espace-5) var(--espace-4);
+    }
+    .fini h2 {
+      margin: var(--espace-3) 0 0;
+    }
+    .rond.grand {
+      width: calc(var(--taille-rond) * 1.5);
+      height: calc(var(--taille-rond) * 1.5);
+    }
+  `,
 })
 export class Taches {
-  readonly duree = duree
+  readonly heure = heure
+  readonly libelleRecurrence = libelleRecurrence
+  readonly libelleDifficulte = libelleDifficulte
+  readonly date = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+
   private suivi = suivreFoyer(3000)
   foyer = this.suivi.foyer
   moi = this.suivi.moi
   erreur = this.suivi.erreur
-  restantes = computed(() => this.foyer()?.taches.filter((t) => t.statut === 'a_faire').length ?? 0)
+  aFaire = computed(() => this.foyer()?.taches.filter((t) => t.statut === 'a_faire') ?? [])
+  faites = computed(() => this.foyer()?.taches.filter((t) => t.statut === 'faite') ?? [])
+
+  auteur(t: Tache) {
+    return t.faitePar === this.moi()?.id ? 'toi' : nomMembre(this.foyer()!, t.faitePar)
+  }
 
   /** Le gérant valide une tâche qu'il a faite, depuis son téléphone (sans passer par l'objet). */
-  async faite(tacheId: number) {
+  async faite(t: Tache) {
     try {
-      await api.valider(tacheId)
+      await api.valider(t.id)
       await this.suivi.charger()
     } catch (e) {
       this.erreur.set(messageErreur(e))
