@@ -1,20 +1,274 @@
-# Loomi : MVP, landing page et tests utilisateurs
+# Loomi : documentation fonctionnelle et technique du prototype
 
-> Un objet lumineux affiche la couleur de la tâche ménagère à faire. Une application mobile organise le foyer. Démo : https://loomi.bertadrien.fr
+> Un objet lumineux affiche la couleur de la tâche ménagère à faire. Une application mobile organise le foyer.
+> Démo en ligne : **https://loomi.bertadrien.fr** (page **/demo** : l'appli dans un téléphone et l'objet en 3D, côte à côte).
 
-## MVP prototypé
+---
 
-**Hypothèse testée :** un repère visuel partagé à la maison réduit la charge mentale et pousse chacun à participer.
-**Le MVP** permet de vivre le parcours de bout en bout. Le gérant crée le foyer et ses tâches colorées, puis chaque membre rejoint le foyer avec son QR code. L'objet allume la tâche courante. Une fois validée, elle sort de la boucle, et quand tout est fait la lumière devient blanche.
-**Laissé de côté exprès :** Faute de matériel, l'objet physique est **simulé en 3D**.
+## 1. Le projet en bref
 
-**Comment :** on a d'abord écrit le backend API pour développer à deux en parallèle. On a choisi une PWA, testable sur n'importe quel téléphone sans installation. Le design est centralisé (charte Figma appliquée en un fichier) et l'app est déployée automatiquement à chaque modification.
+**Le problème.** Dans un foyer, une seule personne porte souvent la « charge mentale » des tâches : elle doit penser à
+ce qu'il faut faire, le rappeler aux autres et vérifier que c'est fait. Les applis de to-do existent, mais il faut
+penser à les ouvrir.
+
+**Notre idée.** Un objet posé dans la pièce de vie s'allume de la couleur de la tâche à faire : bleu pour la vaisselle,
+orange pour les poubelles, etc. Tout le monde la voit en passant, sans ouvrir d'appli. Quand quelqu'un fait la tâche, il
+pose sa carte sur l'objet : elle est validée, l'objet passe à la suivante. Quand tout est fait, la lumière devient blanche.
+
+**Hypothèse testée par le MVP.** Un repère visuel partagé à la maison réduit la charge mentale du gérant et pousse
+chacun à participer, sans esprit de compétition.
+
+**Ce qu'on a livré.** Un parcours complet, utilisable de bout en bout et en ligne :
+- une **application web mobile** (PWA) pour créer le foyer, inviter les membres et régler les tâches ;
+- un **serveur** (API + base de données) qui gère plusieurs foyers ;
+- l'**objet**, **simulé en 3D** dans le navigateur, faute de matériel reçu à temps.
+
+---
+
+## 2. Périmètre du MVP
+
+| Dans le MVP | Laissé de côté exprès |
+|---|---|
+| Création de foyer sans compte, invitation par QR code | Comptes, mots de passe, récupération d'accès |
+| Tâches choisies dans une liste de base (10 tâches) | Tâches entièrement libres |
+| Couleur, répétition, pénibilité, points, temps gagné, conseils | Notifications push, rappels |
+| Objet simulé en 3D, avec son et annonce vocale | Objet physique (Raspberry Pi + LED) |
+| Répartition de la charge par membre | Classement entre membres (retiré volontairement) |
+| Mise en ligne automatique (CI/CD) | Tests automatisés, préproduction |
+| Mentions légales, déclaration d'accessibilité (à compléter) | Audit d'accessibilité, RGPD complet |
+
+Règle qu'on s'est fixée : **tout ce qui n'est pas montré en démo peut être simplifié ou écrit en dur**. On préfère un
+parcours complet à dix écrans à moitié finis.
+
+---
+
+## 3. Documentation fonctionnelle
+
+### 3.1 Les rôles
+
+- **Gérant** : la personne qui crée le foyer. Il ajoute les membres, choisit les tâches et leurs réglages, valide les
+  tâches et peut nommer d'autres gérants. Un foyer a toujours au moins un gérant.
+- **Membre (acteur)** : il voit les tâches du foyer, leur couleur, qui a fait quoi, les conseils, et sa part de la charge.
+  Il valide une tâche **en posant sa carte sur l'objet** (NFC), pas depuis son téléphone.
+- **L'objet** : un par foyer. Il affiche une seule tâche à la fois et sert de point de validation.
+
+> **Pourquoi le membre ne valide pas depuis son téléphone ?** Pour que le geste se passe sur l'objet, dans la maison :
+> c'est ce qui rend la participation visible et évite de cocher « fait » depuis le canapé. Le gérant peut valider
+> depuis l'appli, y compris à la place d'un membre (« Valider… → Léo »).
+
+### 3.2 Parcours principal
+
+1. **Créer le foyer.** Sur l'accueil, le gérant donne un nom au foyer et son prénom. Aucun compte : son téléphone
+   reçoit une clé (jeton) qui l'identifie. Un bouton « Essayer avec un foyer de démo » crée un foyer prêt à l'emploi
+   (Famille Martin : Claire, Léo, Inès et 5 tâches).
+2. **Ajouter les membres.** Pour chaque membre, l'appli génère un **QR code personnel**. Le membre le scanne avec
+   l'appareil photo de son téléphone : il rejoint le foyer, sans rien installer ni créer. Si un QR code est perdu ou
+   partagé par erreur, le gérant le **régénère** : l'ancien ne marche plus.
+3. **Choisir les tâches.** Dans une liste de base (vaisselle, poubelles, linge, aspirateur, lit, table, plantes, chat,
+   courses, salle de bain), avec des réglages déjà proposés :
+   - **couleur**, parmi 24 couleurs lisibles par les personnes daltoniennes, et jamais deux fois la même dans un foyer ;
+   - **répétition** : une seule fois, tous les N jours, ou certains jours de la semaine ;
+   - **pénibilité** : facile (×1), moyen (×1,25), difficile (×1,5), qui multiplie les points de base ;
+   - **temps gagné** (facultatif) : combien de minutes la tâche prend à celui qui la fait ;
+   - **conseils** (facultatif) : par exemple les températures de lavage pour le linge.
+4. **L'objet s'allume** sur la première tâche à faire. Les boutons ◀ ▶ font défiler les tâches, le bouton « Annoncer »
+   lit la tâche à voix haute.
+5. **Valider.** Un membre pose sa carte sur l'objet (dans le simulateur : on choisit qui l'a faite) : flash vert, petit
+   son, la tâche sort de la boucle et l'objet passe à la suivante. Le membre gagne ses points.
+6. **Tout est fait** : la lumière devient blanche.
+7. **Retour des tâches répétitives** : une tâche « tous les jours » faite aujourd'hui revient demain toute seule, une
+   tâche « lundi et jeudi » revient le prochain lundi ou jeudi.
+
+### 3.3 Les écrans de l'application
+
+| Écran | Pour qui | Ce qu'on y fait |
+|---|---|---|
+| Accueil (`/app`) | tous | créer un foyer, essayer le foyer de démo |
+| Rejoindre (`/app/rejoindre`) | membre | ouvert par le QR code : enregistre le jeton sur le téléphone |
+| Mes tâches (`/app/taches`) | tous | tâches à faire avec leur couleur, la tâche affichée par l'objet, les tâches faites et par qui |
+| Conseils d'une tâche (`/app/taches/:id`) | tous | conseils pratiques ; le gérant peut imprimer le QR code de la page pour le coller sur l'appareil (machine à laver…) |
+| Tâches du foyer (`/app/gerant`) | gérant | liste des routines et des tâches ponctuelles, ajout, réglages, validation pour un membre |
+| Membres (`/app/membres`) | tous / gérant | liste des membres ; le gérant ajoute, affiche le QR code, change le rôle, régénère, retire |
+| Qui porte quoi (`/app/stats`) | tous | points du foyer, part de la charge de chacun (en anneau), temps gagné |
+| Objet (`/app/objet`) | tous | simulateur 3D de l'objet, avec des commandes classiques en secours |
+| Réglages (`/app/parametres`) | tous | thème clair / sombre / automatique, cet appareil (foyer, rôle, déconnexion), pages légales |
+| Mentions légales, Accessibilité | tous | informations légales et déclaration d'accessibilité |
+| Démo (`/demo`) | jury, testeurs | le téléphone (l'appli en vrai) et l'objet 3D sur la même page, synchronisés |
+
+### 3.4 Points, temps gagné et répartition
+
+- Chaque tâche validée rapporte au membre `points de base × coefficient de pénibilité` (arrondi).
+- Si le gérant remet une tâche à faire à la main, la validation est annulée et les points retirés.
+- L'écran « Qui porte quoi » montre la **part de la charge** de chacun, pas un classement. On a retiré le classement
+  après réflexion : il transforme le foyer en compétition, ce qui va contre l'hypothèse.
+- Le **temps gagné** par le gérant est la somme des minutes des tâches faites par les autres : c'est concrètement la
+  charge qu'il n'a plus à porter.
+
+### 3.5 Règles de l'objet
+
+- Une seule tâche affichée à la fois, en **lumière fixe** (pas de clignotement ni d'animation).
+- La « boucle » contient les tâches à faire du foyer, dans l'ordre. Les tâches faites en sortent.
+- Au départ, et quand la tâche affichée est faite ou supprimée, l'objet passe à la **première tâche disponible suivante**.
+- ◀ ▶ parcourent la boucle et reviennent au début après la dernière.
+- Plus rien à faire : **lumière blanche**.
+- Validation : **flash vert** et un carillon.
+
+### 3.6 Accessibilité et choix d'usage
+
+- La couleur n'est **jamais la seule information** : chaque tâche a aussi son nom, et l'annonce vocale lit la tâche courante.
+- Palette de 24 couleurs choisie pour rester distinguable par les personnes daltoniennes (palettes Okabe-Ito et Paul Tol).
+- Pas d'animation automatique dans la vue 3D ; thème sombre disponible.
+- Limites connues, écrites dans la déclaration d'accessibilité : la vue 3D ne se pilote pas au clavier (les commandes
+  classiques en dessous, si), et rejoindre un foyer demande un appareil photo pour scanner le QR code.
+
+---
+
+## 4. Documentation technique
+
+### 4.1 Architecture
 
 ![Cartographie technique](cartographie-technique.png)
 
-**Appris :** couper est le plus dur. Un imprévu (pas de matériel) ne bloque pas un MVP. Un parcours complet vaut mieux que dix écrans à moitié finis.
+```
+Téléphone (PWA Angular) ──HTTPS──▶ nginx (VPS) ──▶ Caddy ──┬─ fichiers de la PWA
+                                                             └─ /api/* ──▶ Backend Node.js ──▶ SQLite
+Objet (simulateur 3D, ou plus tard Raspberry Pi) ── interroge GET /api/objet/etat toutes les secondes
+```
 
-**Demain :** si l'hypothèse tient, on repart sur un vrai produit : appli **React Native**, base **PostgreSQL**, vrais comptes, **tests unitaires** et **CI/CD complète** (tests avant fusion, préproduction), vrai objet (Raspberry Pi et LED).
+- **Pas de temps réel** (WebSocket) : l'appli et l'objet interrogent le serveur toutes les 1 à 5 secondes (*polling*).
+  C'est largement assez réactif pour des tâches ménagères, et bien plus simple à faire tourner.
+- L'objet ne fait que **lire un état** (`id, r, g, b, v`) : n'importe quel matériel capable de faire une requête HTTP
+  pourra le remplacer sans toucher au reste.
+
+### 4.2 Choix de la stack
+
+| Brique | Choix | Pourquoi |
+|---|---|---|
+| Application | **Angular 21** (composants standalone, signals) en **PWA** | testable sur n'importe quel téléphone par un simple lien, sans store ni installation |
+| 3D | **Three.js** | modèle de l'objet dessiné en code, chargé seulement sur les pages qui l'affichent |
+| QR codes | bibliothèque `qrcode` | génération côté téléphone, rien à stocker |
+| Serveur | **Node.js 24 + Express 5 + TypeScript** | même langage que l'appli, peu de code |
+| Base | **SQLite** (`node:sqlite`, intégré à Node) | un seul fichier, aucune installation de serveur de base |
+| Hébergement | VPS, **Docker Compose** (backend + Caddy), nginx et Let's Encrypt en façade | HTTPS obligatoire pour l'appareil photo et la PWA |
+| CI/CD | **GitHub Actions** | chaque push sur `main` est en ligne en quelques minutes |
+
+### 4.3 Le contrat d'API, base du travail à deux
+
+On a écrit **`docs/api.md` avant le code**. Il décrit chaque route, chaque objet JSON et les règles métier (boucle de
+l'objet, récurrence, points). Les deux devs ont pu avancer en parallèle (l'un sur l'appli, l'autre sur le serveur et
+l'objet) sans s'attendre. Toute modification du contrat est annoncée à l'autre.
+
+Principales routes (détail complet dans `docs/api.md`) :
+- publiques : `GET /taches-predefinies`, `POST /foyers` (créer un foyer), `POST /foyers/demo` ;
+- membre : `GET /moi`, `POST /taches/{id}/valider`, `GET /objet/etat`, `POST /objet/suivant|precedent|annonce` ;
+- gérant : gestion des membres (`/foyer/membres…`) et des tâches (`POST /foyer/taches`, `PATCH|DELETE /taches/{id}`,
+  `POST /taches/{id}/remettre`).
+
+### 4.4 Identification sans compte
+
+- Chaque membre a un **jeton** aléatoire, contenu dans son QR code sous la forme `https://…/app/rejoindre#<jeton>`.
+  Le `#` garde le jeton côté téléphone : il n'apparaît pas dans les journaux du serveur web.
+- Le téléphone garde le jeton (localStorage) et l'envoie dans l'en-tête **`X-Membre`** à chaque requête.
+- Le serveur retrouve le membre, et donc son foyer : un membre ne peut agir que sur **son** foyer.
+  `401` si le jeton est inconnu (par exemple régénéré), `403` si l'action est réservée au gérant.
+- Limite assumée : le jeton est une clé. Qui l'a agit comme le membre. Les vrais comptes viendront plus tard, et un
+  compte pourra simplement être relié à un ou plusieurs membres.
+
+### 4.5 Le serveur (`backend/`)
+
+- `index.ts` : les routes Express, la vérification des données reçues et des droits.
+- `db.ts` : la base SQLite et toute la logique métier (boucle de l'objet, validation, points).
+- `recurrence.ts` : calcul du jour où une tâche faite redevient à faire.
+- `donnees.ts` : la liste de base des tâches (couleur, points, pénibilité, conseils suggérés) et les coefficients.
+
+**Modèle de données** (4 tables) :
+
+| Table | Contenu |
+|---|---|
+| `foyer` | nom, tâche affichée par l'objet, compteur de validations `v` (déclenche le flash vert) |
+| `membre` | prénom, rôle (gérant / acteur), jeton |
+| `tache` | tâche de base d'origine, couleur, répétition, minutes, points, pénibilité, conseils, statut, prochaine date |
+| `validation` | historique : qui a fait quelle tâche, quand, pour combien de points et de minutes |
+
+Points notables :
+- **Pas de tâche planifiée (cron)** : avant chaque requête, le serveur remet à faire les tâches dont la date de retour est
+  passée. Rien à surveiller en production.
+- **Migrations au démarrage** : le serveur ajoute lui-même les colonnes manquantes. La base de production a gardé ses
+  données à chaque évolution.
+- Les points sont **recalculés depuis l'historique** des validations : annuler une validation retire exactement ce qui
+  avait été gagné.
+
+### 4.6 L'application (`pwa/`)
+
+- **Pages** dans `pwa/src/app/pages/`, **composants réutilisables** dans `pwa/src/app/ui/` (en-tête, ligne de tâche,
+  QR code, réglages d'une tâche, anneau de répartition…).
+- **Un seul fichier d'appels au serveur** (`api.ts`), avec `fetch` et les types du contrat.
+- **Signals** Angular pour tout l'état : l'appli est *zoneless*, l'écran se met à jour dès qu'une donnée change.
+- `suivreFoyer()` : recharge le foyer à intervalle régulier. Chaque écran se met donc à jour quand un autre téléphone
+  ou l'objet change quelque chose.
+- **Design centralisé** : toutes les couleurs, polices, tailles et arrondis sont des variables dans `theme.css` ; le nom
+  du produit est dans `marque.ts`. Quand la charte graphique définitive arrive, on la change en un seul endroit. La page
+  `/design` montre tous les composants.
+- **Thème** clair / sombre / automatique, retenu sur le téléphone.
+
+### 4.7 Le simulateur de l'objet
+
+- `objet3d/scene-objet.ts` : l'objet dessiné en code avec Three.js, rendu façon photo produit (studio, ombres douces).
+  Socle en chêne, anneau lumineux qui prend la couleur de la tâche, corps en céramique, boutons ◀ 🔊 ▶ et un lecteur NFC
+  sur le dessus.
+- On tourne autour de l'objet à la souris ou au doigt. On valide en touchant la carte d'un membre, posée devant l'objet : elle vient se poser sur le lecteur NFC.
+- Changement de couleur en fondu, flash vert et **carillon** (Web Audio) à chaque validation, **annonce vocale** avec la
+  synthèse vocale du navigateur.
+- La page `/demo` affiche l'appli dans un cadre de téléphone (taille réelle, réduite à l'écran) à côté de l'objet. Les
+  deux partagent le même jeton : une action dans le téléphone se voit sur l'objet, et inversement.
+- Three.js n'est chargé que sur les pages Objet et Démo : le reste de l'appli reste léger.
+
+### 4.8 Déploiement
+
+À chaque push sur `main`, GitHub Actions :
+1. vérifie les types du serveur et construit l'appli (aussi sur les pull requests) ;
+2. envoie le projet sur le VPS et relance les conteneurs avec Docker Compose ;
+3. vérifie que l'API répond en ligne.
+
+En production, Caddy sert l'appli et transmet `/api/*` au serveur ; la base SQLite est dans un volume Docker, conservée
+d'un déploiement à l'autre. Détails : `docs/deploiement.md`.
+
+### 4.9 Sécurité
+
+- **Aucun secret dans le code** (règle de l'entreprise) : la clé de déploiement et l'adresse du serveur sont dans les
+  secrets GitHub ; la configuration locale est dans des fichiers `.env` ignorés par git, avec un `.env.example` versionné.
+- Droits vérifiés **côté serveur** à chaque requête (membre du foyer, gérant), jamais seulement dans l'appli.
+- Données reçues contrôlées (longueurs, bornes des nombres, couleurs, doublons).
+- HTTPS en production. Seul le port local du conteneur web est ouvert, derrière nginx.
+- Données personnelles réduites au minimum : un prénom par membre, aucun e-mail, aucun traceur.
+
+---
+
+## 5. Limites connues
+
+- **Objet physique absent** : simulé en 3D. Le contrat `GET /objet/etat` est prêt pour un Raspberry Pi avec une bande LED.
+- **Pas de tests automatisés** : vérifications à la main et en `curl`, et vérification des types en CI.
+- **Pas de comptes** : un QR code perdu se régénère, mais un téléphone perdu donne accès au foyer jusqu'à la régénération.
+- **SQLite et polling** : parfait pour une démo et quelques foyers, à revoir pour beaucoup d'utilisateurs.
+- **Informations légales** à compléter (éditeur, hébergeur, contact) avant une ouverture publique.
+- **Charte graphique** provisoire : la vraie direction artistique s'appliquera via `theme.css`.
+
+## 6. Ce qu'on a appris
+
+- **Couper est le plus dur.** On a retiré des choses qui marchaient (classement, validation par les membres depuis leur
+  téléphone, fiches d'information séparées) parce qu'elles allaient contre l'idée du produit.
+- **Un imprévu ne bloque pas un MVP.** Sans matériel, le simulateur 3D a permis de tester toute l'expérience, et il sert
+  de support de démo.
+- **Écrire le contrat d'API d'abord** a permis de développer à deux sans se bloquer.
+- **Mettre en ligne tôt** (déploiement automatique dès les premiers jours) a permis de tester sur de vrais téléphones.
+
+## 7. Et après ?
+
+Si l'hypothèse tient, on repart sur un vrai produit : application **React Native**, base **PostgreSQL**, vrais
+**comptes**, **tests unitaires** et **CI/CD complète** (tests avant fusion, préproduction), et le **vrai objet**
+(Raspberry Pi, bande LED, lecteur NFC).
+
+---
 
 ## Landing page
 
