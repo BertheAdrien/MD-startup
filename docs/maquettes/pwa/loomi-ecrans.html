@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loomi · écrans PWA</title>
+<meta name="claude:search" content="Maquettes des écrans mobiles de l'application Loomi, qui organise les tâches ménagères d'un foyer avec un objet lumineux. On voit tous les écrans côte à côte ou on les parcourt en prototype cliquable : création du foyer, QR code d'un membre, tâches du gérant, ajout et modification d'une tâche, répartition de la charge, temps gagné, réglages, simulateur de l'objet et vue d'un membre. Style blanc, pêche et orange, titres en italique minuscule.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: la DA « écrans PWA » de référence : douce, familiale, précise ; titres en minuscules.
+IDEA: le fichier Figma Loomi rejoué écran par écran, en vue d'ensemble ou en prototype cliquable.
+PICTURE: les téléphones eux-mêmes, à taille réelle (390 × 844).
+COLOUR and TYPE: blanc, pêche #fff1e4, orange #fba246, dégradé rose → orange pour les cartes clés, noir pour l'action principale ; Inter, titres en italique.
+LAYOUT: fond sombre de canevas, sections du Figma en rangées ; le prototype centre un seul téléphone avec la liste des écrans.
+*/
+:root{color-scheme:dark;--canevas:#1b1a19;--canevas-txt:#ecebe8;--canevas-doux:#9d9a95;
+  --blanc:#fff;--ink:#1d1b1a;--doux:#7b7069;--label:#8d837c;--peche:#fff1e4;--peche-2:#ffe6cf;--orange:#fba246;--orange-fonce:#c76a12;--trait:#f1ebe5;--bord:#ece5de;
+  --degrade:linear-gradient(155deg,#fbdfe6 0%,#fff3ec 48%,#ffca8d 100%);
+  --rouge:#e5484d;--violet:#8e4ec6;--bleu:#0090ff;--vert:#30a46c;--orangeT:#f76b15;--jaune:#ffc53d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--canevas);color:var(--canevas-txt);font:15px/1.45 'Inter',system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+
+/* ---------- Barre de page ---------- */
+.barre{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px max(4vw,16px);background:#1b1a19ee;backdrop-filter:blur(8px);border-bottom:1px solid #2c2a28}
+.barre h1{margin:0;font:600 italic 20px 'Inter';letter-spacing:-.01em}
+.barre p{margin:0;color:var(--canevas-doux);font-size:13px}
+.modes{display:flex;background:#2a2826;border-radius:999px;padding:4px}
+.modes button{border:0;background:none;padding:8px 16px;border-radius:999px;cursor:pointer;min-height:36px;color:var(--canevas-doux);font-weight:500}
+.modes button[aria-pressed=true]{background:var(--orange);color:var(--ink)}
+
+/* ---------- Vue d'ensemble ---------- */
+.ensemble{padding:32px max(4vw,16px) 64px}
+.section{margin-bottom:56px}
+.section h2{margin:0 0 18px;font:600 italic 22px 'Inter';letter-spacing:-.01em}
+.rangee{display:flex;gap:36px;overflow-x:auto;padding-bottom:12px}
+.vignette{flex:none;position:relative}
+.ouvrir{position:absolute;inset:0;border:0;background:none;cursor:pointer;border-radius:12px}
+.ouvrir:focus-visible{outline-offset:6px}
+.vignette span{display:block;color:var(--canevas-doux);font-size:13px;margin-bottom:10px;max-width:390px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vignette .tel{pointer-events:none}
+.vignette:hover span{color:var(--canevas-txt)}
+.vignette:hover .tel{box-shadow:0 0 0 3px var(--orange),0 30px 60px -30px #000c}
+
+/* ---------- Prototype ---------- */
+.proto{display:none;padding:28px max(4vw,16px) 48px;gap:36px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
+body.mode-proto .proto{display:flex}
+body.mode-proto .ensemble{display:none}
+.liste{width:260px;display:flex;flex-direction:column;gap:2px}
+.liste b{font-size:12px;color:var(--canevas-doux);font-weight:500;margin:14px 0 4px}
+.liste button{border:0;background:none;text-align:left;padding:8px 12px;border-radius:10px;cursor:pointer;color:var(--canevas-doux);min-height:36px}
+.liste button[aria-current=true]{background:#2a2826;color:var(--canevas-txt)}
+.aide{max-width:260px;color:var(--canevas-doux);font-size:13px;margin-top:16px}
+
+/* ---------- Téléphone ---------- */
+.tel{position:relative;width:390px;height:844px;background:var(--blanc);color:var(--ink);border-radius:44px;overflow:hidden;box-shadow:0 30px 60px -30px #000c}
+.ecran{position:absolute;inset:0;overflow-y:auto;padding:58px 24px 120px;scrollbar-width:none}
+.ecran::-webkit-scrollbar{display:none}
+.haut{display:flex;justify-content:space-between;align-items:center;min-height:36px;margin-bottom:14px}
+.retour{width:36px;height:36px;border:0;background:none;display:flex;align-items:center;justify-content:center;cursor:pointer;margin-left:-8px;border-radius:50%}
+.pastille{display:inline-flex;align-items:center;gap:6px;background:var(--peche);border-radius:999px;padding:5px 11px;font-size:11px;font-weight:600;white-space:nowrap}
+.pastille.noire{background:var(--ink);color:#fff}
+.pastille i{width:8px;height:8px;border-radius:50%}
+.titre{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.titre h2{margin:0;font:600 italic 30px/1.1 'Inter';letter-spacing:-.025em}
+.titre .pastilles{display:flex;flex-direction:column;align-items:flex-end;gap:6px;padding-top:4px}
+.sous{margin:4px 0 22px;color:var(--doux);font-size:13px}
+.label{display:flex;justify-content:space-between;color:var(--label);font-size:12.5px;margin:20px 0 9px}
+.label span:last-child{color:var(--ink)}
+.champ{display:flex;align-items:center;min-height:46px;background:var(--peche);border-radius:999px;padding:0 18px;font-weight:600;font-size:15px}
+.champ.vide{color:#b8aca2;font-weight:400}
+.ligne-champ{display:flex;gap:8px}
+.ligne-champ .champ{flex:1}
+.mini{display:inline-flex;align-items:center;gap:6px;min-height:46px;padding:0 16px;background:var(--peche);border-radius:999px;font-weight:600;font-size:13px;border:0;cursor:pointer}
+.note{display:flex;gap:6px;align-items:center;color:var(--doux);font-size:11.5px;margin-top:10px}
+
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;border-radius:999px;border:0;background:var(--ink);color:#fff;font-weight:600;font-size:15px;cursor:pointer;margin-top:12px}
+.btn.peche{background:var(--peche);color:var(--ink)}
+.lien{display:block;margin:18px auto 0;border:0;background:none;text-decoration:underline;text-underline-offset:3px;font-size:13px;cursor:pointer;color:var(--ink)}
+
+.carte-d{background:var(--degrade);border-radius:24px;padding:18px}
+.carte-d .tete{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.rond{width:34px;height:34px;border-radius:50%;background:#fffc;display:flex;align-items:center;justify-content:center;flex:none}
+.carte-d h3{margin:0;font-size:16px;font-weight:600}
+.carte-d p{margin:2px 0 0;font-size:12px;color:var(--doux)}
+.avatars{display:inline-flex;align-items:center;gap:4px;background:#fffd;border-radius:999px;padding:4px 10px 4px 4px;margin-top:12px;font-size:11px;font-weight:600}
+.av{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;background:var(--peche-2)}
+
+.liste-l{border-top:1px solid var(--trait)}
+.l{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--trait);width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left;cursor:pointer}
+.l .pt{width:10px;height:10px;border-radius:50%;flex:none}
+.l .ico{width:36px;height:36px;border-radius:50%;background:var(--peche);display:flex;align-items:center;justify-content:center;flex:none}
+.l .tx{flex:1}
+.l .tx b{display:block;font-weight:600;font-size:14.5px}
+.l .tx small{display:block;color:var(--doux);font-size:12px}
+.l .fin{color:var(--doux);font-size:12.5px;white-space:nowrap}
+.l .fin.fort{color:var(--ink);font-weight:600}
+.chev{width:32px;height:32px;border-radius:50%;border:1px solid var(--bord);display:flex;align-items:center;justify-content:center;flex:none;background:#fff}
+
+.seg{display:flex;background:var(--peche);border-radius:999px;padding:4px}
+.seg button{flex:1;border:0;background:none;min-height:38px;border-radius:999px;cursor:pointer;font-size:13px;color:var(--doux)}
+.seg button[aria-pressed=true]{background:var(--orange);color:var(--ink);font-weight:600}
+.jours{display:flex;justify-content:space-between;margin-top:10px}
+.jours button{width:38px;height:38px;border-radius:50%;border:0;background:var(--peche);color:var(--doux);font-size:12.5px;cursor:pointer}
+.jours button[aria-pressed=true]{background:var(--orange);color:var(--ink);font-weight:700}
+.rangee-h{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-weight:600;font-size:14px}
+.valeur{background:var(--peche);border-radius:999px;padding:8px 16px;font-weight:600}
+.sep{height:1px;background:var(--trait);margin:20px 0 0}
+.couleurs{display:flex;justify-content:space-between}
+.couleurs button{width:34px;height:34px;border-radius:50%;border:0;cursor:pointer}
+.couleurs button[aria-pressed=true]{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--ink)}
+.select{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--trait)}
+.select small{display:block;color:var(--label);font-size:11.5px}
+.select b{font-weight:600;font-size:14px}
+
+.interr{width:46px;height:28px;border-radius:999px;background:#e9e2da;border:0;position:relative;cursor:pointer;flex:none}
+.interr::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:left .2s}
+.interr[aria-pressed=true]{background:var(--orange)}
+.interr[aria-pressed=true]::after{left:21px}
+
+.bloc{border:1px solid var(--bord);border-radius:20px;padding:4px 16px}
+.bloc .l:last-child{border-bottom:0}
+.bloc .l{cursor:default}
+
+/* nav */
+.nav{position:absolute;left:16px;right:16px;bottom:18px;height:62px;background:#fff;border-radius:999px;box-shadow:0 8px 30px -8px #0000002e,0 0 0 1px #f3eee9;display:flex;align-items:center;justify-content:space-around;padding:0 10px;z-index:3}
+.nav button{width:44px;height:44px;border:0;background:none;display:flex;align-items:center;justify-content:center;border-radius:50%;cursor:pointer;color:#a39890}
+.nav button[aria-current=true]{color:var(--ink)}
+.nav .plus{width:50px;height:50px;background:var(--ink);color:#fff}
+
+/* feuille « ajouter » */
+.voile{position:absolute;inset:0;background:#1d1b1a66;z-index:2}
+.feuille{position:absolute;left:0;right:0;bottom:0;z-index:2;background:var(--degrade);border-radius:30px 30px 0 0;padding:12px 18px 104px}
+.feuille .poignee{width:40px;height:4px;border-radius:2px;background:#fff;margin:0 auto 14px}
+.feuille h3{margin:0 0 12px;font:600 italic 24px 'Inter';letter-spacing:-.02em}
+.choix{display:flex;align-items:center;gap:12px;background:#fffc;border-radius:20px;padding:14px;margin-bottom:10px;width:100%;border:0;text-align:left;cursor:pointer}
+
+/* objet */
+.led{border-radius:26px;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;transition:background-color .4s,box-shadow .4s}
+.led b{font:600 italic 28px 'Inter';letter-spacing:-.02em}
+.led small{font-size:12px;opacity:.9}
+.membres{display:flex;gap:6px;margin-top:12px}
+.membres button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:#fffd;border:0;border-radius:999px;min-height:38px;font-size:12px;font-weight:600;cursor:pointer}
+
+/* membre */
+.tache{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:20px;border:1px solid var(--bord);margin-bottom:10px}
+.tache.active{border:2px solid var(--ink)}
+.tache .carre{width:36px;height:36px;border-radius:12px;flex:none}
+.tache b{display:block;font-size:15px}
+.tache small{display:block;color:var(--doux);font-size:12px}
+.tache .pastille{margin-top:6px}
+.fait b{text-decoration:line-through;color:#b2a79f}
+.total{display:flex;justify-content:space-between;align-items:center;background:var(--peche);border-radius:20px;padding:16px 18px;margin-top:14px;font-weight:500}
+.total b{font-size:20px}
+
+/* qr */
+.qr{background:#fff;border-radius:18px;padding:18px;display:flex;justify-content:center}
+
+/* graphiques */
+.anneau{display:flex;gap:18px;align-items:center}
+.barres{display:flex;align-items:flex-end;gap:12px;height:140px;padding:0 4px;border-bottom:1px solid var(--trait)}
+.barres div{flex:1;border-radius:8px 8px 0 0;background:#f3d6b8}
+.barres div.ici{background:var(--orange)}
+.axe{display:flex;gap:12px;padding:6px 4px 0;font-size:10.5px;color:var(--doux);text-align:center}
+.axe span{flex:1}
+.jauge{height:6px;border-radius:3px;background:var(--peche);margin-top:8px}
+.jauge i{display:block;height:100%;border-radius:3px}
+.carte-p{border:1px solid var(--bord);border-radius:18px;padding:12px 14px;margin-bottom:8px}
+.carte-p .h{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600}
+.carte-p .h span:nth-child(3){margin-left:auto;color:var(--doux);font-weight:400}
+
+input[type=range]{width:100%;accent-color:var(--orange)}
+
+@media(max-width:600px){
+  .tel{width:min(390px,calc(100vw - 32px))}
+  .rangee{gap:20px}
+  .liste{width:100%}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="barre">
+  <div><h1>loomi · écrans pwa</h1><p>Maquettes du Figma « Loomi · Maquette PWA (neutre) », dans la DA de référence</p></div>
+  <div class="modes" role="group" aria-label="Affichage">
+    <button type="button" id="m-ens" aria-pressed="true">Tous les écrans</button>
+    <button type="button" id="m-pro" aria-pressed="false">Prototype</button>
+  </div>
+</header>
+
+<main>
+  <div class="ensemble" id="ensemble"></div>
+  <div class="proto">
+    <nav class="liste" id="liste" aria-label="Écrans"></nav>
+    <div id="proto-tel"></div>
+  </div>
+</main>
+
+<script>
+{
+const LOGO = 'data:image/png;base64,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';
+const ic = {
+  retour:'<path d="M15 6l-6 6 6 6"/>', maison:'<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>',
+  taches:'<path d="M4 7l1.5 1.5L8 6M4 13l1.5 1.5L8 12M4 19l1.5 1.5L8 18M11 7h9M11 13h9M11 19h9"/>',
+  stats:'<path d="M12 3v9h9"/><circle cx="12" cy="12" r="9"/>', reglages:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>', croix:'<path d="M6 6l12 12M18 6L6 18"/>', chev:'<path d="M10 6l6 6-6 6"/>', bas:'<path d="M6 10l6 6 6-6"/>',
+  qr:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2"/>', partage:'<path d="M12 3v12M7 8l5-5 5 5M5 13v6h14v-6"/>',
+  bouclier:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>', check:'<path d="M5 12l5 5 9-10"/>', cloche:'<path d="M6 16V11a6 6 0 0 1 10-4.5M18 11v5l2 2H8M10 20a2 2 0 0 0 4 0M3 3l18 18"/>',
+  gens:'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5a3 3 0 0 1 0 6M21 20c0-2.6-1.6-4.8-4-5.6"/>', cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',
+  horloge:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>', hp:'<path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
+  suiv:'<path d="M5 6l6 6-6 6M12 6l6 6-6 6"/>', carte:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/>', machine:'<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="13" r="4"/><path d="M8 6h2"/>',
+  liste:'<path d="M5 7h14M5 12h14M5 17h9"/>', ajoutp:'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M19 8v6M16 11h6"/>', lien:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'
+};
+const svg = (n, s = 20, w = 1.8) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic[n]}</svg>`;
+
+// QR décoratif (motif fixe)
+function qrSvg(t) {
+  let g = 7, r = () => (g = (g * 16807) % 2147483647) / 2147483647, c = '';
+  const n = 21, u = t / n;
+  const coin = (x, y) => `<rect x="${x*u}" y="${y*u}" width="${7*u}" height="${7*u}" fill="#1d1b1a"/><rect x="${(x+1)*u}" y="${(y+1)*u}" width="${5*u}" height="${5*u}" fill="#fff"/><rect x="${(x+2)*u}" y="${(y+2)*u}" width="${3*u}" height="${3*u}" fill="#1d1b1a"/>`;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const dansCoin = (x < 8 && y < 8) || (x > 12 && y < 8) || (x < 8 && y > 12);
+    if (!dansCoin && r() < 0.48) c += `<rect x="${x*u}" y="${y*u}" width="${u}" height="${u}" fill="#1d1b1a"/>`;
+  }
+  return `<svg width="${t}" height="${t}" viewBox="0 0 ${t} ${t}" role="img" aria-label="QR code">${c}${coin(0,0)}${coin(14,0)}${coin(0,14)}</svg>`;
+}
+
+// ---------- état du prototype ----------
+const etat = { sheet: false, seg: {}, jours: { ajouter: [0,1,2,3,4,5,6], modifier: [0,1,2,3,4,5,6] }, couleur: { ajouter: 0, modifier: 0 }, peni: { ajouter: 1, modifier: 1 },
+  inter: { points: true, appareil: false, appareil2: true, son1: true, son2: true }, objet: { i: 0, faites: [], flash: false }, lum: 70 };
+const TACHES = [
+  { n: 'Vaisselle', c: '#e5484d', cn: 'rouge' },
+  { n: 'Lessive', c: '#0090ff', cn: 'bleu' },
+  { n: 'Lit', c: '#8e4ec6', cn: 'violet' },
+  { n: 'Aspirateur salon', c: '#30a46c', cn: 'vert' },
+];
+const COULEURS = [['#e5484d','rouge'],['#8e4ec6','violet'],['#0090ff','bleu'],['#30a46c','vert'],['#f76b15','orange'],['#ffc53d','jaune']];
+
+const seg = (id, opts, def = 0) => {
+  const v = etat.seg[id] ?? def;
+  return `<div class="seg" role="group">${opts.map((o, i) => `<button type="button" data-seg="${id}" data-v="${i}" aria-pressed="${i === v}">${o}</button>`).join('')}</div>`;
+};
+const inter = (k, label) => `<button type="button" class="interr" data-inter="${k}" aria-pressed="${etat.inter[k]}" aria-label="${label}"></button>`;
+const haut = (cible, droite = '') => `<div class="haut">${cible ? `<button type="button" class="retour" data-go="${cible}" aria-label="Retour">${svg('retour', 22, 2)}</button>` : '<span></span>'}${droite}</div>`;
+const titre = (t, sous, droite = '') => `<div class="titre"><div><h2>${t}</h2><p class="sous">${sous}</p></div>${droite ? `<div class="pastilles">${droite}</div>` : ''}</div>`;
+
+function formulaireTache(cle) {
+  const j = etat.jours[cle], c = etat.couleur[cle], p = etat.peni[cle];
+  const coef = [1, 1.25, 1.5][p];
+  return `
+  <div class="label"><span>Fréquence et horaire</span></div>
+  ${seg(cle + '-freq', ['Une seule fois', 'Routine'], 1)}
+  <div class="jours">${'LMMJVSD'.split('').map((d, i) => `<button type="button" data-jour="${cle}" data-v="${i}" aria-pressed="${j.includes(i)}">${d}</button>`).join('')}</div>
+  <div class="rangee-h"><span>À partir de</span><span class="valeur">20:00</span></div>
+  <div class="sep"></div>
+  <div class="label"><span>Couleur sur l'objet</span><span>Choisie : ${COULEURS[c][1]}</span></div>
+  <div class="couleurs">${COULEURS.map(([h, n], i) => `<button type="button" data-coul="${cle}" data-v="${i}" style="background:${h}" aria-label="${n}" aria-pressed="${i === c}"></button>`).join('')}</div>
+  <div class="sep"></div>
+  <div class="label"><span>Pénibilité</span></div>
+  <div class="seg" role="group">${['Facile ×1', 'Moyen ×1,25', 'Dur ×1,5'].map((o, i) => `<button type="button" data-peni="${cle}" data-v="${i}" aria-pressed="${i === p}">${o}</button>`).join('')}</div>
+  <div class="rangee-h"><span>Points de base</span><span class="valeur">10</span></div>
+  <div class="rangee-h"><span>Points gagnés</span><span class="valeur" style="background:var(--orange)">${Math.round(10 * coef)} pts</span></div>
+  <div class="sep"></div>
+  <div class="select"><div><small>Pour qui</small><b>Tout le foyer</b></div><span class="chev">${svg('bas', 16)}</span></div>
+  <div class="select" style="border-bottom:0"><div><b>Liée à un appareil</b><small>Durée, où ranger, QR code d'info</small></div>${inter('appareil', 'Liée à un appareil')}</div>`;
+}
+
+const listeTaches = () => `
+  <div class="label"><span>Routines</span><span>3 tâches</span></div>
+  <div class="liste-l">
+    <button type="button" class="l" data-go="modifier"><i class="pt" style="background:var(--rouge)"></i><span class="tx"><b>Vaisselle</b><small>Rouge · chaque jour · 20h · Moyen</small></span><span class="chev">${svg('chev', 14)}</span></button>
+    <button type="button" class="l" data-go="modifier"><i class="pt" style="background:var(--violet)"></i><span class="tx"><b>Lit</b><small>Violet · chaque jour · 7h30 · Facile</small></span><span class="chev">${svg('chev', 14)}</span></button>
+    <button type="button" class="l" data-go="appareil"><i class="pt" style="background:var(--bleu)"></i><span class="tx"><b>Lessive <span class="pastille" style="margin-left:4px">${svg('machine', 11)} Lave-linge</span></b><small>Bleu · lundi et jeudi · 9h · Moyen</small></span><span class="chev">${svg('chev', 14)}</span></button>
+  </div>
+  <div class="label"><span>Ponctuelles</span><span>1 tâche</span></div>
+  <div class="liste-l">
+    <button type="button" class="l" data-go="modifier"><i class="pt" style="background:var(--vert)"></i><span class="tx"><b>Aspirateur salon</b><small>Vert · aujourd'hui · ajoutée à distance · Dur</small></span><span class="chev">${svg('chev', 14)}</span></button>
+  </div>
+  <p class="note">Ajouter une tâche ou un membre : bouton + en bas.</p>`;
+
+// ---------- les écrans ----------
+const ECRANS = [
+  { id: 'accueil', s: 'Accueil et onboarding', nom: 'Accueil', nav: 'aucune', html: () => `
+    <div style="display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:70px">
+      <img src="${LOGO}" alt="Logo Loomi" width="104" height="104" style="border-radius:30px">
+      <h2 style="margin:26px 0 6px;font:600 italic 40px 'Inter';letter-spacing:-.03em">loomi</h2>
+      <p class="sous" style="max-width:250px">la lumière qui dit ce qu'il reste à faire à la maison</p>
+    </div>
+    <div class="carte-d" style="margin-top:40px">
+      <div class="tete"><span class="rond">${svg('maison', 18)}</span><span class="pastille" style="background:#fffd">Sans compte</span></div>
+      <h3>Un foyer, un objet, des tâches</h3>
+      <p>Le gérant crée le foyer et invite chacun avec un QR code personnel.</p>
+    </div>
+    <button type="button" class="btn" data-go="creer" style="margin-top:24px">Créer un nouveau foyer</button>
+    <button type="button" class="btn peche" data-go="rejoindre">Rejoindre un foyer</button>` },
+
+  { id: 'creer', s: 'Accueil et onboarding', nom: 'MVP 2 · Création du foyer', nav: 'gerant', actif: 'taches', html: () => `
+    ${haut('accueil', '<span class="pastille">Étape 1 sur 2</span>')}
+    ${titre('créer le foyer', 'le foyer et les membres')}
+    <div class="label"><span>Nom du foyer</span></div>
+    <div class="champ">Famille Martin</div>
+    <div class="label"><span>Membres</span><span>3 membres</span></div>
+    <div class="liste-l">
+      <div class="l" style="cursor:default"><span class="av" style="width:36px;height:36px;font-size:13px;background:var(--orange)">M</span><span class="tx"><b>Maman</b><small>Gérante · carte associée</small></span><span class="pastille noire">Gérante</span></div>
+      <div class="l" style="cursor:default"><span class="av" style="width:36px;height:36px;font-size:13px">E</span><span class="tx"><b>Emma</b><small>Membre · carte associée</small></span><button type="button" class="lien" style="margin:0">Retirer</button></div>
+      <div class="l" style="cursor:default"><span class="av" style="width:36px;height:36px;font-size:13px;background:var(--ink);color:#fff">L</span><span class="tx"><b>Lucas</b><small>Membre · aucune carte</small></span><button type="button" class="mini" style="min-height:34px">Associer</button></div>
+    </div>
+    <button type="button" class="btn peche" data-go="qr" style="margin-top:18px">Ajouter un membre</button>
+    <button type="button" class="btn" data-go="taches">Continuer vers les tâches</button>` },
+
+  { id: 'qr', s: 'Accueil et onboarding', nom: 'MVP 2.1 · QR code personnel', nav: 'gerant', actif: 'taches', html: () => `
+    ${haut('creer', '<span class="pastille">Nouveau membre</span>')}
+    ${titre('qr code de lucas', 'famille martin · rien que pour lucas')}
+    <div class="carte-d">
+      <div class="tete"><span class="rond">${svg('qr', 18)}</span><span class="pastille" style="background:#fffd">Valable une fois</span></div>
+      <div class="qr">${qrSvg(190)}</div>
+      <p style="margin-top:12px;text-align:center">Lucas le scanne avec son téléphone.</p>
+    </div>
+    <button type="button" class="btn peche" style="margin-top:18px">${svg('partage', 18)}&nbsp; Partager le lien</button>
+    <button type="button" class="btn" data-go="creer">Terminé</button>` },
+
+  { id: 'rejoindre', s: 'Accueil et onboarding', nom: 'MVP 2.2 · Rejoindre le foyer', nav: 'aucune', html: () => `
+    ${haut('accueil', '<span class="pastille">Nouveau membre</span>')}
+    ${titre('rejoindre un foyer', 'sur ton propre téléphone')}
+    <div class="carte-d">
+      <div class="tete"><span class="rond">${svg('maison', 18)}</span><span class="pastille" style="background:#fffd">Foyer trouvé ${svg('check', 12, 2.4)}</span></div>
+      <h3>Famille Martin</h3>
+      <p>Tu rejoins en tant que Lucas</p>
+      <span class="avatars"><span class="av" style="background:var(--orange)">M</span><span class="av">E</span><span class="av" style="background:var(--ink);color:#fff">L</span>&nbsp;3 membres</span>
+    </div>
+    <p class="note">${svg('bouclier', 14)} Aucun compte : ce téléphone est relié à ton profil.</p>
+    <button type="button" class="btn" data-go="membre" style="margin-top:22px">Continuer</button>` },
+
+  { id: 'taches', s: 'Gérant · Tâches', nom: 'MVP 3 · Tâches du foyer', nav: 'gerant', actif: 'taches', html: () => `
+    ${haut(null, '<span class="pastille">Vue gérante</span>')}
+    ${titre('tâches du foyer', 'famille martin · vue gérante', '<span class="pastille">Mercredi</span><span class="pastille">4 tâches</span>')}
+    ${listeTaches()}` },
+
+  { id: 'menu', s: 'Gérant · Tâches', nom: 'MVP 3.1 · Menu +', nav: 'gerant', actif: 'taches', sheet: true, html: () => `
+    ${haut(null, '<span class="pastille">Vue gérante</span>')}
+    ${titre('tâches du foyer', 'famille martin · vue gérante', '<span class="pastille">Mercredi</span><span class="pastille">4 tâches</span>')}
+    ${listeTaches()}` },
+
+  { id: 'ajouter', s: 'Gérant · Tâches', nom: 'MVP 4 · Ajouter une tâche', nav: 'gerant', actif: 'taches', html: () => `
+    ${haut('taches', '<span class="pastille">Gérant</span>')}
+    ${titre('nouvelle tâche', 'routine ou ponctuelle, même à distance')}
+    <div class="label"><span>Tâche</span></div>
+    <div class="select" style="padding-top:0"><div><b>Vaisselle</b><small>Choisie dans la liste des tâches courantes</small></div><span class="chev">${svg('bas', 16)}</span></div>
+    ${formulaireTache('ajouter')}
+    <button type="button" class="btn" data-go="taches">Ajouter la tâche</button>` },
+
+  { id: 'modifier', s: 'Gérant · Tâches', nom: 'MVP 4.1 · Modifier une tâche', nav: 'gerant', actif: 'taches', html: () => `
+    ${haut('taches')}
+    ${titre('vaisselle', 'modifier la tâche', `<span class="pastille"><i style="background:${COULEURS[etat.couleur.modifier][0]}"></i>${COULEURS[etat.couleur.modifier][1]}</span><span class="pastille">${['Facile', 'Moyen', 'Dur'][etat.peni.modifier]} · ${Math.round(10 * [1, 1.25, 1.5][etat.peni.modifier])} pts</span>`)}
+    ${formulaireTache('modifier')}
+    <button type="button" class="btn" data-go="taches">Enregistrer</button>
+    <button type="button" class="btn peche" data-go="taches">Supprimer la tâche</button>` },
+
+  { id: 'appareil', s: 'Gérant · Tâches', nom: 'MVP 4.2 · Tâche liée à un appareil', nav: 'gerant', actif: 'taches', html: () => `
+    ${haut('taches')}
+    ${titre('lessive', 'modifier la tâche · section appareil', '<span class="pastille"><i style="background:var(--bleu)"></i>Bleu</span><span class="pastille">Moyen · 13 pts</span>')}
+    <p class="note" style="margin:0 0 6px">… fréquence, couleur et pénibilité au-dessus, comme pour la vaisselle …</p>
+    <div class="label"><span>Appareil</span></div>
+    <div class="bloc">
+      <div class="l"><span class="ico">${svg('lien', 18)}</span><span class="tx"><b>Liée à un appareil</b></span>${inter('appareil2', 'Liée à un appareil')}</div>
+      <div class="l"><span class="ico">${svg('machine', 18)}</span><span class="tx"><b>Lave-linge</b><small>Appareil</small></span><span class="chev">${svg('bas', 14)}</span></div>
+      <div class="l"><span class="ico">${svg('horloge', 18)}</span><span class="tx"><b>Durée du programme</b></span><span class="valeur">1 h 30</span></div>
+    </div>
+    <p class="note">À la fin du programme, l'objet allume la tâche suivante : étendre le linge.</p>
+    <div class="label"><span>Où ranger</span></div>
+    <div class="champ" style="font-weight:500;font-size:14px">Buanderie, puis armoire de chaque chambre</div>
+    <div class="label"><span>QR code d'information</span></div>
+    <div class="carte-d" style="display:flex;gap:14px;align-items:center">
+      <div class="qr" style="padding:8px;border-radius:12px">${qrSvg(76)}</div>
+      <div><h3>À coller sur l'appareil</h3><p>Ouvre la consigne et un conseil éco.</p></div>
+    </div>
+    <button type="button" class="btn" data-go="taches" style="margin-top:18px">Enregistrer</button>` },
+
+  { id: 'charge', s: 'Gérant · Stats et réglages', nom: 'MVP 7 · Répartition de la charge', nav: 'gerant', actif: 'charge', html: () => {
+    const parts = [['Maman', 52, 25, '#f7932e'], ['Emma', 29, 14, '#d9638a'], ['Lucas', 19, 9, '#8a4b1f']];
+    let a = 0; const C = 2 * Math.PI * 44;
+    const arcs = parts.map(([, p, , c]) => { const s = `<circle cx="60" cy="60" r="44" fill="none" stroke="${c}" stroke-width="16" stroke-dasharray="${C * p / 100 - 3} ${C}" stroke-dashoffset="${-C * a / 100}" transform="rotate(-90 60 60)"/>`; a += p; return s; }).join('');
+    return `
+    ${haut(null, '<span class="pastille">Vue gérante</span>')}
+    ${titre('qui porte quoi', 'cette semaine')}
+    ${seg('charge', ['Semaine', 'Mois'])}
+    <div class="carte-d" style="display:flex;gap:14px;align-items:center;margin-top:14px"><span class="rond" style="width:42px;height:42px">${svg('check', 20, 2.2)}</span><div><h3 style="font-size:22px">48 points</h3><p>de tâches faites par le foyer</p></div></div>
+    <div class="label"><span>Part de la charge</span></div>
+    <div class="anneau">
+      <svg width="130" height="130" viewBox="0 0 120 120" role="img" aria-label="Maman 52 %, Emma 29 %, Lucas 19 %"><circle cx="60" cy="60" r="56" fill="var(--peche)"/>${arcs}<circle cx="60" cy="60" r="34" fill="#fff"/><text x="60" y="60" text-anchor="middle" font-size="18" font-weight="600" fill="#1d1b1a">52 %</text><text x="60" y="75" text-anchor="middle" font-size="9" fill="#7b7069">Maman</text></svg>
+      <div><small style="color:var(--doux);font-size:11.5px">Part égale</small><b style="display:block">33 % chacun</b><small style="color:var(--doux);font-size:11.5px;display:block;margin-top:4px">Pas de classement : on voit si la charge est équilibrée.</small></div>
+    </div>
+    <div style="margin-top:14px">${parts.map(([n, p, pts, c]) => `<div class="carte-p"><div class="h"><i style="width:8px;height:8px;border-radius:50%;background:${c}"></i><span>${n}</span><span>${pts} pts</span><span>${p} %</span></div><div class="jauge"><i style="width:${p}%;background:${c}"></i></div></div>`).join('')}</div>
+    <div class="label"><span>Comment sont comptés les points</span></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="pastille">Base × Facile 1</span><span class="pastille">Moyen 1,25</span><span class="pastille">Dur 1,5</span></div>
+    <p class="note">La pénibilité est choisie par le gérant pour chaque tâche.</p>
+    <button type="button" class="l" data-go="temps" style="margin-top:10px;border-top:1px solid var(--trait)"><span class="ico">${svg('horloge', 18)}</span><span class="tx"><b>Temps gagné</b></span><span class="chev">${svg('chev', 14)}</span></button>`; } },
+
+  { id: 'temps', s: 'Gérant · Stats et réglages', nom: 'MVP 7.1 · Temps gagné', nav: 'gerant', actif: 'charge', html: () => `
+    ${haut('charge', '<span class="pastille">Vue gérante</span>')}
+    ${titre('temps gagné', 'cette semaine')}
+    ${seg('temps', ['Semaine', 'Mois'])}
+    <div class="carte-d" style="display:flex;gap:14px;align-items:center;margin-top:14px"><span class="rond" style="width:42px;height:42px">${svg('horloge', 20)}</span><div><h3 style="font-size:22px">[X] min</h3><p>gagnées par le gérant cette semaine</p></div></div>
+    <div class="label"><span>D'où vient le chiffre</span></div>
+    <div class="liste-l">
+      <div class="l" style="cursor:default"><span class="ico">${svg('cloche', 17)}</span><span class="tx"><b>Rappels évités</b></span><span class="fin fort">[X] min</span></div>
+      <div class="l" style="cursor:default"><span class="ico">${svg('gens', 17)}</span><span class="tx"><b>Tâches faites par les autres</b></span><span class="fin fort">[X] min</span></div>
+      <div class="l" style="cursor:default"><span class="ico">${svg('cal', 17)}</span><span class="tx"><b>Organisation du planning</b></span><span class="fin fort">[X] min</span></div>
+    </div>
+    <p class="note">Méthode de calcul à fournir par le pôle Data.</p>
+    <div class="bloc" style="padding:16px;margin-top:16px">
+      <div class="h" style="display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:13.5px;margin-bottom:14px">Évolution <span class="pastille">6 semaines</span></div>
+      <div class="barres">${[38, 52, 45, 66, 60, 90].map((h, i) => `<div class="${i === 5 ? 'ici' : ''}" style="height:${h}%"></div>`).join('')}</div>
+      <div class="axe"><span>S-5</span><span>S-4</span><span>S-3</span><span>S-2</span><span>S-1</span><span><b>Cette sem.</b></span></div>
+    </div>` },
+
+  { id: 'reglages', s: 'Gérant · Stats et réglages', nom: 'MVP 8 · Réglages du foyer', nav: 'gerant', actif: 'reglages', html: () => `
+    ${haut(null, '<span class="pastille">Vue gérante</span>')}
+    ${titre('réglages', 'famille martin · vue gérante')}
+    <div class="label"><span>Foyer</span></div>
+    <div class="bloc"><div class="l"><span class="tx"><b>Système de points</b><small>${etat.inter.points ? 'Activé · stats et points visibles' : 'Désactivé · ni stats ni points'}</small></span>${inter('points', 'Système de points')}</div></div>
+    <div class="label"><span>Apparence</span></div>
+    ${seg('theme', ['Clair', 'Sombre', 'Système'], 2)}
+    <div class="label"><span>Membres</span></div>
+    <div class="bloc">
+      <button type="button" class="l" style="cursor:pointer"><span class="tx"><b>Membres et cartes NFC</b><small>3 membres</small></span><span class="chev">${svg('chev', 14)}</span></button>
+      <button type="button" class="l" data-go="qr" style="cursor:pointer"><span class="tx"><b>Ajouter un membre</b></span><span class="chev">${svg('chev', 14)}</span></button>
+    </div>
+    <div class="label"><span>Objet</span></div>
+    <div class="bloc" style="padding:14px 16px">
+      <div class="rangee-h" style="margin:0 0 8px"><span>Luminosité</span><span id="lum-val">${etat.lum} %</span></div>
+      <input type="range" min="0" max="100" value="${etat.lum}" data-lum aria-label="Luminosité">
+      <button type="button" class="btn peche" data-go="objet">Ouvrir le simulateur</button>
+    </div>
+    <button type="button" class="lien" data-go="accueil">Délier cet appareil</button>` },
+
+  { id: 'objet', s: 'Gérant · Stats et réglages', nom: 'Simulateur de l’objet', nav: 'gerant', actif: 'reglages', html: () => {
+    const o = etat.objet, reste = TACHES.filter((t, i) => !o.faites.includes(i));
+    const t = TACHES[o.i], eteint = reste.length === 0;
+    const fond = o.flash ? '#30d158' : eteint ? '#2b2826' : t.c;
+    return `
+    ${haut('reglages', '<span class="pastille">Simulateur</span>')}
+    ${titre('l’objet', 'simulateur des boutons et du lecteur')}
+    <div class="label"><span>Lumière</span><span>${eteint ? 'Tout est fait' : `Tâche ${reste.indexOf(t) + 1} sur ${reste.length}`}</span></div>
+    <div class="led" style="background:${fond};box-shadow:0 14px 34px -10px ${fond}">${eteint ? '<b>éteinte</b><small>jusqu’à demain</small>' : o.flash ? '<b>validée</b><small>flash vert</small>' : `<b>${t.n.toLowerCase()}</b><small>${t.cn}</small>`}</div>
+    <div class="label"><span>Boutons de l'objet</span></div>
+    <div class="liste-l">
+      <button type="button" class="l" data-obj="suivante"><span class="ico">${svg('suiv', 17)}</span><span class="tx"><b>Tâche suivante</b><small>Reporte la tâche et passe à la suivante</small></span><span class="chev">${svg('chev', 14)}</span></button>
+      <button type="button" class="l" data-obj="annoncer"><span class="ico">${svg('hp', 17)}</span><span class="tx"><b>Annoncer</b><small>Lit la tâche à voix haute</small></span><span class="chev">${svg('chev', 14)}</span></button>
+    </div>
+    <div class="carte-d" style="margin-top:16px">
+      <div class="tete"><span class="rond">${svg('carte', 18)}</span><span class="pastille" style="background:#fffd">Passer sa carte</span></div>
+      <h3>${eteint ? 'Plus rien à valider' : `Qui a fait « ${t.n} » ?`}</h3>
+      <p>Simule la carte ou le téléphone passé devant le lecteur</p>
+      <div class="membres">${['Maman', 'Emma', 'Lucas'].map((m) => `<button type="button" data-obj="valider" ${eteint ? 'disabled' : ''}><span class="av">${m[0]}</span>${m}</button>`).join('')}</div>
+    </div>
+    ${eteint ? '<button type="button" class="btn peche" data-obj="reset">Recommencer la journée</button>' : ''}
+    <div class="label"><span>Son</span></div>
+    <div class="liste-l">
+      <div class="l" style="cursor:default"><span class="tx"><b>Annonce quand la tâche change</b></span>${inter('son1', 'Annonce quand la tâche change')}</div>
+      <div class="l" style="cursor:default"><span class="tx"><b>Son à la validation</b></span>${inter('son2', 'Son à la validation')}</div>
+    </div>`; } },
+
+  { id: 'membre', s: 'Membre', nom: 'MVP 5 · Tâches du jour', nav: 'membre', actif: 'accueil', html: () => `
+    ${haut(null, '<span class="pastille">Membre</span>')}
+    ${titre('salut lucas', 'mercredi 9 décembre · 2 tâches à faire')}
+    <div class="label"><span>À faire</span></div>
+    <div class="tache active"><span class="carre" style="background:var(--rouge)"></span><div><b>Vaisselle</b><small>Rouge · 13 points</small><span class="pastille noire">Allumée sur l'objet en ce moment</span></div></div>
+    <div class="tache"><span class="carre" style="background:var(--bleu)"></span><div><b>Lessive</b><small>Bleu · 13 points</small><small>Lave-linge · 1 h 30 · ranger en buanderie</small></div></div>
+    <div class="label"><span>Déjà fait</span></div>
+    <div class="liste-l fait">
+      <div class="l" style="cursor:default"><i class="pt" style="background:#c9a6ec"></i><span class="tx"><b>Lit</b><small>Violet · fait par Emma à 7h42</small></span></div>
+      <div class="l" style="cursor:default"><i class="pt" style="background:#9fd8b9"></i><span class="tx"><b>Aspirateur salon</b><small>Vert · fait par toi à 10h15</small></span></div>
+    </div>
+    <p class="note">On valide une tâche en passant sa carte sur l'objet.</p>
+    <div class="total"><span>Mes points cette semaine</span><b>30 pts</b></div>
+    <button type="button" class="lien" data-go="fait">Voir quand tout est fait</button>` },
+
+  { id: 'fait', s: 'Membre', nom: 'MVP 5.1 · Tout est fait', nav: 'membre', actif: 'accueil', html: () => `
+    ${haut(null, '<span class="pastille">Membre</span>')}
+    ${titre('salut lucas', 'mercredi 9 décembre · 0 tâche à faire')}
+    <div class="carte-d" style="text-align:center;padding:26px 18px">
+      <span class="rond" style="width:52px;height:52px;margin:0 auto 12px;background:#fff">${svg('check', 24, 2.4)}</span>
+      <h3 style="font:600 italic 28px 'Inter';letter-spacing:-.02em">tout est fait !</h3>
+      <p>La lumière de l'objet est éteinte jusqu'à demain.</p>
+    </div>
+    <div class="label"><span>Aujourd'hui</span></div>
+    <div class="liste-l">
+      ${[['Vaisselle', 'rouge', 'Lucas · 20h12'], ['Lessive', 'bleu', 'Maman · 10h40'], ['Lit', 'violet', 'Emma · 7h42'], ['Aspirateur salon', 'vert', 'Lucas · 10h15']].map(([n, c, q]) => `<div class="l" style="cursor:default"><i class="pt" style="background:var(--${c})"></i><span class="tx"><b>${n}</b></span><span class="fin">${q}</span></div>`).join('')}
+    </div>
+    <div class="total"><span>Mes points cette semaine</span><b>43 pts</b></div>
+    <button type="button" class="lien" data-go="membre">Revenir aux tâches du jour</button>` },
+];
+const parId = Object.fromEntries(ECRANS.map((e) => [e.id, e]));
+
+function nav(e, sheetOuverte) {
+  if (e.nav === 'aucune') return '';
+  const b = (cle, icone, cible, label) => `<button type="button" data-go="${cible}" aria-label="${label}" aria-current="${e.actif === cle}">${svg(icone, 22)}</button>`;
+  if (e.nav === 'membre') return `<nav class="nav">${b('accueil', 'maison', 'membre', 'Accueil')}${b('t', 'taches', 'membre', 'Tâches')}${b('s', 'stats', 'fait', 'Stats')}${b('r', 'reglages', 'membre', 'Réglages')}</nav>`;
+  return `<nav class="nav">${b('accueil', 'maison', 'taches', 'Accueil')}${b('taches', 'taches', 'taches', 'Tâches')}<button type="button" class="plus" data-sheet aria-label="${sheetOuverte ? 'Fermer' : 'Ajouter'}">${svg(sheetOuverte ? 'croix' : 'plus', 22, 2.2)}</button>${b('charge', 'stats', 'charge', 'Stats')}${b('reglages', 'reglages', 'reglages', 'Réglages')}</nav>`;
+}
+function telephone(id, interactif) {
+  const e = parId[id];
+  const sheet = e.sheet || (interactif && etat.sheet);
+  return `<div class="tel" data-ecran="${id}"><div class="ecran">${e.html()}</div>${sheet ? `<div class="voile" data-sheet></div><div class="feuille"><div class="poignee"></div><h3>ajouter</h3>
+    <button type="button" class="choix" data-go="ajouter"><span class="ico rond" style="background:var(--peche)">${svg('liste', 18)}</span><span class="tx" style="flex:1"><b style="display:block">Une tâche</b><small style="color:var(--doux)">Routine ou ponctuelle, même à distance</small></span><span class="chev">${svg('chev', 14)}</span></button>
+    <button type="button" class="choix" data-go="qr"><span class="ico rond" style="background:var(--peche)">${svg('ajoutp', 18)}</span><span class="tx" style="flex:1"><b style="display:block">Un membre</b><small style="color:var(--doux)">Prénom, puis QR code personnel</small></span><span class="chev">${svg('chev', 14)}</span></button></div>` : ''}${nav(e, sheet)}</div>`;
+}
+
+// ---------- vue d'ensemble ----------
+const sections = [...new Set(ECRANS.map((e) => e.s))];
+document.getElementById('ensemble').innerHTML = sections.map((s) => `<section class="section"><h2>${s.toLowerCase()}</h2><div class="rangee">${ECRANS.filter((e) => e.s === s).map((e) => `<div class="vignette"><span>${e.nom}</span><div inert>${telephone(e.id, false)}</div><button type="button" class="ouvrir" data-ouvrir="${e.id}" aria-label="Ouvrir ${e.nom} en prototype"></button></div>`).join('')}</div></section>`).join('');
+
+// ---------- prototype ----------
+let courant = 'accueil';
+const zone = document.getElementById('proto-tel'), liste = document.getElementById('liste');
+function rendre() {
+  zone.innerHTML = telephone(courant, true);
+  liste.innerHTML = sections.map((s) => `<b>${s}</b>${ECRANS.filter((e) => e.s === s).map((e) => `<button type="button" data-ouvrir="${e.id}" aria-current="${e.id === courant}">${e.nom}</button>`).join('')}`).join('') + '<p class="aide">Parcours gérant : Accueil → Créer un nouveau foyer → Continuer vers les tâches → bouton + → Une tâche… Tout est cliquable : onglets, jours, couleurs, interrupteurs, simulateur.</p>';
+}
+function aller(id) { courant = id; etat.sheet = false; rendre(); }
+function mode(proto) {
+  document.body.classList.toggle('mode-proto', proto);
+  document.getElementById('m-ens').setAttribute('aria-pressed', !proto);
+  document.getElementById('m-pro').setAttribute('aria-pressed', proto);
+  if (proto) rendre();
+  scrollTo(0, 0);
+}
+document.getElementById('m-ens').addEventListener('click', () => mode(false));
+document.getElementById('m-pro').addEventListener('click', () => mode(true));
+
+function annoncer(texte) {
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(texte); u.lang = 'fr-FR'; speechSynthesis.speak(u); } catch (e) {}
+}
+function prochaine() {
+  const o = etat.objet;
+  for (let k = 1; k <= TACHES.length; k++) { const i = (o.i + k) % TACHES.length; if (!o.faites.includes(i)) { o.i = i; return; } }
+}
+
+document.addEventListener('click', (ev) => {
+  const el = ev.target.closest('button,[data-sheet]');
+  if (!el) return;
+  if (el.dataset.ouvrir) { courant = el.dataset.ouvrir; etat.sheet = false; mode(true); return; }
+  if (!zone.contains(el)) return;
+  const d = el.dataset;
+  if (d.go) return aller(d.go);
+  if ('sheet' in d) { etat.sheet = !etat.sheet; return rendre(); }
+  if (d.seg) etat.seg[d.seg] = +d.v;
+  if (d.jour) { const j = etat.jours[d.jour], v = +d.v; j.includes(v) ? j.splice(j.indexOf(v), 1) : j.push(v); }
+  if (d.coul) etat.couleur[d.coul] = +d.v;
+  if (d.peni) etat.peni[d.peni] = +d.v;
+  if (d.inter) etat.inter[d.inter] = !etat.inter[d.inter];
+  if (d.obj) {
+    const o = etat.objet;
+    if (d.obj === 'suivante') { prochaine(); if (etat.inter.son1) annoncer(`C'est l'heure : ${TACHES[o.i].n}.`); }
+    if (d.obj === 'annoncer') annoncer(o.faites.length === TACHES.length ? 'Tout est fait, bravo !' : `C'est l'heure : ${TACHES[o.i].n}.`);
+    if (d.obj === 'valider') { o.faites.push(o.i); o.flash = true; rendre(); setTimeout(() => { o.flash = false; prochaine(); rendre(); }, 900); return; }
+    if (d.obj === 'reset') { o.faites = []; o.i = 0; }
+  }
+  rendre();
+});
+document.addEventListener('input', (ev) => {
+  if (ev.target.matches('[data-lum]')) { etat.lum = +ev.target.value; const v = document.getElementById('lum-val'); if (v) v.textContent = etat.lum + ' %'; }
+});
+}
+</script>
+</body>
+</html>
