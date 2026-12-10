@@ -13,11 +13,12 @@ export type FormTache = {
   minutes: number | null
   points: number
   difficulte: Difficulte
+  conseils: string // un conseil par ligne
 }
 
 /** `prises` = couleurs (#rrggbb) déjà utilisées par d'autres tâches du foyer. */
 export function formDepuisPredefinie(p: TachePredefinie, prises: string[]): FormTache {
-  return { couleur: couleurLibre(versHex(p.couleurSuggeree), prises), type: 'aucune', nbJours: 1, jours: [], minutes: p.minutesSuggerees, points: p.pointsSuggeres, difficulte: p.difficulteSuggeree }
+  return { couleur: couleurLibre(versHex(p.couleurSuggeree), prises), type: 'aucune', nbJours: 1, jours: [], minutes: p.minutesSuggerees, points: p.pointsSuggeres, difficulte: p.difficulteSuggeree, conseils: p.conseilsSuggeres.join('\n') }
 }
 
 export function formDepuisTache(t: Tache): FormTache {
@@ -30,6 +31,7 @@ export function formDepuisTache(t: Tache): FormTache {
     minutes: t.minutes,
     points: t.points,
     difficulte: t.difficulte,
+    conseils: t.conseils.join('\n'),
   }
 }
 
@@ -54,10 +56,11 @@ export function versReglages(f: FormTache): ReglagesTache {
     minutes,
     points: Math.round(Number(f.points)),
     difficulte: f.difficulte,
+    conseils: f.conseils.split('\n').map((c) => c.trim()).filter((c) => c !== ''),
   }
 }
 
-/** Champs de réglage d'une tâche : couleur, répétition, difficulté, temps gagné (facultatif), points. */
+/** Champs de réglage d'une tâche : couleur, répétition, difficulté, temps gagné (facultatif), points, conseils. */
 @Component({
   selector: 'ui-reglages-tache',
   imports: [FormsModule],
@@ -141,6 +144,12 @@ export function versReglages(f: FormTache): ReglagesTache {
         <strong>{{ pointsPonderes(+form().points || 0, form().difficulte) }} pts</strong> gagnés
       </p>
     }
+
+    <label>
+      Conseils (facultatif, un par ligne)
+      <textarea [(ngModel)]="form().conseils" rows="4" placeholder="Blanc : 40 °C, 60 °C pour les draps"></textarea>
+    </label>
+    <p class="discret">Visibles par tout le foyer sur la page de la tâche, avec un QR code à coller sur l'appareil.</p>
   `,
 })
 export class ReglagesTacheForm {

@@ -42,10 +42,26 @@ import {
               <div class="actions">
                 @if (t.statut === 'faite') {
                   <button class="secondaire petit" (click)="remettre(t.id)">Remettre à faire</button>
+                } @else {
+                  <button class="secondaire petit" (click)="basculerValidation(t.id)">
+                    {{ validation() === t.id ? 'Annuler' : 'Valider…' }}
+                  </button>
                 }
                 <button class="lien petit" (click)="modifier(t)">Modifier</button>
               </div>
             </li>
+            @if (validation() === t.id) {
+              <li class="edition">
+                <p class="discret">Qui a fait « {{ t.nom }} » ?</p>
+                <div class="ligne">
+                  @for (m of f.membres; track m.id) {
+                    <button class="secondaire petit" (click)="valider(t.id, m.id)">
+                      {{ m.id === moi()!.id ? m.nom + ' (moi)' : m.nom }}
+                    </button>
+                  }
+                </div>
+              </li>
+            }
             @if (edition()?.id === t.id) {
               <li class="edition">
                 <ui-reglages-tache [form]="edition()!.form" [prises]="prisesSauf(t.id)" />
@@ -161,6 +177,8 @@ export class Gerant {
   choix = signal<{ id: string; form: FormTache } | null>(null)
   edition = signal<{ id: number; form: FormTache } | null>(null)
   qrOuvert = signal<number | null>(null)
+  /** Tâche dont le gérant choisit qui l'a faite (seul le gérant valide depuis son téléphone). */
+  validation = signal<number | null>(null)
   prenom = ''
 
   constructor() {
@@ -189,6 +207,14 @@ export class Gerant {
   async enregistrer() {
     const e = this.edition()!
     if ((await this.action(() => api.modifierTache(e.id, versReglages(e.form)))) !== undefined) this.edition.set(null)
+  }
+
+  basculerValidation(tacheId: number) {
+    this.validation.set(this.validation() === tacheId ? null : tacheId)
+  }
+
+  async valider(tacheId: number, membreId: number) {
+    if ((await this.action(() => api.valider(tacheId, membreId))) !== undefined) this.validation.set(null)
   }
 
   remettre(tacheId: number) {

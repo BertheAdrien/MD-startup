@@ -10,8 +10,11 @@ Référence commune entre la PWA (Dev A), le backend et l'objet (Dev B).
 > Les tâches ont un temps gagné (`minutes`, facultatif) et des `points` ; les membres, leurs totaux.
 >
 > **v2.1 (9 décembre, après-midi)** : les tâches ont une `difficulte` (`facile` ×1 / `moyen` ×1,25 / `difficile` ×1,5,
-> défaut `moyen`) qui multiplie leurs `points` de base → `pointsGagnes`. Les tâches de base ont une `difficulteSuggeree`. Nouvelles **fiches d'info** du foyer (conseils + QR code à coller) :
-> routes `/foyer/fiches` et `/fiches/{id}`. 3 fiches de base sont créées avec chaque foyer.
+> défaut `moyen`) qui multiplie leurs `points` de base → `pointsGagnes`. Les tâches de base ont une `difficulteSuggeree`.
+> Les tâches ont des **`conseils`** (liste de textes, modifiable par le gérant comme les autres réglages), affichés sur
+> la page de la tâche et via son QR code à coller sur l'appareil. Les tâches de base proposent des `conseilsSuggeres`.
+> (Les « fiches d'info » séparées et leurs routes `/foyer/fiches`, `/fiches/{id}` sont supprimées.)
+> Valider depuis son téléphone (corps vide) est réservé au gérant.
 
 - Base URL : `http://<IP-du-PC>:3000` en local, `https://loomi.bertadrien.fr/api` en production.
 - Format : JSON, UTF-8. CORS ouvert.
@@ -51,6 +54,7 @@ type TachePredefinie = {
   minutesSuggerees: number
   pointsSuggeres: number
   difficulteSuggeree: Difficulte
+  conseilsSuggeres: string[]         // conseils proposés (vide pour la plupart des tâches)
 }
 
 type Tache = {
@@ -63,6 +67,7 @@ type Tache = {
   points: number                     // points de base
   difficulte: Difficulte             // pénibilité : facile ×1, moyen ×1,25, difficile ×1,5
   pointsGagnes: number               // round(points × coefficient) : ce que gagne celui qui la fait
+  conseils: string[]                 // conseils pratiques (page /app/taches/{id}, QR code sur l'appareil)
   statut: "a_faire" | "faite"
   faitePar: number | null            // id du membre qui a validé
   faiteA: string | null              // date ISO 8601
@@ -83,8 +88,6 @@ type Foyer = {
 }
 
 type Difficulte = "facile" | "moyen" | "difficile"
-
-type Fiche = { id: number; titre: string; conseils: string[] }   // fiche d'info du foyer
 
 type Session = { jeton: string; foyer: Foyer }   // réponse de création de foyer
 
@@ -121,7 +124,7 @@ Chaque foyer a son objet (aujourd'hui le simulateur 3D, ouvert depuis le télép
 - **Boucle** = les tâches `a_faire` du foyer, triées par `id`. Les tâches faites sortent de la boucle.
 - Au départ, et chaque fois que la tâche courante sort de la boucle, la tâche courante devient **la première tâche disponible** après elle (en bouclant).
 - `suivant` / `precedent` se déplacent dans la boucle et bouclent aux extrémités.
-- Plus de tâche à faire : `tacheCouranteId = null`, objet **éteint** (`r=g=b=0`).
+- Plus de tâche à faire : `tacheCouranteId = null`, objet en **lumière blanche** (`r=g=b=255`).
 - `v` augmente de 1 à chaque validation (flash vert).
 
 ---
@@ -204,14 +207,14 @@ Ajoute une tâche de la liste de base au foyer.
 { "predefinieId": "aspirateur", "couleur": { "r": 255, "g": 0, "b": 60 },
   "recurrence": { "type": "intervalle", "nbJours": 3 }, "minutes": 25, "points": 20, "difficulte": "difficile" }
 ```
-`recurrence` (défaut `aucune`), `minutes` (défaut `null`, sinon 1..600), `points` (défaut 0, 0..1000)
-et `difficulte` (défaut `moyen`) sont facultatifs.
+`recurrence` (défaut `aucune`), `minutes` (défaut `null`, sinon 1..600), `points` (défaut 0, 0..1000),
+`difficulte` (défaut `moyen`) et `conseils` (défaut `[]` ; 30 max, 300 caractères chacun, vides ignorés) sont facultatifs.
 
 **201** : la `Tache`. **400** : données invalides. **409** : tâche déjà dans le foyer, ou **couleur déjà utilisée** par une autre tâche du foyer.
 
 ### `PATCH /taches/{id}` (gérant)
 
-Modifie les réglages d'une tâche. Corps : n'importe lesquels de `couleur`, `recurrence`, `minutes` (`null` pour l'effacer), `points`, `difficulte`.
+Modifie les réglages d'une tâche. Corps : n'importe lesquels de `couleur`, `recurrence`, `minutes` (`null` pour l'effacer), `points`, `difficulte`, `conseils`.
 **200** : la `Tache`. **409** : couleur déjà utilisée par une autre tâche du foyer.
 
 ### `DELETE /taches/{id}` (gérant)
@@ -222,8 +225,9 @@ Retire la tâche du foyer. Si l'objet l'affichait, il passe à la suivante. **20
 
 La tâche passe à `faite`, sort de la boucle, `v` augmente, le membre gagne ses points.
 
-**Requête** : `{ "membreId": 3 }` = qui l'a faite (carte NFC posée sur l'objet). Corps vide `{}` = le membre connecté
-(bouton « C'est fait ! » sur son téléphone).
+**Requête** : `{ "membreId": 3 }` = qui l'a faite (carte NFC posée sur l'objet, ou le gérant qui valide pour quelqu'un).
+Corps vide `{}` = le membre connecté l'a faite : **réservé au gérant** (bouton « C'est fait ! »), **403** pour un acteur,
+qui valide en passant sa carte sur l'objet.
 
 **200** : la `Tache`. **404** : tâche ou membre inconnu dans ce foyer. **409** : déjà faite.
 
@@ -231,23 +235,10 @@ La tâche passe à `faite`, sort de la boucle, `v` augmente, le membre gagne ses
 
 Remet la tâche à faire et annule sa dernière validation (points retirés). **200** : la `Tache`. **409** : déjà à faire.
 
-### Fiches d'info
-
-Conseils pratiques du foyer (machine à laver, lave-vaisselle, tri…). Chaque fiche a un QR code à coller sur l'appareil :
-il contient `https://<site>/app/fiches/{id}`, qui s'ouvre sur un téléphone ayant rejoint le foyer.
-À la création d'un foyer, 3 fiches de base sont ajoutées (`backend/src/donnees.ts`, `FICHES_DE_BASE`).
-
-- `GET /foyer/fiches` : **200** `Fiche[]` (tous les membres).
-- `GET /fiches/{id}` : **200** `Fiche`. **404** : inconnue dans ce foyer.
-- `POST /foyer/fiches` (gérant) : `{ "titre": "Four", "conseils": ["Pyrolyse une fois par mois"] }` → **201** `Fiche`.
-  Titre obligatoire (60 caractères max) ; conseils vides ignorés (30 max, 300 caractères chacun).
-- `PATCH /fiches/{id}` (gérant) : `titre` et/ou `conseils` → **200** `Fiche`.
-- `DELETE /fiches/{id}` (gérant) : **204**.
-
 ### `GET /objet/etat`
 
 Lu par l'objet du foyer toutes les secondes. **200** : `{ "id": 2, "r": 255, "g": 140, "b": 0, "v": 1 }`
-(éteint : `{ "id": null, "r": 0, "g": 0, "b": 0, "v": 5 }`).
+(tout est fait, lumière blanche : `{ "id": null, "r": 255, "g": 255, "b": 255, "v": 5 }`).
 
 ### `POST /objet/suivant`, `POST /objet/precedent`
 

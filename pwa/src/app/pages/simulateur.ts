@@ -4,6 +4,7 @@ import { SceneObjet } from '../objet3d/scene-objet'
 import { rafraichir } from '../polling'
 import { ErreurApi } from '../api'
 import { enregistrerJeton, jeton } from '../session'
+import { debloquerSon, sonValidation } from '../son'
 import { Router, RouterLink } from '@angular/router'
 
 /**
@@ -19,7 +20,7 @@ import { Router, RouterLink } from '@angular/router'
       <p class="discret centre-texte">Objet du foyer <strong>{{ f.nom }}</strong> · <a routerLink="/app">retour</a></p>
     }
     @if (sans3d()) {
-      <div class="led" [class.eteinte]="etat()?.id === null" [style.background]="couleurLed()" [style.--halo]="couleurLed()"></div>
+      <div class="led" [class.eteinte]="!etat()" [style.background]="couleurLed()" [style.--halo]="couleurLed()"></div>
     } @else {
       <div class="scene3d" #scene></div>
     }
@@ -63,7 +64,7 @@ export class Simulateur {
   couleurLed = computed(() => {
     if (this.flash()) return 'rgb(0, 255, 0)'
     const e = this.etat()
-    return e && e.id !== null ? rgb(e) : 'var(--couleur-led-eteinte)'
+    return e ? rgb(e) : 'var(--couleur-led-eteinte)' // tout est fait : le backend renvoie du blanc
   })
 
   private conteneur = viewChild<ElementRef<HTMLDivElement>>('scene')
@@ -88,6 +89,7 @@ export class Simulateur {
       }
     })
     inject(DestroyRef).onDestroy(() => this.scene3d?.detruire())
+    debloquerSon()
     rafraichir(() => this.charger(), 1000)
   }
 
@@ -111,11 +113,12 @@ export class Simulateur {
     }
   }
 
-  /** Comme le vrai objet : si le compteur de validations `v` augmente, flash vert. */
+  /** Comme le vrai objet : si le compteur de validations `v` augmente, flash vert et carillon. */
   private majEtat(etat: EtatObjet) {
     if (this.dernierV !== null && etat.v > this.dernierV) {
       this.flash.set(true)
       this.scene3d?.flash()
+      sonValidation()
       setTimeout(() => this.flash.set(false), 1200)
     }
     this.dernierV = etat.v
@@ -125,7 +128,7 @@ export class Simulateur {
 
   private majScene() {
     const e = this.etat()
-    this.scene3d?.couleur(e && e.id !== null ? e : null)
+    this.scene3d?.couleur(e) // tout est fait : blanc (envoyé par le backend)
     const f = this.foyer()
     if (f) this.scene3d?.membres(f.membres)
   }

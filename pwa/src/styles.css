@@ -338,7 +338,7 @@ details.secours summary {
   width: auto;
 }
 
-/* ---------- foyer : création, membres, QR codes, classement ---------- */
+/* ---------- foyer : création, membres, QR codes ---------- */
 
 ul.taches > li.choix,
 ul.taches > li.edition {
@@ -383,30 +383,6 @@ img.qr {
   image-rendering: pixelated;
 }
 
-ol.classement {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-ol.classement li {
-  display: flex;
-  align-items: center;
-  gap: var(--espace-3);
-  padding: var(--espace-2) var(--espace-3);
-  border-bottom: var(--epaisseur-bord) solid var(--couleur-bord);
-}
-ol.classement li.moi {
-  background: var(--couleur-surface-alt);
-  border-radius: var(--arrondi-s);
-}
-ol.classement .rang {
-  width: 1.6em;
-  text-align: center;
-  font-weight: var(--graisse-forte);
-}
-ol.classement .large {
-  flex: 1;
-}
 
 /* ---------- palette de couleurs des tâches ---------- */
 
@@ -574,4 +550,126 @@ ul.conseils li {
 .bouton-theme {
   font-size: var(--texte-l);
   text-decoration: none;
+}
+
+/* ---------- lien vers les conseils d'une tâche ---------- */
+
+.lien-conseils {
+  font-size: var(--texte-s);
+  white-space: nowrap;
+}
+
+/* ---------- page démo : téléphone + objet ---------- */
+
+.demo {
+  /* Plus large que les pages de l'appli */
+  --demi: min(50vw - var(--espace-4), calc(var(--largeur-demo) / 2));
+  width: calc(var(--demi) * 2);
+  margin-left: calc(50% - var(--demi));
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-4) var(--espace-7);
+  align-items: flex-start;
+  justify-content: center;
+}
+.demo .titre-demo {
+  flex-basis: 100%;
+  text-align: center;
+}
+.demo .titre-demo p {
+  margin: 0;
+}
+.place-telephone {
+  /* place occupée par le téléphone une fois réduit (transform ne change pas la mise en page) */
+  flex: none;
+  width: calc(var(--largeur-cadre-telephone) * var(--echelle));
+  height: calc(var(--hauteur-cadre-telephone) * var(--echelle));
+}
+.demo {
+  --largeur-cadre-telephone: calc(var(--largeur-ecran-telephone) + 2 * var(--bord-telephone));
+  --hauteur-cadre-telephone: calc(var(--hauteur-ecran-telephone) + var(--espace-6) + var(--bord-telephone));
+}
+.telephone {
+  box-sizing: border-box;
+  width: var(--largeur-cadre-telephone);
+  height: var(--hauteur-cadre-telephone);
+  transform: scale(var(--echelle));
+  transform-origin: 0 0;
+  border: var(--bord-telephone) solid var(--couleur-telephone);
+  border-top-width: var(--espace-6); /* haut-parleur */
+  border-radius: var(--arrondi-telephone);
+  background: var(--couleur-telephone);
+  outline: var(--epaisseur-bord) solid var(--couleur-bord); /* la coque reste visible en mode sombre */
+  box-shadow: var(--ombre-m);
+  position: relative;
+}
+.telephone::before {
+  /* haut-parleur */
+  content: '';
+  position: absolute;
+  top: calc(var(--espace-4) * -1);
+  left: 50%;
+  translate: -50% -50%;
+  width: 22%;
+  height: var(--espace-1);
+  border-radius: var(--arrondi-rond);
+  background: var(--couleur-bord);
+}
+.telephone iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: var(--arrondi-l) var(--arrondi-l) calc(var(--arrondi-telephone) - var(--bord-telephone))
+    calc(var(--arrondi-telephone) - var(--bord-telephone));
+  background: var(--couleur-fond);
+}
+.demo .cote-objet {
+  flex: 1 1 420px;
+  max-width: var(--largeur-objet-demo);
+  min-width: 0;
+}
+.demo .cote-objet .scene3d {
+  width: 100%;
+  /* même hauteur que le téléphone, moins le nom de la tâche et l'aide en dessous */
+  height: calc(var(--hauteur-cadre-telephone) * var(--echelle) - var(--espace-8) - var(--espace-6));
+  margin: 0 0 var(--espace-3);
+  border-radius: var(--arrondi-l);
+}
+html.dans-telephone {
+  scrollbar-width: none; /* appli dans le téléphone de la page démo : comme sur un vrai écran */
+}
+
+/* ---------- paramètres et pages légales ---------- */
+
+.liste-liens {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.liste-liens li {
+  padding: var(--espace-2) 0;
+  border-bottom: var(--epaisseur-bord) solid var(--couleur-bord);
+}
+.liste-liens li:last-child {
+  border-bottom: 0;
+}
+.texte-legal h2 {
+  margin-top: var(--espace-5);
+}
+.texte-legal li {
+  margin-bottom: var(--espace-2);
+}
+.lien-parametres {
+  text-decoration: none;
+  font-size: var(--texte-l);
+}
+/* Téléphone : la démo (téléphone + objet côte à côte) n'a de sens que sur grand écran */
+@media (max-width: 600px) {
+  .lien-demo {
+    display: none;
+  }
+}
+.carte > h2:first-child {
+  margin-top: 0;
 }

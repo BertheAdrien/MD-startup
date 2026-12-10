@@ -7,3 +7,17 @@ export const MARQUE = {
   slogan: 'La lumière qui dit ce qu’il reste à faire à la maison.',
   logo: 'logo.svg',
 }
+
+/**
+ * Informations légales affichées dans Paramètres (mentions légales, accessibilité).
+ * À compléter avant toute mise en ligne publique : les crochets signalent ce qui manque.
+ */
+export const LEGAL = {
+  editeur: '[Nom de la structure ou des porteurs du projet]',
+  statut: '[Statut : projet étudiant, association, société…]',
+  adresse: '[Adresse postale]',
+  directeurPublication: '[Nom du directeur ou de la directrice de la publication]',
+  contact: '[adresse e-mail de contact]',
+  hebergeur: "[Nom, adresse et téléphone de l'hébergeur]",
+  miseAJour: '10 décembre 2026',
+}

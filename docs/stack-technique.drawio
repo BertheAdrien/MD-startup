@@ -1,0 +1,149 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="stack" name="Stack technique">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Titre -->
+        <mxCell id="titre" value="&lt;b&gt;Loomi&lt;/b&gt; : stack technique" style="text;html=1;fontSize=22;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="20" y="10" width="500" height="40" as="geometry" />
+        </mxCell>
+
+        <!-- Zones (dessinées en premier, derrière) -->
+        <mxCell id="zUsers" value="Utilisateurs" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;verticalAlign=top;fontStyle=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="20" y="70" width="190" height="440" as="geometry" />
+        </mxCell>
+        <mxCell id="zPwa" value="PWA : /pwa&lt;br&gt;&lt;span style=&quot;font-weight:normal;font-size:11px&quot;&gt;Angular 21 (standalone, signals, zoneless) + TypeScript 5.9&lt;/span&gt;" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;verticalAlign=top;fontStyle=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="260" y="70" width="440" height="440" as="geometry" />
+        </mxCell>
+        <mxCell id="zBack" value="Backend : /backend&lt;br&gt;&lt;span style=&quot;font-weight:normal;font-size:11px&quot;&gt;Node.js 24 + Express 5 + TypeScript (tsx en dev)&lt;/span&gt;" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;verticalAlign=top;fontStyle=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="760" y="70" width="360" height="440" as="geometry" />
+        </mxCell>
+        <mxCell id="zDeploy" value="Déploiement : CI/CD" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;verticalAlign=top;fontStyle=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="20" y="560" width="1360" height="290" as="geometry" />
+        </mxCell>
+        <mxCell id="zVps" value="VPS (Docker Compose)" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;dashed=1;verticalAlign=top;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="520" y="600" width="840" height="230" as="geometry" />
+        </mxCell>
+
+        <!-- Utilisateurs -->
+        <mxCell id="uGerant" value="&lt;b&gt;Gérant&lt;/b&gt;&lt;br&gt;crée le foyer, les tâches, les membres" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="100" y="110" width="30" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="uMembre" value="&lt;b&gt;Membres&lt;/b&gt;&lt;br&gt;téléphone, rejoignent par QR code (jeton)" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="100" y="250" width="30" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="uNav" value="Navigateur mobile ou PC&lt;br&gt;HTTP en réseau local / HTTPS en prod" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="35" y="400" width="160" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- PWA -->
+        <mxCell id="pPages" value="&lt;b&gt;Pages&lt;/b&gt; (src/app/pages)&lt;br&gt;accueil · créer foyer · rejoindre · gérant · tâches · fiches (QR) · design" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="280" y="130" width="400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="pSimu" value="&lt;b&gt;Simulateur de l'objet&lt;/b&gt; (/objet)&lt;br&gt;Three.js 0.180 · speechSynthesis · scan NFC simulé" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="280" y="200" width="195" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="pQr" value="&lt;b&gt;QR codes membres&lt;/b&gt;&lt;br&gt;lib qrcode" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="485" y="200" width="195" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="pUi" value="&lt;b&gt;Design&lt;/b&gt;&lt;br&gt;theme.css (variables) · ui/ · mode sombre" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="280" y="290" width="195" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="pSw" value="&lt;b&gt;@angular/pwa&lt;/b&gt;&lt;br&gt;service worker + manifest (HTTPS uniquement)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="485" y="290" width="195" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="pApi" value="&lt;b&gt;api.ts&lt;/b&gt; (fetch) + &lt;b&gt;polling.ts&lt;/b&gt;&lt;br&gt;URL backend : environment.ts" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#6c8ebf;fontColor=#ffffff;strokeColor=#36598f;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="380" y="400" width="200" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Backend -->
+        <mxCell id="bExpress" value="&lt;b&gt;API REST JSON&lt;/b&gt; (Express 5 + cors)&lt;br&gt;foyers · membres · tâches prédéfinies · points / classement&lt;br&gt;GET /objet/etat · précédent / suivant / valider" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="780" y="130" width="320" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="bContrat" value="Contrat : docs/api.md" style="shape=note;size=12;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="780" y="230" width="140" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="bEnv" value=".env (ignoré par git)&lt;br&gt;+ .env.example" style="shape=note;size=12;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="960" y="230" width="140" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="bSqlite" value="&lt;b&gt;SQLite&lt;/b&gt;&lt;br&gt;node:sqlite&lt;br&gt;fichier .db local" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#82b366;fontColor=#ffffff;strokeColor=#4d7a3a;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="880" y="370" width="120" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- Objet physique (abandonné) -->
+        <mxCell id="oObjet" value="&lt;b&gt;Objet physique&lt;/b&gt;&lt;br&gt;Raspberry Pi + bande LED&lt;br&gt;&lt;i&gt;abandonné (8 déc.) : remplacé par le simulateur 3D&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;dashed=1;fontColor=#777777;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1170" y="140" width="200" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- Déploiement -->
+        <mxCell id="dGit" value="&lt;b&gt;GitHub&lt;/b&gt;&lt;br&gt;push sur main" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="660" width="130" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="dCi" value="&lt;b&gt;GitHub Actions&lt;/b&gt;&lt;br&gt;typecheck backend · build PWA · envoi SSH · smoke test&lt;br&gt;&lt;i&gt;secrets dans GitHub, pas dans le code&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d6b656;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="210" y="650" width="260" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="dNginx" value="&lt;b&gt;nginx du VPS&lt;/b&gt; + Certbot&lt;br&gt;HTTPS loomi.bertadrien.fr" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="540" y="660" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="dCaddy" value="&lt;b&gt;web&lt;/b&gt; : Caddy (127.0.0.1:3030)&lt;br&gt;sert la PWA (pwa/dist)&lt;br&gt;/api/* → backend" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="770" y="650" width="190" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="dBack" value="&lt;b&gt;backend&lt;/b&gt;&lt;br&gt;conteneur Node 24" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1010" y="660" width="140" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="dVol" value="volume&lt;br&gt;loomi_donnees" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#ffffff;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1200" y="650" width="110" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="dNote" value="Démo locale : backend sur le port 3000, PWA sur le port 4200 (ng serve), téléphones sur le même WiFi" style="text;html=1;whiteSpace=wrap;fontSize=11;fontStyle=2;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="540" y="760" width="600" height="30" as="geometry" />
+        </mxCell>
+
+        <!-- Liens -->
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#666666;" edge="1" parent="1" source="uNav" target="pApi">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e1b" value="utilise la PWA" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#666666;fontSize=10;" edge="1" parent="1" source="uGerant" target="pPages">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e1c" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#666666;" edge="1" parent="1" source="uMembre" target="pSimu">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="REST JSON (fetch)&lt;br&gt;polling 1 à 2 s" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeWidth=2;strokeColor=#36598f;fontSize=10;" edge="1" parent="1" source="pApi" target="bExpress">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="730" y="430" />
+              <mxPoint x="730" y="170" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e3" value="SQL" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#4d7a3a;fontSize=10;" edge="1" parent="1" source="bExpress" target="bSqlite">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="940" y="320" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e4" value="GET /objet/etat&lt;br&gt;(polling)" style="html=1;endArrow=block;dashed=1;strokeColor=#999999;fontSize=10;fontColor=#777777;" edge="1" parent="1" source="oObjet" target="bExpress">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" style="html=1;endArrow=block;strokeColor=#d6b656;" edge="1" parent="1" source="dGit" target="dCi">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" value="SSH +&lt;br&gt;docker-compose up --build" style="html=1;endArrow=block;strokeColor=#d6b656;fontSize=10;" edge="1" parent="1" source="dCi" target="dNginx">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" style="html=1;endArrow=block;strokeColor=#d79b00;" edge="1" parent="1" source="dNginx" target="dCaddy">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" value="/api" style="html=1;endArrow=block;strokeColor=#d79b00;fontSize=10;" edge="1" parent="1" source="dCaddy" target="dBack">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" style="html=1;endArrow=block;strokeColor=#d79b00;" edge="1" parent="1" source="dBack" target="dVol">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -40,7 +40,7 @@
   --couleur-membre-8: #7d8590;
 
   /* Simulateur de l'objet */
-  --couleur-scene: #2a2420; /* fond de la scène 3D (lu aussi par Three.js : pas de light-dark ici) */
+  --couleur-scene: #1f1d1c; /* fond de la scène 3D (lu aussi par Three.js : pas de light-dark ici) */
   --couleur-led-eteinte: #282828;
 
   /* ---------- Typographie ---------- */
@@ -85,6 +85,15 @@
   /* ---------- Mise en page ---------- */
   --largeur-contenu: 560px; /* pages de l'application */
   --largeur-large: 1100px; /* landing, scène 3D */
+  --largeur-demo: 1400px; /* page démo : téléphone + objet côte à côte */
+  /* Téléphone de la page démo : l'appli y est affichée à la taille d'un vrai écran (iPhone 15),
+     puis tout le cadre est réduit pour tenir dans la fenêtre (--echelle, calculée par la page). */
+  --largeur-ecran-telephone: 393px;
+  --hauteur-ecran-telephone: 852px;
+  --largeur-objet-demo: 820px;
+  --bord-telephone: 12px;
+  --arrondi-telephone: 48px;
+  --couleur-telephone: #111114; /* coque du téléphone (identique en clair et en sombre) */
 
   /* ---------- Animations ---------- */
   --duree-rapide: 0.15s;

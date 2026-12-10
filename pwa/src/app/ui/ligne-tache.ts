@@ -1,4 +1,5 @@
 import { Component, input } from '@angular/core'
+import { RouterLink } from '@angular/router'
 import { heure, jourProchain, libelleRecurrence, nomMembre, type Foyer, type Tache } from '../api'
 import { libelleDifficulte, texteCoef } from '../difficultes'
 import { Pastille } from './pastille'
@@ -9,7 +10,7 @@ import { Pastille } from './pastille'
  */
 @Component({
   selector: 'li[ui-ligne-tache]',
-  imports: [Pastille],
+  imports: [Pastille, RouterLink],
   host: {
     '[class.faite]': 'tache().statut === "faite"',
     '[class.courante]': 'tache().id === foyer().tacheCouranteId && tache().statut === "a_faire"',
@@ -31,6 +32,9 @@ import { Pastille } from './pastille'
           À faire · {{ libelleRecurrence(tache().recurrence) }}
           @if (tache().id === foyer().tacheCouranteId) { · <b>sur l'objet</b> }
         </small>
+      }
+      @if (tache().conseils.length > 0) {
+        <a class="lien-conseils" [routerLink]="['/app/taches', tache().id]">💡 Conseils</a>
       }
     </div>
     <ng-content />

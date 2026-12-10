@@ -31,7 +31,10 @@ import { Repartition } from '../ui/repartition'
           <li ui-ligne-tache [tache]="t" [foyer]="f" [moiId]="moi()?.id ?? null">
             @if (t.statut === 'a_faire') {
               <div class="actions">
-                <button class="secondaire petit" (click)="faite(t.id)">C'est fait !</button>
+                <!-- Seul le gérant valide depuis son téléphone ; les autres passent leur carte sur l'objet -->
+                @if (moi()?.role === 'gerant') {
+                  <button class="secondaire petit" (click)="faite(t.id)">C'est fait !</button>
+                }
                 @if (t.pointsGagnes > 0) {
                   <small class="discret">+{{ t.pointsGagnes }} pts</small>
                 }
@@ -54,7 +57,6 @@ import { Repartition } from '../ui/repartition'
 
       <div class="pile espace">
         <a class="bouton secondaire" routerLink="/app/objet">Voir l'objet</a>
-        <a class="bouton secondaire" routerLink="/app/fiches">Infos du foyer</a>
         @if (moi()?.role === 'gerant') {
           <a class="bouton secondaire" routerLink="/app/gerant">Espace gérant</a>
         }
@@ -78,7 +80,7 @@ export class Taches {
   erreur = this.suivi.erreur
   restantes = computed(() => this.foyer()?.taches.filter((t) => t.statut === 'a_faire').length ?? 0)
 
-  /** Le membre valide lui-même une tâche depuis son téléphone (sans passer par l'objet). */
+  /** Le gérant valide une tâche qu'il a faite, depuis son téléphone (sans passer par l'objet). */
   async faite(tacheId: number) {
     try {
       await api.valider(tacheId)

@@ -3,7 +3,7 @@
 // toutes les fonctions reçoivent le membre déjà identifié (voir `membreParJeton`) et n'agissent que sur son foyer.
 import { randomBytes } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
-import { FICHES_DE_BASE, FOYER_DEMO, TACHES_PREDEFINIES, pointsPonderes, type Couleur, type Difficulte, type Role } from './donnees'
+import { CONSEILS_DE_BASE, FOYER_DEMO, TACHES_PREDEFINIES, pointsPonderes, type Couleur, type Difficulte, type Role } from './donnees'
 import { jourLocal, lireRecurrence, prochainJour, type Recurrence } from './recurrence'
 
 export class ErreurApi extends Error {
@@ -34,6 +34,7 @@ export type Tache = {
   points: number // points de base
   difficulte: Difficulte
   pointsGagnes: number // points de base × coefficient de la difficulté : ce que gagne celui qui la fait
+  conseils: string[] // conseils pratiques (page de la tâche, QR code à coller sur l'appareil)
   statut: 'a_faire' | 'faite'
   faitePar: number | null
   faiteA: string | null
@@ -47,10 +48,8 @@ export type ReglagesTache = {
   minutes: number | null
   points: number
   difficulte: Difficulte
+  conseils: string[]
 }
-/** Fiche d'info du foyer (conseils), consultable dans l'appli ou via son QR code imprimé. */
-export type Fiche = { id: number; titre: string; conseils: string[] }
-export type ContenuFiche = { titre: string; conseils: string[] }
 
 type FoyerLigne = { id: number; nom: string; tache_courante_id: number | null; v: number }
 type TacheLigne = {
@@ -65,6 +64,7 @@ type TacheLigne = {
   minutes: number | null
   points: number
   difficulte: Difficulte
+  conseils: string // JSON : string[]
   statut: 'a_faire' | 'faite'
   faite_par: number | null
   faite_a: string | null
@@ -121,18 +121,30 @@ db.exec(`
     minutes INTEGER,
     a TEXT NOT NULL
   );
-  CREATE TABLE IF NOT EXISTS fiche (
-    id INTEGER PRIMARY KEY,
-    foyer_id INTEGER NOT NULL REFERENCES foyer(id) ON DELETE CASCADE,
-    titre TEXT NOT NULL,
-    conseils TEXT NOT NULL -- JSON : string[]
-  );
 `)
 
 // Colonne ajoutée le 9 décembre (pénibilité) : les bases existantes la reçoivent avec « moyen ».
 const colonnesTache = db.prepare('PRAGMA table_info(tache)').all() as { name: string }[]
 if (!colonnesTache.some((c) => c.name === 'difficulte')) {
   db.exec("ALTER TABLE tache ADD COLUMN difficulte TEXT NOT NULL DEFAULT 'moyen'")
+}
+// Colonne ajoutée le 9 décembre (soir) : conseils de la tâche. Ils remplacent les « fiches d'info » séparées :
+// les anciennes fiches sont recopiées dans la tâche correspondante, puis les tâches de base sans conseils reçoivent
+// ceux proposés par défaut.
+if (!colonnesTache.some((c) => c.name === 'conseils')) {
+  db.exec("ALTER TABLE tache ADD COLUMN conseils TEXT NOT NULL DEFAULT '[]'")
+  const recopier = db.prepare("UPDATE tache SET conseils = ? WHERE foyer_id = ? AND predefinie_id = ? AND conseils = '[]'")
+  const ficheExiste = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'fiche'").get()
+  if (ficheExiste) {
+    const fiches = db.prepare('SELECT * FROM fiche ORDER BY id').all() as { foyer_id: number; titre: string; predefinie_id?: string | null; conseils: string }[]
+    for (const f of fiches) {
+      const p = f.predefinie_id ?? CONSEILS_DE_BASE.find((c) => c.titre === f.titre)?.predefinieId
+      if (p) recopier.run(f.conseils, f.foyer_id, p)
+    }
+    db.exec('DROP TABLE fiche')
+  }
+  const parDefaut = db.prepare("UPDATE tache SET conseils = ? WHERE predefinie_id = ? AND conseils = '[]'")
+  for (const c of CONSEILS_DE_BASE) parDefaut.run(JSON.stringify(c.conseils), c.predefinieId)
 }
 
 const nouveauJeton = () => randomBytes(18).toString('base64url')
@@ -183,6 +195,7 @@ function versTache(l: TacheLigne): Tache {
     points: l.points,
     difficulte: l.difficulte,
     pointsGagnes: pointsPonderes(l.points, l.difficulte),
+    conseils: JSON.parse(l.conseils) as string[],
     statut: l.statut,
     faitePar: l.faite_par,
     faiteA: l.faite_a,
@@ -240,8 +253,6 @@ export function creerFoyer(nom: string, gerant: string): { jeton: string; moi: I
     const foyerId = Number(f.lastInsertRowid)
     const jeton = nouveauJeton()
     const m = db.prepare("INSERT INTO membre (foyer_id, nom, role, jeton) VALUES (?, ?, 'gerant', ?)").run(foyerId, gerant, jeton)
-    const fiche = db.prepare('INSERT INTO fiche (foyer_id, titre, conseils) VALUES (?, ?, ?)')
-    for (const f of FICHES_DE_BASE) fiche.run(foyerId, f.titre, JSON.stringify(f.conseils))
     return { jeton, moi: { id: Number(m.lastInsertRowid), foyerId, role: 'gerant' as Role } }
   })
 }
@@ -306,24 +317,24 @@ export function ajouterTache(moi: Identite, predefinieId: string, reglages: Regl
   if (db.prepare('SELECT id FROM tache WHERE foyer_id = ? AND predefinie_id = ?').get(moi.foyerId, predefinieId)) {
     throw new ErreurApi(409, 'Cette tâche est déjà dans le foyer')
   }
-  const { couleur, recurrence, minutes, points, difficulte } = reglages
+  const { couleur, recurrence, minutes, points, difficulte, conseils } = reglages
   verifierCouleurLibre(moi.foyerId, couleur, null)
   const res = db
     .prepare(
-      'INSERT INTO tache (foyer_id, predefinie_id, nom, r, g, b, recurrence, minutes, points, difficulte) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO tache (foyer_id, predefinie_id, nom, r, g, b, recurrence, minutes, points, difficulte, conseils) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     )
-    .run(moi.foyerId, predefinieId, predefinie.nom, couleur.r, couleur.g, couleur.b, JSON.stringify(recurrence), minutes, points, difficulte)
+    .run(moi.foyerId, predefinieId, predefinie.nom, couleur.r, couleur.g, couleur.b, JSON.stringify(recurrence), minutes, points, difficulte, JSON.stringify(conseils))
   rallumerSiEteint(moi.foyerId)
   return versTache(tacheDuFoyer(moi.foyerId, Number(res.lastInsertRowid)))
 }
 
-/** Le gérant modifie une tâche (couleur, répétition, temps gagné, points, difficulté). */
+/** Le gérant modifie une tâche (couleur, répétition, temps gagné, points, difficulté, conseils). */
 export function modifierTache(moi: Identite, id: number, reglages: Partial<ReglagesTache>): Tache {
   exigerGerant(moi, 'modifier une tâche')
   const t = tacheDuFoyer(moi.foyerId, id)
   const c = reglages.couleur ?? { r: t.r, g: t.g, b: t.b }
   verifierCouleurLibre(moi.foyerId, c, id)
-  db.prepare('UPDATE tache SET r = ?, g = ?, b = ?, recurrence = ?, minutes = ?, points = ?, difficulte = ? WHERE id = ?').run(
+  db.prepare('UPDATE tache SET r = ?, g = ?, b = ?, recurrence = ?, minutes = ?, points = ?, difficulte = ?, conseils = ? WHERE id = ?').run(
     c.r,
     c.g,
     c.b,
@@ -331,6 +342,7 @@ export function modifierTache(moi: Identite, id: number, reglages: Partial<Regla
     reglages.minutes !== undefined ? reglages.minutes : t.minutes,
     reglages.points ?? t.points,
     reglages.difficulte ?? t.difficulte,
+    reglages.conseils ? JSON.stringify(reglages.conseils) : t.conseils,
     id,
   )
   return versTache(tacheDuFoyer(moi.foyerId, id))
@@ -404,47 +416,12 @@ export function renouvelerRecurrentes() {
   }
 }
 
-// ---------- fiches d'info (lecture : tous les membres ; écriture : gérant) ----------
-
-type FicheLigne = { id: number; foyer_id: number; titre: string; conseils: string }
-
-const versFiche = (l: FicheLigne): Fiche => ({ id: l.id, titre: l.titre, conseils: JSON.parse(l.conseils) as string[] })
-
-export function lireFiches(moi: Identite): Fiche[] {
-  return (db.prepare('SELECT * FROM fiche WHERE foyer_id = ? ORDER BY id').all(moi.foyerId) as FicheLigne[]).map(versFiche)
-}
-
-export function lireFiche(moi: Identite, id: number): Fiche {
-  const l = db.prepare('SELECT * FROM fiche WHERE id = ? AND foyer_id = ?').get(id, moi.foyerId) as FicheLigne | undefined
-  if (!l) throw new ErreurApi(404, `Fiche inconnue : ${id}`)
-  return versFiche(l)
-}
-
-export function ajouterFiche(moi: Identite, c: ContenuFiche): Fiche {
-  exigerGerant(moi, 'ajouter une fiche')
-  const res = db.prepare('INSERT INTO fiche (foyer_id, titre, conseils) VALUES (?, ?, ?)').run(moi.foyerId, c.titre, JSON.stringify(c.conseils))
-  return lireFiche(moi, Number(res.lastInsertRowid))
-}
-
-export function modifierFiche(moi: Identite, id: number, c: Partial<ContenuFiche>): Fiche {
-  exigerGerant(moi, 'modifier une fiche')
-  const f = lireFiche(moi, id)
-  db.prepare('UPDATE fiche SET titre = ?, conseils = ? WHERE id = ?').run(c.titre ?? f.titre, JSON.stringify(c.conseils ?? f.conseils), id)
-  return lireFiche(moi, id)
-}
-
-export function supprimerFiche(moi: Identite, id: number) {
-  exigerGerant(moi, 'retirer une fiche')
-  lireFiche(moi, id)
-  db.prepare('DELETE FROM fiche WHERE id = ?').run(id)
-}
-
 // ---------- objet (celui du foyer du membre) ----------
 
 export function etatObjet(moi: Identite): EtatObjet {
   const f = foyerLigne(moi.foyerId)
   const t = f.tache_courante_id === null ? undefined : (db.prepare('SELECT * FROM tache WHERE id = ?').get(f.tache_courante_id) as TacheLigne | undefined)
-  if (!t) return { id: null, r: 0, g: 0, b: 0, v: f.v }
+  if (!t) return { id: null, r: 255, g: 255, b: 255, v: f.v } // tout est fait : lumière blanche
   return { id: t.id, r: t.r, g: t.g, b: t.b, v: f.v }
 }
 
@@ -481,6 +458,7 @@ export function creerFoyerDemo(): { jeton: string; moi: Identite } {
       minutes: p.minutesSuggerees,
       points: p.pointsSuggeres,
       difficulte: p.difficulteSuggeree,
+      conseils: p.conseilsSuggeres,
     })
   }
   return cree

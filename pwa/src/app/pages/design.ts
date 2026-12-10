@@ -141,6 +141,7 @@ export class Design {
     points: 10,
     difficulte: faite ? 'facile' : 'difficile',
     pointsGagnes: faite ? 10 : 15,
+    conseils: faite ? [] : ['Racler les restes avant de lancer le lave-vaisselle.'],
     statut: faite ? 'faite' : 'a_faire',
     faitePar: faite ? 2 : null,
     faiteA: faite ? new Date().toISOString() : null,

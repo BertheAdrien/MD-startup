@@ -14,6 +14,12 @@ function lire(): string | null {
 
 export const jeton = signal<string | null>(lire())
 
+// Page démo : l'appli tourne aussi dans le téléphone simulé (iframe, même origine). Quand l'une des deux change
+// d'identité (nouveau foyer de démo…), l'autre le voit via l'événement « storage ».
+addEventListener('storage', (e) => {
+  if (e.key === CLE) jeton.set(e.newValue)
+})
+
 export function enregistrerJeton(j: string | null) {
   jeton.set(j)
   try {
