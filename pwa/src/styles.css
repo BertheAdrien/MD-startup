@@ -36,7 +36,7 @@ main {
   padding-bottom: calc(var(--hauteur-nav) + var(--espace-8) + env(safe-area-inset-bottom));
 }
 .avec-entete main {
-  padding-top: var(--espace-3);
+  padding-top: var(--espace-4);
 }
 
 /* ---------- en-tête fixe (façon appli) ---------- */
@@ -50,7 +50,7 @@ main {
   align-items: center;
   gap: var(--espace-2);
   height: calc(var(--hauteur-entete) + env(safe-area-inset-top));
-  padding: env(safe-area-inset-top) max(var(--espace-4), calc((100vw - var(--largeur-contenu)) / 2 + var(--espace-4))) 0;
+  padding: env(safe-area-inset-top) var(--espace-5) 0; /* même marge que le contenu des pages (main) */
   view-transition-name: entete; /* reste en place pendant la transition entre pages */
   transition: background var(--duree-rapide), box-shadow var(--duree-rapide);
 }
@@ -63,9 +63,12 @@ main {
 .entete-app .gauche {
   display: flex;
   align-items: center;
+  gap: var(--espace-2);
 }
 .entete-app .gauche a {
   display: flex;
+  align-items: center;
+  min-height: var(--taille-cible); /* zone tactile minimale */
 }
 .entete-app .droite {
   justify-self: end;
@@ -86,6 +89,7 @@ main {
   opacity: 1;
 }
 .compte {
+  min-height: var(--taille-cible);
   display: flex;
   align-items: center;
   gap: var(--espace-2);
@@ -252,7 +256,7 @@ a {
   display: flex;
   justify-content: space-between;
   gap: var(--espace-2);
-  margin: var(--espace-5) 0 var(--espace-2);
+  margin: var(--espace-6) 0 var(--espace-3); /* respiration entre les sections */
   color: var(--couleur-texte-discret);
   font-size: var(--texte-s);
 }
@@ -384,7 +388,7 @@ button:disabled {
   text-underline-offset: 3px;
 }
 .petit {
-  min-height: var(--taille-rond);
+  min-height: var(--taille-cible); /* zone tactile minimale, même pour les petits boutons */
   padding: 0 var(--espace-4);
   font-size: var(--texte-s);
 }
@@ -560,8 +564,8 @@ input.nombre {
 }
 .couleurs button {
   width: var(--taille-rond);
-  min-height: var(--taille-rond);
-  height: var(--taille-rond);
+  min-height: var(--taille-cible);
+  height: var(--taille-cible);
   padding: 0;
   border: var(--epaisseur-bord) solid var(--couleur-bord);
 }
@@ -648,8 +652,8 @@ input.nombre {
   align-items: center;
   gap: var(--espace-3);
   width: 100%;
-  min-height: auto;
-  padding: var(--espace-3) 0;
+  min-height: var(--taille-cible);
+  padding: var(--espace-4) 0;
   border: 0;
   border-bottom: var(--epaisseur-bord) solid var(--couleur-trait);
   border-radius: 0;
@@ -673,7 +677,7 @@ button.l {
 }
 .l .tx small {
   color: var(--couleur-texte-discret);
-  font-size: var(--texte-xs);
+  font-size: var(--texte-s);
 }
 .l .fin {
   color: var(--couleur-texte-discret);
@@ -708,8 +712,8 @@ button.l {
   display: flex;
   gap: var(--espace-3);
   align-items: flex-start;
-  margin-bottom: var(--espace-3);
-  padding: var(--espace-4);
+  margin-bottom: var(--espace-4);
+  padding: var(--espace-5) var(--espace-4);
   border-radius: var(--arrondi-l);
   border: var(--epaisseur-bord) solid var(--couleur-bord);
 }
@@ -728,13 +732,13 @@ button.l {
 }
 .tache .tx small {
   color: var(--couleur-texte-discret);
-  font-size: var(--texte-xs);
+  font-size: var(--texte-s);
 }
 .tache .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espace-2);
-  margin-top: var(--espace-2);
+  gap: var(--espace-3);
+  margin-top: var(--espace-3);
 }
 
 /* ---------- navigation du bas ---------- */
@@ -883,7 +887,7 @@ button.l {
   height: var(--hauteur-logo);
   width: auto;
 }
-.logo.petit {
+.logo-petit {
   height: var(--hauteur-logo-petit);
 }
 /* Mode sombre : logo au texte blanc (choix de l'utilisateur, ou réglage du téléphone en « Système ») */
@@ -975,39 +979,87 @@ img.qr-image {
   font-size: var(--texte-xs);
 }
 
-/* ---------- répartition (anneau) ---------- */
+/* ---------- répartition (camembert 3D, ui/repartition.ts) ---------- */
 
-.anneau {
+.camembert svg {
+  display: block;
+  width: 100%;
+  max-width: var(--largeur-camembert);
+  margin: 0 auto;
+  overflow: visible;
+  touch-action: pan-y; /* glisser à l'horizontale fait tourner, à la verticale fait défiler */
+  cursor: grab;
+}
+.camembert svg:active {
+  cursor: grabbing;
+}
+.camembert .ombre {
+  fill: var(--couleur-ombre-camembert);
+}
+.camembert stop.clair {
+  stop-color: var(--couleur-reflet-camembert);
+}
+.camembert stop.sombre {
+  stop-color: var(--couleur-cote-camembert);
+}
+.camembert .part {
+  cursor: pointer;
+  transition: transform var(--duree-normale) var(--courbe-feuille);
+}
+.camembert .dessus {
+  stroke: var(--couleur-fond);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.camembert .part.active .dessus {
+  filter: brightness(1.08);
+}
+.camembert .reflet,
+.camembert .cote {
+  pointer-events: none;
+}
+.camembert .part .cote:first-child {
+  pointer-events: auto;
+}
+.camembert .detail {
   display: flex;
-  gap: var(--espace-4);
   align-items: center;
+  justify-content: center;
+  gap: var(--espace-3);
+  margin-top: var(--espace-4);
 }
-.anneau svg {
-  flex: none;
-  width: var(--taille-anneau);
-  height: var(--taille-anneau);
-}
-.anneau circle {
-  fill: none;
-  stroke-width: 7;
-}
-.anneau circle.fond {
-  stroke: var(--couleur-surface-alt);
-}
-.anneau text {
-  fill: var(--couleur-texte);
-  font-family: var(--police-texte);
-}
-.anneau .grand {
-  font-size: 8px;
+.camembert .pourcent {
+  font-size: var(--texte-2xl);
   font-weight: var(--graisse-forte);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--espacement-titre);
 }
-.anneau .petit-texte {
-  font-size: 4px;
-  fill: var(--couleur-texte-discret);
+.camembert .qui {
+  display: flex;
+  flex-direction: column;
+  line-height: var(--interligne-titre);
+}
+.camembert .qui small {
+  color: var(--couleur-texte-discret);
+  font-size: var(--texte-s);
+}
+.camembert .note-egal {
+  margin: var(--espace-3) 0 0;
+  font-size: var(--texte-s);
+  text-align: center;
+}
+.parts {
+  margin-top: var(--espace-5);
 }
 .carte-p {
-  margin-bottom: var(--espace-2);
+  cursor: pointer;
+  transition: border-color var(--duree-rapide);
+}
+.carte-p.survol:not(.moi) {
+  border-color: var(--couleur-texte-discret);
+}
+.carte-p {
+  margin-bottom: var(--espace-3);
   padding: var(--espace-3) var(--espace-4);
   border-radius: var(--arrondi-l);
   border: var(--epaisseur-bord) solid var(--couleur-bord);

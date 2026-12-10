@@ -6,8 +6,8 @@ import { MARQUE } from '../marque'
   selector: 'ui-logo',
   host: { style: 'display: contents' },
   template: `
-    <img class="logo logo-clair" [class.petit]="petit()" [src]="marque.logo" [alt]="marque.nom" />
-    <img class="logo logo-sombre" [class.petit]="petit()" [src]="marque.logoSombre" [alt]="marque.nom" />
+    <img class="logo logo-clair" [class.logo-petit]="petit()" [src]="marque.logo" [alt]="marque.nom" />
+    <img class="logo logo-sombre" [class.logo-petit]="petit()" [src]="marque.logoSombre" [alt]="marque.nom" />
   `,
 })
 export class Logo {

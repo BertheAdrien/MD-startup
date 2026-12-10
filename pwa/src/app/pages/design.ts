@@ -89,7 +89,7 @@ import { Icone } from '../ui/icone'
       }
     </div>
 
-    <h2>Répartition (anneau)</h2>
+    <h2>Répartition (camembert 3D)</h2>
     <ui-repartition [membres]="foyer.membres" [moiId]="2" />
   `,
   styles: `
