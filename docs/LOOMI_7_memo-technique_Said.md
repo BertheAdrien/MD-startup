@@ -69,6 +69,7 @@ Plus tard, l'équipe Luminésens aura besoin d'un outil interne de support :
 - réassocier un objet ;
 - suivre l'état des objets en ligne ;
 - consulter des statistiques d'usage anonymes.
+- gérer les utilisateurs
 
 ## 7.5 description technique
 
@@ -129,6 +130,7 @@ Si l'hypothèse est validée :
 
 - Luminésens, contrat d'API Loomi (docs/api.md), 2026
 - Luminésens, prototype Loomi, 2026 — https://loomi.bertadrien.fr/demo
+- Loomi application mobile : https://loomi.bertadrien.fr
 
 ## À vérifier avant envoi
 
